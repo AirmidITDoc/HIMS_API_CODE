@@ -1,16 +1,57 @@
-# Patient Mobile App OTP Authentication
+# Patient Mobile App Authentication
 
-This document describes the patient-only OTP authentication APIs. It does not change hospital Login V2 authentication.
+Patient mobile authentication is stored in and validated against `dbo.Patient_Users`.
+Hospital/staff Login V2 behavior is separate and unchanged.
+
+## Database setup
+
+Apply:
+
+`Web Apps/HIMS.API/DbData/Patient_Users.sql`
+
+The script is idempotent. It creates `Patient_Users`, enforces a unique
+`MobileNo`, and imports eligible existing home-collection and lab patients that
+have a mobile number and date of birth.
+
+Registration also creates or reuses the linked clinical
+`T_HomeCollectionPatientRegistartion` record, so the existing profile selection,
+unit selection, services, history, and home-collection flows continue to work.
+
+Important columns:
+
+| Column | Purpose |
+|---|---|
+| `PatientUserId` | Patient authentication identity |
+| `PatientRegId`, `LabPatientId` | Links to existing patient/clinical records |
+| `UnitId` | Default patient unit |
+| Patient fields | Name, gender, date of birth, age, address and mobile |
+| `MobileNo` | Unique login/registration mobile number |
+| `OtpDetailsJson` | OTP JSON, reference, expiry, channel and verification status |
+| `AuthorisedToken` | Current patient JWT |
+| `TokenExpiresAtUtc` | Server-side token expiry |
+| `IsActive` | Controls patient-session access |
+
+OTP JSON example:
+
+```json
+{
+  "Code": "123456",
+  "ReferenceId": "req-...",
+  "ExpiresAtUtc": "2026-11-29T12:30:00Z",
+  "Channel": "Default",
+  "Verified": false,
+  "VerifiedAtUtc": null
+}
+```
 
 ## Configuration
-
-Configure the following values in `appsettings.json`:
 
 ```json
 "LoginV2": {
   "MobileSessionDays": 180
 },
 "PatientOtp": {
+  "LoginMethod": "OtpOrDateOfBirth",
   "EnableSms": false,
   "EnableWhatsApp": false,
   "DefaultOtp": "123456",
@@ -18,61 +59,93 @@ Configure the following values in `appsettings.json`:
 }
 ```
 
-- `LoginV2:MobileSessionDays`: Patient JWT validity in days. Valid range is 90 to 180 days. If omitted, the patient default is 90 days. The configured 180-day value remains valid.
-- `PatientOtp:EnableSms`: Enables SMS OTP delivery.
-- `PatientOtp:EnableWhatsApp`: Enables WhatsApp OTP queueing.
-- `PatientOtp:DefaultOtp`: OTP used when neither SMS nor WhatsApp delivery is enabled. Default: `123456`.
-- `PatientOtp:OtpExpiryMinutes`: OTP validity period. Default: 5 minutes.
+- `PatientOtp:LoginMethod` accepts:
+  - `Otp`: OTP only.
+  - `DateOfBirth`: date of birth only, in `ddMMyy` format.
+  - `OtpOrDateOfBirth`: either OTP or date of birth.
+- `EnableSms` and `EnableWhatsApp` select delivery channels.
+- `DefaultOtp` is used when SMS and WhatsApp are both disabled.
+- `OtpExpiryMinutes` controls OTP validity. Default: 5.
+- `MobileSessionDays` is clamped to 90-180 days and is currently 180.
 
-If neither delivery channel is enabled, `123456` is accepted for testing and no OTP delivery queue entry is created.
+## 1. Register patient
 
-## 1. Send OTP
+**Endpoint:** `POST /api/v1/Patient/patientDummyDataInsert`
 
-**Endpoint:** `POST /api/v1/auth/send-otp`
-
-**Payload:**
+Unauthenticated request:
 
 ```json
 {
-  "mobile_number": "9876543210",
-  "hospital_id": "123"
+  "patientRegId": 0,
+  "unitId": 1,
+  "prefixId": 1,
+  "firstName": "Amol",
+  "middleName": "",
+  "lastName": "Sharma",
+  "genderId": 1,
+  "dateofBirth": "1999-11-01T00:00:00",
+  "ageY": 26,
+  "ageM": 0,
+  "ageD": 0,
+  "mobileNo": "8999999999",
+  "address": "Pune",
+  "patRegId": 0
 }
 ```
 
-**Success response:**
+Success: HTTP 200. The response data contains `patientUserId`,
+`patientRegId`, and `mobileNo`.
+
+Duplicate `MobileNo`: HTTP 409. Registration does not create a login token;
+the patient signs in after registration.
+
+## 2. Start sign-in / send OTP
+
+**Endpoint:** `POST /api/v1/auth/send-otp`
+
+```json
+{
+  "mobileNo": "8999999999"
+}
+```
+
+The mobile is validated against `Patient_Users`. If it is absent or inactive,
+the API returns HTTP 404.
+
+OTP-enabled response:
 
 ```json
 {
   "status": "success",
   "message": "OTP sent successfully",
-  "reference_id": "req-12345"
+  "reference_id": "req-...",
+  "login_method": "OtpOrDateOfBirth",
+  "requires_otp": true
 }
 ```
 
-**Patient not found response:** HTTP `404 Not Found`
+For `DateOfBirth`, `requires_otp` is `false` and the message instructs the
+user to enter `ddMMyy`.
 
-```json
-{
-  "status": "error",
-  "message": "Patient not found. Please sign up."
-}
-```
+The legacy `mobile_number`/`hospital_id` input remains accepted.
 
-## 2. Verify OTP
+## 3. Verify OTP or date of birth
 
 **Endpoint:** `POST /api/v1/auth/verify-otp`
 
-**Payload:**
-
 ```json
 {
-  "mobile_number": "9876543210",
+  "mobileNo": "8999999999",
   "otp": "123456",
-  "reference_id": "req-12345"
+  "reference_id": "req-..."
 }
 ```
 
-**Success response:** HTTP `200 OK`
+For date-of-birth login, send the six-digit `ddMMyy` value in `otp`.
+`reference_id` may be omitted for the documented contract, or supplied for
+OTP-reference validation.
+
+Success:
 
 ```json
 {
@@ -80,40 +153,70 @@ If neither delivery channel is enabled, `123456` is accepted for testing and no 
   "message": "Login successful",
   "token": "<patient-jwt>",
   "patient": {
-	"customerId": 123,
-	"customerName": "Patient Name",
-	"mobileNumber": "9876543210",
-	"address": "Address",
-	"email": "patient@example.com",
-	"regId": 456,
-	"regNo": "REG/2026/001",
-	"dateOfBirth": "1990-01-01",
-	"gender": "Male",
-	"pinCode": "123456"
+    "patientUserId": 123,
+    "patientRegId": 456,
+    "unitId": 1,
+    "customerId": 123,
+    "customerName": "Amol Sharma",
+    "mobileNumber": "8999999999",
+    "regId": 456,
+    "dateOfBirth": "1999-11-01"
   }
 }
 ```
 
-**Invalid or expired OTP:** HTTP `400 Bad Request`
+The JWT is also written to `Patient_Users.AuthorisedToken`; its UTC expiry is
+written to `TokenExpiresAtUtc`.
 
-```json
-{
-  "status": "error",
-  "message": "Invalid OTP or OTP expired"
-}
-```
+The legacy `mobile_number` input remains accepted.
 
-## Token
+## Session validation
 
-The patient JWT includes:
+Patient JWTs include `patientId`, `mobile`, `authType=PatientOtp`, and `name`.
+For protected mobile endpoints, the API validates all of the following:
 
-- `patientId`
-- `mobile`
-- `authType: PatientOtp`
-- `name`
+1. JWT signature, issuer, audience and JWT lifetime.
+2. Matching active `Patient_Users` record.
+3. Matching stored `AuthorisedToken`.
+4. `TokenExpiresAtUtc` has not elapsed.
 
-The token expiry is calculated from `LoginV2:MobileSessionDays`, clamped to 90-180 days. The appsetting currently uses 180 days.
+The Flutter app stores the token and an identical 180-day local expiry. A
+session-expired dialog is shown only when the stored local expiry has actually
+elapsed; ordinary API/business errors do not clear a valid token.
 
-## Scope
+Requests continue to send `Authorization: Bearer <token>` and the selected
+unit scope. Existing post-login profile/unit selection and patient record
+switching continue to use the linked clinical records.
 
-These endpoints are separate from the hospital password and Login V2 endpoints. Hospital authentication behavior is unchanged.
+## Post-login profile selection
+
+After OTP/DOB authentication, the app requests:
+
+`GET /api/v1/auth/profiles`
+
+with the patient bearer token and selected unit headers. The endpoint validates
+the mobile number from the patient JWT and returns every matching record from:
+
+- `T_HomeCollectionPatientRegistartion`
+- `T_LabPatientRegistration`
+
+Profiles retain their source and record identifier so the existing detail
+endpoints can load the selected record. Lab profiles are ordered by their
+latest modified/created/registration date; home-collection profiles are ordered
+by descending `PatientRegId` when activity dates are unavailable.
+
+The API marks the first profile as `isDefault`, and the mobile UI preselects it.
+The selection remains changeable until the user presses **Continue**. The
+selected source record is then loaded into the same profile/service flow used
+previously.
+
+This profile screen is the first screen after successful authentication. The
+hospital selected on the login screen remains available as the initial unit;
+the selected profile can update that unit before the dashboard loads.
+
+## Error behavior
+
+- `400`: invalid credential, expired OTP, or invalid registration payload.
+- `404`: no active `Patient_Users` record; user must sign up.
+- `409`: mobile number already registered.
+- `401`: token is invalid, mismatched, inactive, or actually expired.

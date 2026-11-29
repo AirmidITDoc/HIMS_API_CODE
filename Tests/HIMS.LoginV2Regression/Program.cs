@@ -108,4 +108,25 @@ Require(documentedVerifyRequest.MobileNumber == "9876543210",
 Require(documentedVerifyRequest.ReferenceId == null,
     "Documented verify reference_id must be optional.");
 
+var otpDetailsJson = JsonSerializer.Serialize(new PatientOtpDetails
+{
+    Code = "123456",
+    ReferenceId = "req-test",
+    ExpiresAtUtc = DateTime.UtcNow.AddMinutes(5),
+    Channel = "Default"
+});
+var otpDetails = JsonSerializer.Deserialize<PatientOtpDetails>(otpDetailsJson)!;
+Require(otpDetails.Code == "123456" && otpDetails.ExpiresAtUtc > DateTime.UtcNow,
+    "Patient_Users OTP JSON contract failed.");
+
+var statusJson = JsonSerializer.Serialize(new PatientOtpStatusResponse
+{
+    Status = "success",
+    LoginMethod = "OtpOrDateOfBirth",
+    RequiresOtp = true
+});
+Require(statusJson.Contains("\"login_method\":\"OtpOrDateOfBirth\"") &&
+        statusJson.Contains("\"requires_otp\":true"),
+    "Patient login method response contract failed.");
+
 Console.WriteLine("PASS: V2 hybrid encryption/AAD, tamper rejection, loginType JSON, password hashing, and patient OTP JSON contracts.");

@@ -15,6 +15,7 @@ using HIMS.Services.Pathlogy;
 using HIMS.Services.Pharmacy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace HIMS.API.Controllers.Pathology
 {
@@ -26,12 +27,17 @@ namespace HIMS.API.Controllers.Pathology
 
         private readonly IHomeCollectionPatientRegService _IHomeCollectionPatientRegService;
         private readonly IGenericService<THomeCollectionPatientRegistartion> _repository;
+        private readonly HIMSDbContext _db;
 
 
-        public HomeCollectionPatientRegController(IHomeCollectionPatientRegService repository, IGenericService<THomeCollectionPatientRegistartion> repository1)
+        public HomeCollectionPatientRegController(
+            IHomeCollectionPatientRegService repository,
+            IGenericService<THomeCollectionPatientRegistartion> repository1,
+            HIMSDbContext db)
         {
             _IHomeCollectionPatientRegService = repository;
             _repository = repository1;
+            _db = db;
         }
         [HttpPost("HomeCollectionPatientRegistartionList")]
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
@@ -130,20 +136,92 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("/api/v{version:apiVersion}/Patient/patientDummyDataInsert")]
         [AllowAnonymous]
-        public async Task<ApiResponse> MobilePatientRegistration(HomeCollectionPatientRegistrationModel obj)
+        public async Task<IActionResult> MobilePatientRegistration(HomeCollectionPatientRegistrationModel obj)
         {
-            THomeCollectionPatientRegistartion model =
-                obj.MapTo<THomeCollectionPatientRegistartion>();
-            if (obj.PatientRegId != 0)
-                return ApiResponseHelper.GenerateResponse(
-                    ApiStatusCode.Status500InternalServerError,
-                    "Invalid params");
+            string mobileNo = obj.MobileNo?.Trim() ?? string.Empty;
+            if (obj.PatientRegId != 0 ||
+                !obj.DateofBirth.HasValue ||
+                mobileNo.Length < 10 ||
+                mobileNo.Length > 15 ||
+                string.IsNullOrWhiteSpace(obj.FirstName) ||
+                string.IsNullOrWhiteSpace(obj.LastName))
+            {
+                return BadRequest(new
+                {
+                    statusCode = (int)ApiStatusCode.Status400BadRequest,
+                    message = "Invalid params"
+                });
+            }
 
-            await _IHomeCollectionPatientRegService.InsertAsync(model, 0, "Mobile Patient");
-            return ApiResponseHelper.GenerateResponse(
-                ApiStatusCode.Status200OK,
-                "Patient registered successfully",
-                model.PatientRegId);
+            if (await _db.PatientUsers.AnyAsync(x => x.MobileNo == mobileNo))
+                return Conflict(new
+                {
+                    statusCode = (int)ApiStatusCode.Status409Conflict,
+                    message = "A patient account already exists for this mobile number."
+                });
+
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            THomeCollectionPatientRegistartion? legacyPatient = await _db
+                .THomeCollectionPatientRegistartions
+                .FirstOrDefaultAsync(x => x.MobileNo == mobileNo);
+            if (legacyPatient == null)
+            {
+                legacyPatient = new THomeCollectionPatientRegistartion
+                {
+                    PrefixId = obj.PrefixId,
+                    FirstName = obj.FirstName.Trim(),
+                    MiddleName = obj.MiddleName?.Trim(),
+                    LastName = obj.LastName.Trim(),
+                    GenderId = obj.GenderId,
+                    DateofBirth = obj.DateofBirth.Value,
+                    AgeY = obj.AgeY,
+                    AgeM = obj.AgeM,
+                    AgeD = obj.AgeD,
+                    MobileNo = mobileNo,
+                    Address = obj.Address?.Trim(),
+                    PatRegId = obj.PatRegId
+                };
+                _db.THomeCollectionPatientRegistartions.Add(legacyPatient);
+                await _db.SaveChangesAsync();
+            }
+
+            var patientUser = new PatientUser
+            {
+                PatientRegId = legacyPatient.PatientRegId,
+                UnitId = obj.UnitId > 0 ? obj.UnitId : 1,
+                PrefixId = obj.PrefixId,
+                FirstName = obj.FirstName.Trim(),
+                MiddleName = obj.MiddleName?.Trim(),
+                LastName = obj.LastName.Trim(),
+                GenderId = obj.GenderId,
+                DateofBirth = obj.DateofBirth.Value.Date,
+                AgeY = obj.AgeY,
+                AgeM = obj.AgeM,
+                AgeD = obj.AgeD,
+                MobileNo = mobileNo,
+                Address = obj.Address?.Trim(),
+                IsActive = true,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            _db.PatientUsers.Add(patientUser);
+            await _db.SaveChangesAsync();
+
+            patientUser.PatientRegId = legacyPatient.PatientRegId;
+            patientUser.ModifiedAtUtc = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return Ok(new
+            {
+                statusCode = (int)ApiStatusCode.Status200OK,
+                message = "Patient registered successfully",
+                data = new
+                {
+                    patientUserId = patientUser.PatientUserId,
+                    patientRegId = legacyPatient.PatientRegId,
+                    mobileNo
+                }
+            });
         }
     }
 }

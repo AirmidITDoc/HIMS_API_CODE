@@ -1,10 +1,12 @@
 using HIMS.Api.Models.Common;
 using HIMS.Core.Infrastructure;
+using HIMS.Data.Models;
 using HIMS.Services.Users;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 
 namespace HIMS.API.Extensions
 {
@@ -43,7 +45,7 @@ namespace HIMS.API.Extensions
                 return false;
 
             if (IsValidPatient(identity))
-                return true;
+                return await IsValidPatientSessionAsync(context, identity);
 
             if (!TryGetClaim(identity, "Id", out int userId) ||
                 !TryGetClaimText(identity, "UserToken", out string userToken) ||
@@ -67,6 +69,33 @@ namespace HIMS.API.Extensions
                    long.TryParse(patientId, out long parsedPatientId) &&
                    parsedPatientId > 0 &&
                    !string.IsNullOrWhiteSpace(mobile);
+        }
+
+        internal static async Task<bool> IsValidPatientSessionAsync(
+            HttpContext context,
+            ClaimsIdentity identity)
+        {
+            string patientIdText = identity.FindFirst("patientId")?.Value ?? string.Empty;
+            string mobile = identity.FindFirst("mobile")?.Value ?? string.Empty;
+            if (!long.TryParse(patientIdText, out long patientUserId) ||
+                !context.Request.Headers.TryGetValue("Authorization", out var authorization))
+            {
+                return false;
+            }
+
+            string token = authorization.ToString();
+            if (token.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                token = token.Substring("Bearer ".Length).Trim();
+            if (string.IsNullOrWhiteSpace(token))
+                return false;
+
+            HIMSDbContext db = context.RequestServices.GetRequiredService<HIMSDbContext>();
+            return await db.PatientUsers.AsNoTracking().AnyAsync(x =>
+                x.PatientUserId == patientUserId &&
+                x.MobileNo == mobile &&
+                x.IsActive &&
+                x.AuthorisedToken == token &&
+                x.TokenExpiresAtUtc > DateTime.UtcNow);
         }
 
         internal static bool TryGetClaim(ClaimsIdentity identity, string claimType, out int value)

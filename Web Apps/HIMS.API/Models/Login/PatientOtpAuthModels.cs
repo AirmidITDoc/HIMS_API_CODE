@@ -57,11 +57,51 @@ namespace HIMS.Api.Models.Login
         public string? ReferenceId { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("login_method")]
+        public string? LoginMethod { get; set; }
+
+        [JsonPropertyName("requires_otp")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? RequiresOtp { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("token")]
         public string? Token { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("patient")]
         public object? Patient { get; set; }
+    }
+
+    public sealed class PatientOtpDetails
+    {
+        public string? Code { get; set; }
+        public string ReferenceId { get; set; } = string.Empty;
+        public DateTime ExpiresAtUtc { get; set; }
+        public string Channel { get; set; } = "Default";
+        public bool Verified { get; set; }
+        public DateTime? VerifiedAtUtc { get; set; }
+    }
+
+    public sealed class PatientProfileOption
+    {
+        public string ProfileId { get; set; } = string.Empty;
+        public string Source { get; set; } = string.Empty;
+        public long RecordId { get; set; }
+        public long? PatientRegId { get; set; }
+        public long? LabPatientId { get; set; }
+        public long? LabPatRegId { get; set; }
+        public int UnitId { get; set; }
+        public string? FirstName { get; set; }
+        public string? MiddleName { get; set; }
+        public string? LastName { get; set; }
+        public string? MobileNo { get; set; }
+        public DateTime? DateOfBirth { get; set; }
+        public string? AgeYear { get; set; }
+        public string? AgeMonth { get; set; }
+        public string? AgeDay { get; set; }
+        public string? Address { get; set; }
+        public DateTime? LastActivityAtUtc { get; set; }
+        public bool IsDefault { get; set; }
     }
 }

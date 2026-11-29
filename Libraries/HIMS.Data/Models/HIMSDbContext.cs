@@ -424,6 +424,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<SsMenuMasterDetail> SsMenuMasterDetails { get; set; } = null!;
         public virtual DbSet<SsMenuMasterDetailDetail> SsMenuMasterDetailDetails { get; set; } = null!;
         public virtual DbSet<SsMobileAppLogin> SsMobileAppLogins { get; set; } = null!;
+        public virtual DbSet<PatientUser> PatientUsers { get; set; } = null!;
         public virtual DbSet<SsRoleTemplateDetail> SsRoleTemplateDetails { get; set; } = null!;
         public virtual DbSet<SsRoleTemplateMaster> SsRoleTemplateMasters { get; set; } = null!;
         public virtual DbSet<SsSmsConfig> SsSmsConfigs { get; set; } = null!;
@@ -14810,6 +14811,27 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.MiddleName).HasMaxLength(50);
 
                 entity.Property(e => e.MobileNo).HasMaxLength(50);
+            });
+
+            modelBuilder.Entity<PatientUser>(entity =>
+            {
+                entity.HasKey(e => e.PatientUserId);
+                entity.ToTable("Patient_Users");
+
+                entity.HasIndex(e => e.MobileNo)
+                    .IsUnique()
+                    .HasDatabaseName("UX_Patient_Users_MobileNo");
+
+                entity.Property(e => e.MobileNo).HasMaxLength(15).IsRequired();
+                entity.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
+                entity.Property(e => e.MiddleName).HasMaxLength(50);
+                entity.Property(e => e.LastName).HasMaxLength(50).IsRequired();
+                entity.Property(e => e.Address).HasMaxLength(250);
+                entity.Property(e => e.DateofBirth).HasColumnType("date");
+                entity.Property(e => e.CreatedAtUtc).HasColumnType("datetime2");
+                entity.Property(e => e.ModifiedAtUtc).HasColumnType("datetime2");
+                entity.Property(e => e.TokenExpiresAtUtc).HasColumnType("datetime2");
+                entity.Property(e => e.LastLoginAtUtc).HasColumnType("datetime2");
             });
 
             modelBuilder.Entity<THomeCollectionRegistrationInfo>(entity =>

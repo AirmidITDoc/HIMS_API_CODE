@@ -25,6 +25,7 @@ namespace HIMS.API.Models.Pathology
     public class HomeCollectionPatientRegistrationModel
     {
         public long PatientRegId { get; set; }
+        public int UnitId { get; set; } = 1;
         public long? PrefixId { get; set; }
         public string? FirstName { get; set; }
         public string? MiddleName { get; set; }

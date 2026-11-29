@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using HIMS.Api.Models.Login;
+using HIMS.API.Extensions;
 using HIMS.API.Security;
 using HIMS.Core.Infrastructure;
 using HIMS.Data;
@@ -8,7 +9,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
+using System.Text.Json;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -18,7 +21,6 @@ namespace HIMS.API.Controllers.Login
     [Route("api/v{version:apiVersion}/auth")]
     [ApiController]
     [ApiVersion("1")]
-    [AllowAnonymous]
     public sealed class PatientOtpAuthController : ControllerBase
     {
         private readonly HIMSDbContext _db;
@@ -33,46 +35,54 @@ namespace HIMS.API.Controllers.Login
         }
 
         [HttpPost("send-otp")]
+        [AllowAnonymous]
         public async Task<IActionResult> SendOtp([FromBody] SendPatientOtpRequest request)
         {
             if (!ModelState.IsValid || string.IsNullOrWhiteSpace(request.MobileNumber))
                 return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Invalid request." });
 
-            long mobile;
-            if (!long.TryParse(request.MobileNumber, out mobile))
+            if (!long.TryParse(request.MobileNumber, out _))
                 return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Invalid mobile number." });
 
-            bool isRegisteredPatient = await IsRegisteredPatientAsync(request.MobileNumber);
-
-            if (!isRegisteredPatient)
+            PatientUser? patientUser = await _db.PatientUsers
+                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber && x.IsActive);
+            if (patientUser == null)
                 return NotFound(new PatientOtpStatusResponse
                 {
                     Status = "error",
                     Message = "Patient not found. Please sign up."
                 });
 
+            PatientLoginMethod loginMethod = GetConfiguredLoginMethod();
+            if (loginMethod == PatientLoginMethod.DateOfBirth)
+            {
+                return Ok(new PatientOtpStatusResponse
+                {
+                    Status = "success",
+                    Message = "Enter your date of birth in ddMMyy format.",
+                    LoginMethod = loginMethod.ToString(),
+                    RequiresOtp = false
+                });
+            }
+
             var delivery = await ResolveOtpDeliveryAsync();
-            string configuredDefaultOtp = _configuration["PatientOtp:DefaultOtp"] ?? "123456";
-            string otp = (!delivery.SmsEnabled && !delivery.WhatsAppEnabled)
-                ? (configuredDefaultOtp.Length >= 4 ? configuredDefaultOtp : "123456")
+            bool offlineMode = !delivery.SmsEnabled && !delivery.WhatsAppEnabled;
+            string otp = offlineMode
+                ? GetConfiguredDefaultOtp()
                 : RandomNumberGenerator.GetInt32(100000, 1000000).ToString("D6");
             int otpExpiryMinutes = _configuration.GetValue("PatientOtp:OtpExpiryMinutes", 5);
             if (otpExpiryMinutes < 1) otpExpiryMinutes = 5;
 
-            var record = new TProcessOtp
+            string referenceId = "req-" + Guid.NewGuid().ToString("N");
+            patientUser.OtpDetailsJson = JsonSerializer.Serialize(new PatientOtpDetails
             {
-                MobileNo = mobile,
-                Otpno = otp,
-                Message = $"Patient login OTP. Valid for {otpExpiryMinutes} minutes.",
-                IsVerified = false,
-                CreatedDate = DateTime.Now,
-                CreatedBy = 0
-            };
-
-            _db.TProcessOtps.Add(record);
+                Code = otp,
+                ReferenceId = referenceId,
+                ExpiresAtUtc = DateTime.UtcNow.AddMinutes(otpExpiryMinutes),
+                Channel = offlineMode ? "Default" : delivery.SmsEnabled ? "SMS" : "WhatsApp"
+            });
+            patientUser.ModifiedAtUtc = DateTime.UtcNow;
             await _db.SaveChangesAsync();
-
-            string referenceId = "req-" + record.MsgId.ToString();
 
             SsSmsConfig? smsConfig = await _db.SsSmsConfigs.AsNoTracking().FirstOrDefaultAsync(x => true);
             string smsUrl = delivery.SmsEnabled
@@ -133,45 +143,55 @@ namespace HIMS.API.Controllers.Login
             return Ok(new PatientOtpStatusResponse
             {
                 Status = "success",
-                Message = "OTP sent successfully",
-                ReferenceId = referenceId
+                Message = offlineMode
+                    ? loginMethod == PatientLoginMethod.OtpOrDateOfBirth
+                        ? "Use the configured default OTP or your date of birth in ddMMyy format."
+                        : "Use the configured default OTP."
+                    : "OTP sent successfully",
+                ReferenceId = referenceId,
+                LoginMethod = loginMethod.ToString(),
+                RequiresOtp = true
             });
         }
 
         [HttpPost("verify-otp")]
+        [AllowAnonymous]
         public async Task<IActionResult> VerifyOtp([FromBody] VerifyPatientOtpRequest request)
         {
             if (!ModelState.IsValid)
                 return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Invalid OTP or OTP expired" });
 
-            if (!long.TryParse(request.MobileNumber, out long mobile))
+            if (!long.TryParse(request.MobileNumber, out _))
                 return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Invalid OTP or OTP expired" });
 
-            int otpExpiryMinutes = _configuration.GetValue("PatientOtp:OtpExpiryMinutes", 5);
-            if (otpExpiryMinutes < 1) otpExpiryMinutes = 5;
-            DateTime expiresAfter = DateTime.Now.AddMinutes(-otpExpiryMinutes);
-            long? msgId = ParseReferenceId(request.ReferenceId);
-            var otpRecord = await _db.TProcessOtps
-                .OrderByDescending(x => x.MsgId)
-                .FirstOrDefaultAsync(x => (!msgId.HasValue || x.MsgId == msgId.Value) &&
-                                           x.MobileNo == mobile &&
-                                           x.Otpno == request.Otp &&
-                                           x.IsVerified != true &&
-                                           x.CreatedDate >= expiresAfter);
+            PatientUser? patientUser = await _db.PatientUsers
+                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber && x.IsActive);
+            if (patientUser == null)
+                return NotFound(new PatientOtpStatusResponse { Status = "error", Message = "Patient not found. Please sign up." });
 
-            if (otpRecord == null)
-                return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Invalid OTP or OTP expired" });
+            PatientLoginMethod loginMethod = GetConfiguredLoginMethod();
+            bool isValidCredential = false;
+            PatientOtpDetails? otpDetails = ReadOtpDetails(patientUser.OtpDetailsJson);
 
-            bool isRegisteredPatient = await IsRegisteredPatientAsync(request.MobileNumber);
-
-            if (!isRegisteredPatient)
+            if (loginMethod != PatientLoginMethod.DateOfBirth &&
+                otpDetails != null &&
+                !otpDetails.Verified &&
+                otpDetails.ExpiresAtUtc > DateTime.UtcNow &&
+                string.Equals(otpDetails.Code, request.Otp, StringComparison.Ordinal) &&
+                (string.IsNullOrWhiteSpace(request.ReferenceId) ||
+                 string.Equals(otpDetails.ReferenceId, request.ReferenceId, StringComparison.Ordinal)))
             {
-                await _db.SaveChangesAsync();
-                return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Patient not found. Please sign up." });
+                isValidCredential = true;
             }
 
-            otpRecord.IsVerified = true;
-            otpRecord.ModifiedDate = DateTime.Now;
+            if (!isValidCredential && loginMethod != PatientLoginMethod.Otp)
+            {
+                isValidCredential = patientUser.DateofBirth
+                    .ToString("ddMMyy", CultureInfo.InvariantCulture) == request.Otp;
+            }
+
+            if (!isValidCredential)
+                return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Invalid OTP or OTP expired" });
 
             var patient = await _db.SsMobileAppLogins
                 .AsNoTracking()
@@ -179,17 +199,16 @@ namespace HIMS.API.Controllers.Login
 
             var homeCollectionPatient = await _db.THomeCollectionPatientRegistartions
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber);
+                .Where(x => x.MobileNo == request.MobileNumber)
+                .OrderByDescending(x => x.PatientRegId)
+                .FirstOrDefaultAsync(HttpContext.RequestAborted);
 
             var labPatient = await _db.TLabPatientRegistrations
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber);
-
-            var registration = await _db.VwPatientRegistrationInfos
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber);
-
-            await _db.SaveChangesAsync();
+                .Where(x => x.MobileNo == request.MobileNumber)
+                .OrderByDescending(x => x.ModifiedDate ?? x.CreatedDate ?? x.RegDate)
+                .ThenByDescending(x => x.LabPatientId)
+                .FirstOrDefaultAsync(HttpContext.RequestAborted);
 
             string homeCollectionPatientName = string.Join(" ", new[]
             {
@@ -205,31 +224,62 @@ namespace HIMS.API.Controllers.Login
                 labPatient?.LastName
             }.Where(x => !string.IsNullOrWhiteSpace(x))).Trim();
 
-            long customerId = patient?.CustomerId
+            long customerId = patientUser.PatientUserId;
+            long registrationId = patient?.CustomerId
                 ?? homeCollectionPatient?.PatientRegId
                 ?? labPatient?.LabPatientId
-                ?? registration?.RegId
-                ?? 0;
+                ?? patientUser.PatientRegId
+                ?? patientUser.PatientUserId;
 
-            string customerName = registration?.PatientName
-                ?? patient?.CustomerName
-                ?? (string.IsNullOrWhiteSpace(homeCollectionPatientName) ? labPatientName : homeCollectionPatientName);
+            string customerName = string.Join(" ", new[]
+                {
+                    patientUser.FirstName,
+                    patientUser.MiddleName,
+                    patientUser.LastName
+                }.Where(x => !string.IsNullOrWhiteSpace(x))).Trim();
+            if (string.IsNullOrWhiteSpace(customerName))
+                customerName = patient?.CustomerName
+                ?? (string.IsNullOrWhiteSpace(homeCollectionPatientName) ? labPatientName : homeCollectionPatientName)
+                ?? string.Empty;
 
             var profile = new
             {
+                patientUserId = patientUser.PatientUserId,
+                patientRegId = homeCollectionPatient?.PatientRegId ?? patientUser.PatientRegId,
+                unitId = patientUser.UnitId,
                 customerId,
                 customerName,
                 mobileNumber = request.MobileNumber,
-                address = registration?.Address ?? patient?.CustomerAddress ?? homeCollectionPatient?.Address ?? labPatient?.Address,
-                email = registration?.EmailId ?? labPatient?.EmailId,
-                regId = registration?.RegId ?? customerId,
-                regNo = registration?.RegNo,
-                dateOfBirth = registration?.DateofBirth ?? homeCollectionPatient?.DateofBirth?.ToString("yyyy-MM-dd") ?? labPatient?.DateofBirth?.ToString("yyyy-MM-dd"),
-                gender = registration?.GenderName,
-                pinCode = registration?.PinNo
+                address = patient?.CustomerAddress ?? homeCollectionPatient?.Address ?? labPatient?.Address,
+                email = labPatient?.EmailId,
+                regId = registrationId,
+                regNo = labPatient?.LabRequestNo,
+                dateOfBirth = patientUser.DateofBirth.ToString("yyyy-MM-dd"),
+                gender = (int?)null,
+                pinCode = (string?)null
             };
 
-            string token = GeneratePatientToken(customerId, request.MobileNumber, customerName);
+            DateTime tokenExpiresAtUtc = GetPatientTokenExpiryUtc();
+            string token = GeneratePatientToken(
+                customerId,
+                request.MobileNumber,
+                customerName,
+                tokenExpiresAtUtc);
+
+            patientUser.AuthorisedToken = token;
+            patientUser.TokenExpiresAtUtc = tokenExpiresAtUtc;
+            patientUser.LastLoginAtUtc = DateTime.UtcNow;
+            patientUser.ModifiedAtUtc = DateTime.UtcNow;
+            patientUser.PatientRegId = homeCollectionPatient?.PatientRegId ?? patientUser.PatientRegId;
+            patientUser.LabPatientId = labPatient?.LabPatientId ?? patientUser.LabPatientId;
+            if (otpDetails != null)
+            {
+                otpDetails.Verified = true;
+                otpDetails.VerifiedAtUtc = DateTime.UtcNow;
+                patientUser.OtpDetailsJson = JsonSerializer.Serialize(otpDetails);
+            }
+            await _db.SaveChangesAsync();
+
             return Ok(new PatientOtpStatusResponse
             {
                 Status = "success",
@@ -239,7 +289,113 @@ namespace HIMS.API.Controllers.Login
             });
         }
 
-        private string GeneratePatientToken(long customerId, string mobileNumber, string customerName)
+        [HttpGet("profiles")]
+        [Authenticated]
+        public async Task<IActionResult> GetPatientProfiles()
+        {
+            string mobileNumber = User.FindFirst("mobile")?.Value ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(mobileNumber))
+                return Unauthorized();
+
+            PatientUser? patientUser = await _db.PatientUsers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.MobileNo == mobileNumber && x.IsActive);
+            if (patientUser == null)
+                return NotFound(new
+                {
+                    status = "error",
+                    message = "Patient not found. Please sign up."
+                });
+
+            var homeCollectionProfiles = await _db.THomeCollectionPatientRegistartions
+                .AsNoTracking()
+                .Where(x => x.MobileNo == mobileNumber)
+                .ToListAsync();
+            var labProfiles = await _db.TLabPatientRegistrations
+                .AsNoTracking()
+                .Where(x => x.MobileNo == mobileNumber)
+                .ToListAsync();
+
+            var profiles = homeCollectionProfiles.Select(profile => new PatientProfileOption
+                {
+                    ProfileId = $"HomeCollection-{profile.PatientRegId}",
+                    Source = "HomeCollection",
+                    RecordId = profile.PatientRegId,
+                    PatientRegId = profile.PatientRegId,
+                    UnitId = patientUser.UnitId,
+                    FirstName = profile.FirstName,
+                    MiddleName = profile.MiddleName,
+                    LastName = profile.LastName,
+                    MobileNo = profile.MobileNo,
+                    DateOfBirth = profile.DateofBirth,
+                    AgeYear = profile.AgeY?.ToString(),
+                    AgeMonth = profile.AgeM?.ToString(),
+                    AgeDay = profile.AgeD?.ToString(),
+                    Address = profile.Address,
+                    LastActivityAtUtc = profile.PatientRegId == patientUser.PatientRegId
+                        ? patientUser.LastLoginAtUtc
+                        : null
+                })
+                .Concat(labProfiles.Select(profile => new PatientProfileOption
+                {
+                    ProfileId = $"Lab-{profile.LabPatientId}",
+                    Source = "Lab",
+                    RecordId = profile.LabPatRegId.HasValue && profile.LabPatRegId.Value > 0
+                        ? profile.LabPatRegId.Value
+                        : profile.LabPatientId,
+                    LabPatientId = profile.LabPatientId,
+                    LabPatRegId = profile.LabPatRegId,
+                    UnitId = profile.UnitId.HasValue ? (int)profile.UnitId.Value : patientUser.UnitId,
+                    FirstName = profile.FirstName,
+                    MiddleName = profile.MiddleName,
+                    LastName = profile.LastName,
+                    MobileNo = profile.MobileNo,
+                    DateOfBirth = profile.DateofBirth,
+                    AgeYear = profile.AgeYear,
+                    AgeMonth = profile.AgeMonth,
+                    AgeDay = profile.AgeDay,
+                    Address = profile.Address,
+                    LastActivityAtUtc = profile.ModifiedDate ?? profile.CreatedDate ?? profile.RegDate
+                }))
+                .OrderByDescending(profile => profile.LastActivityAtUtc ?? DateTime.MinValue)
+                .ThenByDescending(profile => profile.RecordId)
+                .ToList();
+
+            if (profiles.Count > 0)
+            {
+                PatientProfileOption? linkedLatest = profiles.FirstOrDefault(profile =>
+                    (profile.PatientRegId.HasValue &&
+                     profile.PatientRegId.Value == patientUser.PatientRegId) ||
+                    (profile.LabPatientId.HasValue &&
+                     profile.LabPatientId.Value == patientUser.LabPatientId));
+
+                if (linkedLatest != null)
+                {
+                    profiles.Remove(linkedLatest);
+                    linkedLatest.IsDefault = true;
+                    profiles.Insert(0, linkedLatest);
+                }
+                else
+                {
+                    profiles[0].IsDefault = true;
+                }
+            }
+
+            return Ok(new
+            {
+                statusCode = 200,
+                message = profiles.Count > 0
+                    ? "Patient profiles retrieved successfully."
+                    : "No linked patient profiles found.",
+                data = profiles
+            });
+        }
+
+        private string GeneratePatientToken(
+            long customerId,
+            string mobileNumber,
+            string customerName,
+            DateTime expiresAtUtc)
         {
             if (!_loginKeyProvider.IsConfigured)
                 throw new InvalidOperationException(_loginKeyProvider.ConfigurationError ?? "Patient OTP JWT is not configured.");
@@ -247,15 +403,6 @@ namespace HIMS.API.Controllers.Login
             LoginV2Key key = _loginKeyProvider.Current;
             string issuer = _configuration["AuthenticationSettings:Issuer"] ?? string.Empty;
             string audience = _configuration["AuthenticationSettings:Audience"] ?? string.Empty;
-            int configuredDays = _configuration.GetValue(
-                "LoginV2:MobileSessionDays",
-                LoginSessionPolicy.DefaultMobileSessionDays);
-            int mobileSessionDays = Math.Clamp(
-                configuredDays,
-                LoginSessionPolicy.MinimumMobileSessionDays,
-                LoginSessionPolicy.MaximumMobileSessionDays);
-            int minutes = mobileSessionDays * 24 * 60;
-
             var rsaKey = new RsaSecurityKey(key.Rsa) { KeyId = key.Kid };
             var claims = new[]
             {
@@ -271,7 +418,7 @@ namespace HIMS.API.Controllers.Login
                 Issuer = issuer,
                 Audience = audience,
                 Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddMinutes(minutes),
+                Expires = expiresAtUtc,
                 SigningCredentials = new SigningCredentials(rsaKey, SecurityAlgorithms.RsaSha256)
             };
 
@@ -279,29 +426,48 @@ namespace HIMS.API.Controllers.Login
             return handler.WriteToken(handler.CreateToken(descriptor));
         }
 
-        private async Task<bool> IsRegisteredPatientAsync(string mobileNumber)
+        private DateTime GetPatientTokenExpiryUtc()
         {
-            bool existsInHomeCollection = await _db.THomeCollectionPatientRegistartions
-                .AsNoTracking()
-                .AnyAsync(x => x.MobileNo == mobileNumber);
-
-            if (existsInHomeCollection)
-                return true;
-
-            return await _db.TLabPatientRegistrations
-                .AsNoTracking()
-                .AnyAsync(x => x.MobileNo == mobileNumber);
+            int configuredDays = _configuration.GetValue(
+                "LoginV2:MobileSessionDays",
+                LoginSessionPolicy.DefaultMobileSessionDays);
+            int mobileSessionDays = Math.Clamp(
+                configuredDays,
+                LoginSessionPolicy.MinimumMobileSessionDays,
+                LoginSessionPolicy.MaximumMobileSessionDays);
+            return DateTime.UtcNow.AddDays(mobileSessionDays);
         }
 
-        private static long? ParseReferenceId(string? referenceId)
+        private PatientLoginMethod GetConfiguredLoginMethod()
         {
-            if (string.IsNullOrWhiteSpace(referenceId))
+            string? configured = _configuration["PatientOtp:LoginMethod"];
+            return Enum.TryParse<PatientLoginMethod>(
+                       configured,
+                       true,
+                       out PatientLoginMethod loginMethod)
+                ? loginMethod
+                : PatientLoginMethod.Otp;
+        }
+
+        private static PatientOtpDetails? ReadOtpDetails(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
                 return null;
 
-            string id = referenceId.StartsWith("req-", StringComparison.OrdinalIgnoreCase)
-                ? referenceId.Substring(4)
-                : referenceId;
-            return long.TryParse(id, out long parsedId) ? parsedId : -1;
+            try
+            {
+                return JsonSerializer.Deserialize<PatientOtpDetails>(json);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        private string GetConfiguredDefaultOtp()
+        {
+            string configuredDefaultOtp = _configuration["PatientOtp:DefaultOtp"] ?? "123456";
+            return configuredDefaultOtp.Length >= 4 ? configuredDefaultOtp : "123456";
         }
 
         private async Task<(bool SmsEnabled, bool WhatsAppEnabled)> ResolveOtpDeliveryAsync()
@@ -314,16 +480,16 @@ namespace HIMS.API.Controllers.Login
                 : await _db.MSmsModuleWiseConfigurations.AsNoTracking().AnyAsync(x =>
                     x.IsActive == true &&
                     x.IsSms &&
-                    (x.ModuleName.Contains("PATIENT", StringComparison.OrdinalIgnoreCase) ||
-                     x.ModuleName.Contains("OTP", StringComparison.OrdinalIgnoreCase)));
+                    (x.ModuleName.Contains("PATIENT") ||
+                     x.ModuleName.Contains("OTP")));
 
             bool whatsappEnabled = bool.TryParse(whatsappSetting, out bool configuredWhatsapp)
                 ? configuredWhatsapp
                 : await _db.MSmsModuleWiseConfigurations.AsNoTracking().AnyAsync(x =>
                     x.IsActive == true &&
                     x.IsWhatsApp &&
-                    (x.ModuleName.Contains("PATIENT", StringComparison.OrdinalIgnoreCase) ||
-                     x.ModuleName.Contains("OTP", StringComparison.OrdinalIgnoreCase)));
+                    (x.ModuleName.Contains("PATIENT") ||
+                     x.ModuleName.Contains("OTP")));
 
             return (smsEnabled, whatsappEnabled);
         }
@@ -350,6 +516,13 @@ namespace HIMS.API.Controllers.Login
                 return string.Empty;
 
             return url;
+        }
+
+        private enum PatientLoginMethod
+        {
+            Otp,
+            DateOfBirth,
+            OtpOrDateOfBirth
         }
     }
 }
