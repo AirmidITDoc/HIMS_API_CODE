@@ -30,7 +30,7 @@ namespace HIMS.API.Controllers.Pathology
 
         }
         [HttpPost("PathDispatchReportHistoryList")]
-        [Permission(PageCode = "Pathology", Permission = PagePermission.View)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> PathDispatchReportHistoryList(GridRequestModel objGrid)
         {
             IPagedList<PathDispatchReportHistoryListDto> PathDispatchReportHistoryList = await _IPathDispatchReportHistoryService.GetListAsync(objGrid);
@@ -38,7 +38,7 @@ namespace HIMS.API.Controllers.Pathology
 
         }
         [HttpPost("dispatchTestList")]
-        [Permission(PageCode = "Pathology", Permission = PagePermission.View)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> dispatchTestList(GridRequestModel objGrid)
         {
             IPagedList<TestDispatchModelDto> dispatchTestList = await _IPathDispatchReportHistoryService.TestGetListAsync(objGrid);
@@ -49,7 +49,7 @@ namespace HIMS.API.Controllers.Pathology
 
         //List API Get By Id
         [HttpGet("{id?}")]
-        [Permission(PageCode = "Pathology", Permission = PagePermission.View)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.View)]
         //[Permission(PageCode = "PatientType", Permission = PagePermission.View)]
         public async Task<ApiResponse> Get(int id)
         {
@@ -62,7 +62,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("Insert")]
-        [Permission(PageCode = "Pathology", Permission = PagePermission.Add)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.Add)]
         //[Permission]
         public async Task<ApiResponse> Insert(PathDispatchReportHistoryModel obj)
         {
@@ -86,7 +86,7 @@ namespace HIMS.API.Controllers.Pathology
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.", model.DispatchId);
         }
         [HttpPut("Edit/{id:int}")]
-        [Permission(PageCode = "Pathology", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.Edit)]
         //[Permission]
         public async Task<ApiResponse> Edit(PathDispatchReportHistoryModel obj)
         {

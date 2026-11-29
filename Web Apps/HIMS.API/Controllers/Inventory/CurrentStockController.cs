@@ -31,7 +31,7 @@ namespace HIMS.API.Controllers.Inventory
         }
         [HttpPost("DayWiseCurrentStockList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> DList(GridRequestModel objGrid)
         {
             IPagedList<DayWiseCurrentStockDto> DayWiseCurrentStock = await _ICurrentStockService.DayWiseCurrentStockList(objGrid);

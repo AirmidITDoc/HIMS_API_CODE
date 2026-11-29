@@ -247,7 +247,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         }
 
         [HttpPost("PackageDetailList")]
-        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
+        [Permission(PageCode = "BillingServiceMaster|ExternalInvestigation", Permission = PagePermission.Add)]
         //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
         public async Task<IActionResult> ListD(GridRequestModel objGrid)
         {
