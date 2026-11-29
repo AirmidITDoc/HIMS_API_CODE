@@ -129,7 +129,7 @@ namespace HIMS.API.Controllers.Masters.Radiology
         [HttpGet]
         [Route("get-RdioTemplates")]
 
-        [Permission(PageCode = "StateMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "StateMaster|ExternalInvestigation|Radiology", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetDropdown()
         {
             var MMasterList = await _radiorepository.GetAll();

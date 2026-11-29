@@ -42,7 +42,7 @@ namespace HIMS.API.Controllers.Pathology
 
        
         [HttpGet("search-pathologistdoctor")]
-        [Permission(PageCode = "Pathology", Permission = PagePermission.View)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.View)]
         public ApiResponse SearchPatientNew()
         {
             var data = _IPathlogyService.SearchPatient();
