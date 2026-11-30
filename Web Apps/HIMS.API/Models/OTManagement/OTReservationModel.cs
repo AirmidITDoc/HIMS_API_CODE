@@ -1,6 +1,6 @@
 ﻿using FluentValidation;
 
-namespace HIMS.API.Models.IPPatient
+namespace HIMS.API.Models.OTManagement
 {
     public class OTReservationModel
     {

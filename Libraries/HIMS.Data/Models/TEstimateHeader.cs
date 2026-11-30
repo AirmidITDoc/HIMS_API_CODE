@@ -11,11 +11,11 @@ namespace HIMS.Data.Models
         }
 
         public long EstimateId { get; set; }
-        public long? UnitId { get; set; }
-        public string? EstimateNo { get; set; }
-        public long? PatientId { get; set; }
-        public string? PatientName { get; set; }
-        public string? MobileNo { get; set; }
+        public long UnitId { get; set; }
+        public string EstimateNo { get; set; } = null!;
+        public long PatientId { get; set; }
+        public string PatientName { get; set; } = null!;
+        public string MobileNo { get; set; } = null!;
         public string? EmailId { get; set; }
         public long? AgeYear { get; set; }
         public long? CityId { get; set; }
@@ -25,8 +25,8 @@ namespace HIMS.Data.Models
         public decimal? TotalAmount { get; set; }
         public decimal? DiscAmount { get; set; }
         public decimal? NetAmount { get; set; }
-        public int? CreatedBy { get; set; }
-        public DateTime? CreatedDate { get; set; }
+        public int CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 

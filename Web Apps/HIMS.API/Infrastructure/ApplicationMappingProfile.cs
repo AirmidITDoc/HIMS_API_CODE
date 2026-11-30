@@ -35,7 +35,7 @@ using HIMS.Data.Models;
 using static HIMS.API.Models.Administration.NewTPaymentModel;
 using static HIMS.API.Models.DietKitchen.DietPatientRequestDetailModelValidator;
 using static HIMS.API.Models.GastrologyMasterModel.MSubQuestionMasterModel;
-using static HIMS.API.Models.IPPatient.OtbookingModelValidator;
+using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
 using static HIMS.API.Models.Masters.CompanyMasterModelValidator;
 using static HIMS.API.Models.Masters.ConfigurationModelValidator;
 using static HIMS.API.Models.Masters.ReportConfigModelModelValidator;

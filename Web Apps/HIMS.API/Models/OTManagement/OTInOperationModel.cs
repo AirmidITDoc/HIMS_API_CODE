@@ -1,7 +1,7 @@
 ﻿using HIMS.API.Models.Inventory;
 using HIMS.Data.Models;
 
-namespace HIMS.API.Models.IPPatient
+namespace HIMS.API.Models.OTManagement
 {
     public class OTInOperationModel
     {
