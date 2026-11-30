@@ -43,6 +43,7 @@ namespace HIMS.Data.Models
         public int? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
         public bool? IsActive { get; set; }
+        public long? SlotId { get; set; }
 
         public virtual ICollection<TLabAppServiceDetail> TLabAppServiceDetails { get; set; }
     }

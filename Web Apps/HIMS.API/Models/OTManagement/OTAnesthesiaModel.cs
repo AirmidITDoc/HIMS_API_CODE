@@ -1,6 +1,6 @@
 ﻿using HIMS.API.Models.Inventory;
 
-namespace HIMS.API.Models.IPPatient
+namespace HIMS.API.Models.OTManagement
 {
     public class OTAnesthesiaModel
     {

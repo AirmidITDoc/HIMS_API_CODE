@@ -15,7 +15,7 @@ using HIMS.API.Models.Masters;
 using HIMS.Core.Infrastructure;
 using HIMS.Core;
 using HIMS.API.Models.OutPatient;
-using static HIMS.API.Models.IPPatient.OtbookingModelValidator;
+using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
 
 namespace HIMS.API.Controllers.OPPatient
 {

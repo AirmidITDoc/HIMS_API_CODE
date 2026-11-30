@@ -13,7 +13,7 @@ using HIMS.Services.Pharmacy;
 using Asp.Versioning;
 using HIMS.Services.IPPatient;
 using HIMS.Core.Domain.Grid;
-using static HIMS.API.Models.IPPatient.OtbookingModelValidator;
+using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
 using HIMS.Data.DTO.Inventory;
 using HIMS.Data.DTO.Pathology;
 

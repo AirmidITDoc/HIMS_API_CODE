@@ -3,7 +3,6 @@ using HIMS.Api.Controllers;
 using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
 using HIMS.API.Models.Inventory;
-using HIMS.API.Models.IPPatient;
 using HIMS.Core.Domain.Grid;
 using HIMS.Core;
 using HIMS.Data;
@@ -13,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using HIMS.Data.DTO.OTManagement;
 using HIMS.Services.OTManagment;
 using HIMS.Core.Infrastructure;
+using HIMS.API.Models.OTManagement;
 
 
 namespace HIMS.API.Controllers.OTManagement

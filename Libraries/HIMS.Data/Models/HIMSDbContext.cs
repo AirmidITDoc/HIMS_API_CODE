@@ -377,6 +377,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<PartsOfSurgeryMaster> PartsOfSurgeryMasters { get; set; } = null!;
         public virtual DbSet<PatientTransport> PatientTransports { get; set; } = null!;
         public virtual DbSet<PatientTypeMaster> PatientTypeMasters { get; set; } = null!;
+        public virtual DbSet<PatientUser> PatientUsers { get; set; } = null!;
         public virtual DbSet<Payment> Payments { get; set; } = null!;
         public virtual DbSet<PaymentPharmacy> PaymentPharmacies { get; set; } = null!;
         public virtual DbSet<PermissionMaster> PermissionMasters { get; set; } = null!;
@@ -424,7 +425,6 @@ namespace HIMS.Data.Models
         public virtual DbSet<SsMenuMasterDetail> SsMenuMasterDetails { get; set; } = null!;
         public virtual DbSet<SsMenuMasterDetailDetail> SsMenuMasterDetailDetails { get; set; } = null!;
         public virtual DbSet<SsMobileAppLogin> SsMobileAppLogins { get; set; } = null!;
-        public virtual DbSet<PatientUser> PatientUsers { get; set; } = null!;
         public virtual DbSet<SsRoleTemplateDetail> SsRoleTemplateDetails { get; set; } = null!;
         public virtual DbSet<SsRoleTemplateMaster> SsRoleTemplateMasters { get; set; } = null!;
         public virtual DbSet<SsSmsConfig> SsSmsConfigs { get; set; } = null!;
@@ -590,6 +590,8 @@ namespace HIMS.Data.Models
         public virtual DbSet<TOtAnaesthesiaClearance> TOtAnaesthesiaClearances { get; set; } = null!;
         public virtual DbSet<TOtAnesthesiaPreOpdiagnosis> TOtAnesthesiaPreOpdiagnoses { get; set; } = null!;
         public virtual DbSet<TOtAnesthesiaRecord> TOtAnesthesiaRecords { get; set; } = null!;
+        public virtual DbSet<TOtBilling> TOtBillings { get; set; } = null!;
+        public virtual DbSet<TOtBillingDetail> TOtBillingDetails { get; set; } = null!;
         public virtual DbSet<TOtCheckList> TOtCheckLists { get; set; } = null!;
         public virtual DbSet<TOtInOperationAttendingDetail> TOtInOperationAttendingDetails { get; set; } = null!;
         public virtual DbSet<TOtInOperationDiagnosis> TOtInOperationDiagnoses { get; set; } = null!;
@@ -10561,6 +10563,34 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.PatientType).HasMaxLength(100);
             });
 
+            modelBuilder.Entity<PatientUser>(entity =>
+            {
+                entity.ToTable("Patient_Users");
+
+                entity.HasIndex(e => e.MobileNo, "UX_Patient_Users_MobileNo")
+                    .IsUnique();
+
+                entity.Property(e => e.Address).HasMaxLength(250);
+
+                entity.Property(e => e.CreatedAtUtc).HasDefaultValueSql("(sysutcdatetime())");
+
+                entity.Property(e => e.DateofBirth).HasColumnType("date");
+
+                entity.Property(e => e.FirstName).HasMaxLength(100);
+
+                entity.Property(e => e.IsActive)
+                    .IsRequired()
+                    .HasDefaultValueSql("((1))");
+
+                entity.Property(e => e.LastName).HasMaxLength(50);
+
+                entity.Property(e => e.MiddleName).HasMaxLength(50);
+
+                entity.Property(e => e.MobileNo).HasMaxLength(15);
+
+                entity.Property(e => e.UnitId).HasDefaultValueSql("((1))");
+            });
+
             modelBuilder.Entity<Payment>(entity =>
             {
                 entity.ToTable("Payment");
@@ -14206,6 +14236,7 @@ namespace HIMS.Data.Models
                 entity.HasOne(d => d.Estimate)
                     .WithMany(p => p.TEstimateDetails)
                     .HasForeignKey(d => d.EstimateId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK_T_EstimateDetails_Header");
             });
 
@@ -14811,27 +14842,6 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.MiddleName).HasMaxLength(50);
 
                 entity.Property(e => e.MobileNo).HasMaxLength(50);
-            });
-
-            modelBuilder.Entity<PatientUser>(entity =>
-            {
-                entity.HasKey(e => e.PatientUserId);
-                entity.ToTable("Patient_Users");
-
-                entity.HasIndex(e => e.MobileNo)
-                    .IsUnique()
-                    .HasDatabaseName("UX_Patient_Users_MobileNo");
-
-                entity.Property(e => e.MobileNo).HasMaxLength(15).IsRequired();
-                entity.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
-                entity.Property(e => e.MiddleName).HasMaxLength(50);
-                entity.Property(e => e.LastName).HasMaxLength(50).IsRequired();
-                entity.Property(e => e.Address).HasMaxLength(250);
-                entity.Property(e => e.DateofBirth).HasColumnType("date");
-                entity.Property(e => e.CreatedAtUtc).HasColumnType("datetime2");
-                entity.Property(e => e.ModifiedAtUtc).HasColumnType("datetime2");
-                entity.Property(e => e.TokenExpiresAtUtc).HasColumnType("datetime2");
-                entity.Property(e => e.LastLoginAtUtc).HasColumnType("datetime2");
             });
 
             modelBuilder.Entity<THomeCollectionRegistrationInfo>(entity =>
@@ -17147,6 +17157,76 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.RecoveryStartDate).HasColumnType("datetime");
 
                 entity.Property(e => e.RecoveryStartTime).HasColumnType("datetime");
+            });
+
+            modelBuilder.Entity<TOtBilling>(entity =>
+            {
+                entity.HasKey(e => e.OtbillingId);
+
+                entity.ToTable("T_OT_Billing");
+
+                entity.Property(e => e.OtbillingId).HasColumnName("OTBillingId");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.DiscAmount).HasColumnType("money");
+
+                entity.Property(e => e.DiscPerc).HasColumnType("money");
+
+                entity.Property(e => e.EmgAmount).HasColumnType("money");
+
+                entity.Property(e => e.HighRiskAmount).HasColumnType("money");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Opipid).HasColumnName("OPIPID");
+
+                entity.Property(e => e.Opiptype).HasColumnName("OPIPType");
+
+                entity.Property(e => e.OtbillDate)
+                    .HasColumnType("datetime")
+                    .HasColumnName("OTBillDate");
+
+                entity.Property(e => e.OtbillTime)
+                    .HasColumnType("datetime")
+                    .HasColumnName("OTBillTime");
+
+                entity.Property(e => e.OtbookingId).HasColumnName("OTBookingId");
+
+                entity.Property(e => e.SurgeryAmount).HasColumnType("money");
+
+                entity.Property(e => e.SurgeryTotalAmount).HasColumnType("money");
+            });
+
+            modelBuilder.Entity<TOtBillingDetail>(entity =>
+            {
+                entity.HasKey(e => e.OtbillingDetId);
+
+                entity.ToTable("T_OT_BillingDetail");
+
+                entity.Property(e => e.OtbillingDetId)
+                    .ValueGeneratedNever()
+                    .HasColumnName("OTBillingDetId");
+
+                entity.Property(e => e.Amount).HasColumnType("money");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.DiscAmount).HasColumnType("money");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.NetAmount).HasColumnType("money");
+
+                entity.Property(e => e.OtbillingId).HasColumnName("OTBillingId");
+
+                entity.Property(e => e.SurgeryAmount).HasColumnType("money");
+
+                entity.HasOne(d => d.Otbilling)
+                    .WithMany(p => p.TOtBillingDetails)
+                    .HasForeignKey(d => d.OtbillingId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_T_OT_BillingDetail_T_OT_Billing");
             });
 
             modelBuilder.Entity<TOtCheckList>(entity =>

@@ -14,7 +14,7 @@ using HIMS.Data.Models;
 using HIMS.Services.Administration;
 using Microsoft.AspNetCore.Mvc;
 using static HIMS.API.Models.Administration.NewTPaymentModel;
-using static HIMS.API.Models.IPPatient.OtbookingModelValidator;
+using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
 
 namespace HIMS.API.Controllers.Administration
 {

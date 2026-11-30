@@ -7,11 +7,11 @@ using HIMS.API.Extensions;
 using HIMS.Api.Models.Common;
 using HIMS.API.Models.Inventory;
 using HIMS.Core;
-using HIMS.API.Models.IPPatient;
 using HIMS.Core.Domain.Grid;
 using HIMS.Services.OTManagment;
 using HIMS.Core.Infrastructure;
 using HIMS.API.Models.Masters;
+using HIMS.API.Models.OTManagement;
 
 namespace HIMS.API.Controllers.OTManagement
 {
