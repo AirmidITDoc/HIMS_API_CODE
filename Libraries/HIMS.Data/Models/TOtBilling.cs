@@ -5,6 +5,11 @@ namespace HIMS.Data.Models
 {
     public partial class TOtBilling
     {
+        public TOtBilling()
+        {
+            TOtBillingDetails = new HashSet<TOtBillingDetail>();
+        }
+
         public long OtbillingId { get; set; }
         public long Opipid { get; set; }
         public byte Opiptype { get; set; }
@@ -23,5 +28,7 @@ namespace HIMS.Data.Models
         public DateTime CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+
+        public virtual ICollection<TOtBillingDetail> TOtBillingDetails { get; set; }
     }
 }

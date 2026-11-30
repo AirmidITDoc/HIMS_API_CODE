@@ -1,10 +1,12 @@
 ﻿using FluentValidation;
 using HIMS.API.Validator;
+using HIMS.Data.Models;
 
 namespace HIMS.API.Models.OTManagement
 {
     public class OTBillingModel
     {
+        public long otbillingId { get; set; }
         public long Opipid { get; set; }
         public byte Opiptype { get; set; }
         public DateTime OtbillDate { get; set; }
@@ -19,6 +21,7 @@ namespace HIMS.API.Models.OTManagement
         public long? SurgeonId { get; set; }
         public long? AnathesiaId { get; set; }
         public int CreatedBy { get; set; }
+        public virtual ICollection<OTBillingDetailsModel> TOtBillingDetails { get; set; }
     }
     public class OTBillingModelValidator : CommonDynamicValidator<OTBillingModel>
     {

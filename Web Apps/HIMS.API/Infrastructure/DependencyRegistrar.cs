@@ -61,6 +61,7 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<IClinicalCareService, ClinicalCareService>();
 
             services.AddScoped<IOTBookingRequestService, OTBookingRequestService>();
+            //services.AddScoped<IOTBillingService, OTBillingService>();
             services.AddScoped(typeof(IGenericService<>), typeof(GenericService<>));
             services.AddScoped<IMParameterDescriptiveMasterService, MParameterDescriptiveMasterService>();
             services.AddScoped<IContext, HIMSDbContext>();
@@ -300,6 +301,7 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<ICategoryMergeService, CategoryMergeService>();
             services.AddScoped<IDietKitchenRequestService, DietKitchenRequestService>();
 
+            services.AddScoped<IOTBillingService, OTBillingService>();
 
             //ABHA testing 
             services.AddScoped<IAbhaConnectService, AbhaConnectService>();

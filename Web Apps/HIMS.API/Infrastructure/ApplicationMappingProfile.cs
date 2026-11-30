@@ -172,11 +172,8 @@ namespace HIMS.API.Infrastructure
 
             CreateMap<TOtAnaesthesiaClearance, OTAnaesthesiaClearanceModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TOtCheckList, OTCheckListModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
-
-
-
-
-
+            CreateMap<TOtBilling, OTBillingModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TOtBillingDetail, OTBillingDetailsModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 
 
 

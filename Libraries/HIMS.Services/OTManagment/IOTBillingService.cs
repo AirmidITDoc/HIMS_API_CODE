@@ -12,8 +12,8 @@ namespace HIMS.Services.OTManagment
     public partial interface IOTBillingService
     {
         Task<IPagedList<OTBillingListDto>> OTBillingListAsync(GridRequestModel objGrid);
-
         Task Insert(TOtBilling objOTBilling, int CurrentUserId, string CurrentUserName);
+        Task Update(TOtBilling objOTBilling, int CurrentUserId, string CurrentUserName);
     }
 
 
