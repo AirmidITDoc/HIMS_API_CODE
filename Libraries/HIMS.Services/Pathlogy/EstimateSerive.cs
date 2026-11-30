@@ -72,8 +72,6 @@ namespace HIMS.Services.Pathlogy
                 if (lstAttend.Any())
                     _context.TEstimateDetails.RemoveRange(lstAttend);
 
-                
-
                 // Save deletion first
                 await _context.SaveChangesAsync();
 

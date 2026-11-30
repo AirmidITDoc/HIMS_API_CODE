@@ -11,10 +11,11 @@ using HIMS.Data;
 using HIMS.Data.DTO.Administration;
 using HIMS.Data.DTO.Pathology;
 using HIMS.Data.Models;
+using HIMS.Services.IPPatient;
 using HIMS.Services.OTManagment;
 using HIMS.Services.Pathlogy;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using HIMS.Services.IPPatient;
 
 namespace HIMS.API.Controllers.Pathology
 {
@@ -35,8 +36,8 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("EstimateList")]
-
         [Permission(PageCode = "EstimateList|ExternalInvestigation", Permission = PagePermission.View)]
+        //[AllowAnonymous]
         public async Task<IActionResult> EstimateList(GridRequestModel objGrid)
         {
             IPagedList<PatientEstimateListDto> EstimateList = await _IEstimasteService.EstimateListAsync(objGrid);
@@ -45,7 +46,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("EstimateDetailsList")]
 
-        [Permission(PageCode = "EstimateDetailsList", Permission = PagePermission.View)]
+        [Permission(PageCode = "EstimateList", Permission = PagePermission.View)]
         public async Task<IActionResult> EstimateDetailsList(GridRequestModel objGrid)
         {
             IPagedList<PatientEstimateDetailsListDto> EstimateDetailsList = await _IEstimasteService.EstimateDetailsListAsync(objGrid);
