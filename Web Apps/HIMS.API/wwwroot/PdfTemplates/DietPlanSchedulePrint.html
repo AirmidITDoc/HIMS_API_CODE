@@ -91,10 +91,17 @@
                 <tr>
                     <td style="padding: 0;">
                         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+
                             <thead>
                                 <tr style="background-color: #f9fafb;">
                                     <th style="padding: 9px 6px; border: 1px solid #d0d5dd; text-align: center; width: 6%;">Sr.No.</th>
                                     <th style="padding: 9px 6px; border: 1px solid #d0d5dd; text-align: center; width: 16%;">Plan Date</th>
+                                    <th colspan="3" style="padding: 9px 6px; border: 1px solid #d0d5dd; text-align: center;">
+                                        DIET DETAILS
+                                    </th>
+                                </tr>
+                                <tr style="background-color: #f9fafb;">
+                                    <th colspan="2" style="border: 1px solid #d0d5dd;"></th>
                                     <th style="padding: 9px 6px; border: 1px solid #d0d5dd; text-align: left; width: 20%;">Meal</th>
                                     <th style="padding: 9px 6px; border: 1px solid #d0d5dd; text-align: left; width: 25%;">Diet Menu</th>
                                     <th style="padding: 9px 6px; border: 1px solid #d0d5dd; text-align: left; width: 33%;">Instruction</th>
@@ -103,6 +110,7 @@
 
                             <tbody>
                                 <!--ITEMS_SP1-->
+                                <!-- DATE ROW -->
                                 <tr>
                                     <td style="border: 1px solid #d0d5dd; text-align: center; padding: 8px 6px;">
                                         {{#}}
@@ -110,18 +118,31 @@
                                     <td style="border: 1px solid #d0d5dd; text-align: center; padding: 8px 6px;">
                                         {{DetailPlanDate}}
                                     </td>
+                                    <!--<td colspan="3" style="border: 1px solid #d0d5dd; padding: 8px 6px; font-weight: bold; background-color: #f2f4f7;">
+                                        Diet Schedule - {{DetailPlanDate}}
+                                    </td>-->
+                                </tr>
+
+                                <!-- MEAL DETAILS ROW -->
+                                <tr>
+                                    <td colspan="2" style="border: 1px solid #d0d5dd;"></td>
+
                                     <td style="border: 1px solid #d0d5dd; padding: 8px 6px;">
                                         {{MealTypeCode}}
                                     </td>
+
                                     <td style="border: 1px solid #d0d5dd; padding: 8px 6px;">
                                         {{DietMenuName}}
                                     </td>
+
                                     <td style="border: 1px solid #d0d5dd; padding: 8px 6px;">
                                         {{DetailInstruction}}
                                     </td>
                                 </tr>
+
                                 <!--/ITEMS_SP1-->
                             </tbody>
+
                         </table>
                     </td>
                 </tr>
@@ -132,13 +153,6 @@
                         <b>Comment :</b> {{Comment}}
                     </td>
                 </tr>
-
-                <!-- FOOTER -->
-                <!--<tr>
-                    <td style="padding: 12px 6px; font-size: 12px; text-align: center;">
-                        This is a computer-generated diet plan schedule.
-                    </td>
-                </tr>-->
 
             </table>
         </div>
