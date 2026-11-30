@@ -25,33 +25,28 @@ namespace HIMS.API.Controllers.OTManagement
         {
             _repository = repository;
         }
+       
         //List API
         [HttpPost]
         [Route("[action]")]
-
         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.View)]
-       
-
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             IPagedList<TOtCheckList> OTCheckList = await _repository.GetAllPagedAsync(objGrid);
             return Ok(OTCheckList.ToGridResponse(objGrid, "OTCheckList "));
         }
+
+
         //Add API
         [HttpPost]
-
         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Add)]
-        
-
         public async Task<ApiResponse> Post(OTCheckListModel obj)
         {
             TOtCheckList model = obj.MapTo<TOtCheckList>();
 
             if (obj.OtcheckListId == 0)
             {
-
                 model.CreatedBy = CurrentUserId;
-
                 model.CreatedDate = AppTime.Now;
                 await _repository.Add(model, CurrentUserId, CurrentUserName);
             }
@@ -61,10 +56,7 @@ namespace HIMS.API.Controllers.OTManagement
         }
         //Edit API
         [HttpPut("{id:int}")]
-
         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Edit)]
-        
-
         public async Task<ApiResponse> Edit(OTCheckListModel obj)
         {
             TOtCheckList model = obj.MapTo<TOtCheckList>();
