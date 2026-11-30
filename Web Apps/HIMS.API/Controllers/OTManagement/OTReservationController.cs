@@ -2,9 +2,7 @@
 using HIMS.Api.Controllers;
 using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
-using HIMS.API.Models.IPPatient;
 using HIMS.API.Models.Masters;
-using HIMS.API.Models.OTManagement;
 using HIMS.Core;
 using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
@@ -14,7 +12,7 @@ using HIMS.Data.Models;
 using HIMS.Services.OTManagment;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using static HIMS.API.Models.IPPatient.OtbookingModelValidator;
+using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
 
 namespace HIMS.API.Controllers.IPPatient
 {

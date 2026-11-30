@@ -22,7 +22,7 @@ using HIMS.Services.OutPatient;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Newtonsoft.Json;
-using static HIMS.API.Models.IPPatient.OtbookingModelValidator;
+using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
 using static HIMS.API.Models.OutPatient.AppointmentBillModel;
 //using OPBillListDto = HIMS.Data.DTO.Administration.OPDRBillListDto;
 

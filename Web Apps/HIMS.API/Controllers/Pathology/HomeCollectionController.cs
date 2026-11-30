@@ -14,7 +14,7 @@ using HIMS.Data.DTO.Pathology;
 using HIMS.Data.Models;
 using HIMS.Services.Pathlogy;
 using Microsoft.AspNetCore.Mvc;
-using static HIMS.API.Models.IPPatient.OtbookingModelValidator;
+using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
 
 namespace HIMS.API.Controllers.Pathology
 {
