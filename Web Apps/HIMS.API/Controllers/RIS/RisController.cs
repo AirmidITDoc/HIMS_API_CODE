@@ -34,7 +34,7 @@ namespace HIMS.API.Controllers.RIS
         // ──────────────────────────────────────────────────
 
         [HttpPost("radiology-order")]
-        [Permission(PageCode = "ExternalIntegration|Radiology", Permission = PagePermission.Add)]
+        [Permission(PageCode = "ExternalInvestigation|Radiology", Permission = PagePermission.Add)]
         public async Task<IActionResult> CreateRadiologyOrder([FromBody] CreateRadiologyOrderRequest request)
         {
             if (!ModelState.IsValid)
@@ -76,7 +76,7 @@ namespace HIMS.API.Controllers.RIS
         // ──────────────────────────────────────────────────
 
         [HttpPut("radiology-order/{checkId}")]
-        [Permission(PageCode = "ExternalIntegration|Radiology", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "ExternalInvestigation|Radiology", Permission = PagePermission.Edit)]
         public async Task<IActionResult> UpdateRadiologyOrder([FromRoute] string checkId, [FromBody] UpdateRadiologyOrderRequest request)
         {
             if (string.IsNullOrWhiteSpace(checkId))
@@ -109,7 +109,7 @@ namespace HIMS.API.Controllers.RIS
         // ──────────────────────────────────────────────────
 
         [HttpDelete("radiology-order")]
-        [Permission(PageCode = "ExternalIntegration|Radiology", Permission = PagePermission.Delete)]
+        [Permission(PageCode = "ExternalInvestigation|Radiology", Permission = PagePermission.Delete)]
         public async Task<IActionResult> DeleteRadiologyOrder([FromBody] DeleteRadiologyOrderRequest request)
         {
             if (!ModelState.IsValid)
@@ -140,7 +140,7 @@ namespace HIMS.API.Controllers.RIS
         // ──────────────────────────────────────────────────
 
         [HttpPost("patient-history")]
-        [Permission(PageCode = "ExternalIntegration|Radiology", Permission = PagePermission.Add)]
+        [Permission(PageCode = "ExternalInvestigation|Radiology", Permission = PagePermission.Add)]
         public async Task<IActionResult> SendPatientHistory([FromBody] PatientHistoryRequest request)
         {
             if (string.IsNullOrWhiteSpace(request.ExternalId))

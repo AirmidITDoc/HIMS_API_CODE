@@ -326,7 +326,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("LabCreditDetailList")]
-        [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<IActionResult> LabCreditDetailList(GridRequestModel objGrid)
         {

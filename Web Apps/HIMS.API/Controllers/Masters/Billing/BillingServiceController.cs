@@ -52,7 +52,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         }
 
         [HttpGet("PathologyServicesearch")]
-        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "BillingServiceMaster|TestMaster", Permission = PagePermission.View)]
         //[Permission(PageCode = "Appointment", Permission = PagePermission.View)]
         public ApiResponse PathologyServicesearch(string Keyword)
         {

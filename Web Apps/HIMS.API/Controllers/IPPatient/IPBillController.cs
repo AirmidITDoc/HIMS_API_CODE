@@ -497,7 +497,7 @@ namespace HIMS.API.Controllers.IPPatient
         }
 
         [HttpPost("BillDiscountAfter")]
-        [Permission(PageCode = "Bill|ExternalIntegration", Permission = PagePermission.Add)]
+        [Permission(PageCode = "Bill|ExternalInvestigation", Permission = PagePermission.Add)]
         public async Task<ApiResponse> InsertCreditsSP(BillDiscountAfterModel obj)
         {
 

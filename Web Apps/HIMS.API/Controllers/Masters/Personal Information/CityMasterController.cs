@@ -121,7 +121,7 @@ namespace HIMS.API.Controllers.Masters.Personal_Information
         }
 
         [HttpGet]
-        [Permission(PageCode = "CityMaster|CompanyMaster|SupplierMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "CityMaster|CompanyMaster|SupplierMaster|ExternalInvestigation", Permission = PagePermission.View)]
         [Route("get-cities")]
        // [Permission]
         public async Task<ApiResponse> GetDropdown()
