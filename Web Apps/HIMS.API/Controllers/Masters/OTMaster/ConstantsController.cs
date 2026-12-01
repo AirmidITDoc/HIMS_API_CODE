@@ -33,14 +33,14 @@ namespace HIMS.API.Controllers.Masters.OTMaster
 
         }
         [HttpPost("ConstantsList")]
-        [Permission(PageCode = "OTManagement", Permission = PagePermission.View)]
+        [Permission(PageCode = "ConstantMaster", Permission = PagePermission.View)]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             IPagedList<ConstantsListDto> ConstantsList = await _IConstantService.GetListAsync(objGrid);
             return Ok(ConstantsList.ToGridResponse(objGrid, "Constants List "));
         }
         [HttpGet("search-ConstantsType")]
-        [Permission(PageCode = "OTManagement", Permission = PagePermission.View)]
+        [Permission(PageCode = "ConstantMaster", Permission = PagePermission.View)]
         public ApiResponse SearchConstants(string Keyword)
         {
             var data = _IConstantService.SearchConstants(Keyword);
@@ -68,7 +68,7 @@ namespace HIMS.API.Controllers.Masters.OTMaster
         //Add API
         [HttpPost]
 
-        [Permission(PageCode = "PatientType", Permission = PagePermission.Add)]
+        [Permission(PageCode = "ConstantMaster", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Post(ConstantModel obj)
         {
             MConstant model = obj.MapTo<MConstant>();
@@ -87,7 +87,7 @@ namespace HIMS.API.Controllers.Masters.OTMaster
         }
         //Edit API
         [HttpPut("{id:int}")]
-        [Permission(PageCode = "OTManagement", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "ConstantMaster", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(ConstantModel obj)
         {
             MConstant model = obj.MapTo<MConstant>();
@@ -104,7 +104,7 @@ namespace HIMS.API.Controllers.Masters.OTMaster
         }
         //Delete API
         [HttpDelete]
-        [Permission(PageCode = "OTManagement", Permission = PagePermission.Delete)]
+        [Permission(PageCode = "ConstantMaster", Permission = PagePermission.Delete)]
         public async Task<ApiResponse> Delete(int Id)
         {
             MConstant model = await _repository.GetById(x => x.ConstantId == Id);

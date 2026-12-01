@@ -50,7 +50,7 @@ namespace HIMS.API.Controllers.Masters.OtTableMaster
         }
         //Insert API
         [HttpPost]
-        [Permission(PageCode = "OTManagement", Permission = PagePermission.Add)]
+        [Permission(PageCode = "OTManagement|SetupOtManagment", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Post(OtTableMasterModel obj)
         {
             MOttableMaster model = obj.MapTo<MOttableMaster>();
@@ -69,7 +69,7 @@ namespace HIMS.API.Controllers.Masters.OtTableMaster
 
         //Edit API
         [HttpPut("{id:int}")]
-        [Permission(PageCode = "OTManagement", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "OTManagement|SetupOtManagment", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(OtTableMasterModel obj)
         {
             MOttableMaster model = obj.MapTo<MOttableMaster>();
@@ -89,7 +89,7 @@ namespace HIMS.API.Controllers.Masters.OtTableMaster
 
         //Delete API
         [HttpDelete]
-        [Permission(PageCode = "OTManagement", Permission = PagePermission.Delete)]
+        [Permission(PageCode = "OTManagement|SetupOtManagment", Permission = PagePermission.Delete)]
         public async Task<ApiResponse> Delete(int Id)
         {
             MOttableMaster? model = await _repository.GetById(x => x.OttableId == Id);
