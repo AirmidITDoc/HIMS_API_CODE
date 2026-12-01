@@ -11,6 +11,30 @@ namespace HIMS.Data.DTO.OTManagement
         public long OPIPID { get; set; }
         public string PatientName { get; set; }
         public string RegNo { get; set; }
+        public DateTime OTBillDate { get; set; }  
+        public string OTBillNo { get; set; }
+        public decimal SurgeryAmount { get; set; }
+        public decimal? DiscPerc { get; set; }
+        public decimal? DiscAmount { get; set; }
+        public decimal? EmgAmount { get; set; }
+        public decimal? HighRiskAmount { get; set; }
+        public decimal SurgeryTotalAmount { get; set; }
+        public long? SurgeonId { get; set; }
+        public long? AnathesiaId { get; set; }
+        public string SurgeonName { get; set; }
+        public string AnathesiaDoctorName { get; set; }
+        public long OTBillingDetId { get; set; }
+        public long OTBillingId { get; set; }
+        public long ServiceId { get; set; }
+        public string ServiceName { get; set; }
+        public decimal DetSurgeryAmount { get; set; }
+        public double? Percentage { get; set; }
+        public decimal? Amount { get; set; }
+        public double? DiscPer { get; set; }
+        public decimal? DetDiscAmount { get; set; }
+        public decimal? NetAmount { get; set; }
+        public long? DoctorId { get; set; }
+        public string ServiceDoctorName { get; set; }
 
     }
 }
