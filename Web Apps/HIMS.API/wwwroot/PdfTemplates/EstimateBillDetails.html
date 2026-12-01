@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estimate Details</title>
+</head>
+<body>
+    <div class="main-content-wrapper">
+        <div class="invoice-box" style="font-size:14px;line-height:20px;font-family:Calibri,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#101828;">
+            <table style="width:100%;line-height:inherit;text-align:left;border-collapse:collapse;">
+                {{NewHeader}}
+
+                <!-- TITLE AND PRINT DATE -->
+                <tr class="title-date-row">
+                    <td style="padding:6px;">
+                        <table style="width:100%;border-collapse:collapse;">
+                            <tr style="font-size:18px;">
+                                <td style="border-bottom:1px solid #d4c3c3;padding:2px;padding-bottom:16px;"><b>ESTIMATE</b></td>
+                                <td style="border-bottom:1px solid #d4c3c3;padding:2px;padding-bottom:16px;text-align:right;"><b>Print Date : {{CurrentDate}}</b></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- ESTIMATE AND PATIENT INFORMATION -->
+                <tr class="bill-info-row">
+                    <td style="padding:6px;">
+                        <table style="width:100%;border-collapse:collapse;">
+                            <tr>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">Estimate No : </span>
+                                    <span>{{EstimateNo}}</span>
+                                </td>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">Estimate ID : </span>
+                                    <span>{{EstimateId}}</span>
+                                </td>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">Age : </span>
+                                    <span>{{AgeYear}} Years</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">Patient Name : </span>
+                                    <span>{{PatientName}}</span>
+                                </td>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">Mobile No : </span>
+                                    <span>{{MobileNo}}</span>
+                                </td>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">Email ID : </span>
+                                    <span>{{EmailId}}</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">City : </span>
+                                    <span>{{CityName}}</span>
+                                </td>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">Company Name : </span>
+                                    <span>{{CompanyName}}</span>
+                                </td>
+                                <td style="padding:2px;">
+                                    <span style="font-weight:bold;">Doctor Name : </span>
+                                    <span>{{DoctorName}}</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- ESTIMATE SERVICE DETAILS -->
+                <tr>
+                    <td style="padding:8px;background-color:#f2f4f7;border-bottom:1px solid #d0d5dd;border-top:1px solid #d0d5dd;">
+                        <b style="font-size:13px;letter-spacing:0.5px;">ESTIMATE SERVICE DETAILS</b>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0;">
+                        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                            <thead>
+                                <tr style="background-color:#f9fafb;">
+                                    <th style="padding:9px 6px;border:1px solid #d0d5dd;text-align:center;width:6%;">Sr. No.</th>
+                                    <th style="padding:9px 6px;border:1px solid #d0d5dd;text-align:left;width:30%;">Service Name</th>
+                                    <th style="padding:9px 6px;border:1px solid #d0d5dd;text-align:right;width:12%;">Price</th>
+                                    <th style="padding:9px 6px;border:1px solid #d0d5dd;text-align:center;width:8%;">Qty</th>
+                                    <th style="padding:9px 6px;border:1px solid #d0d5dd;text-align:right;width:14%;">Total Amount</th>
+                                    <th style="padding:9px 6px;border:1px solid #d0d5dd;text-align:right;width:14%;">Discount</th>
+                                    <th style="padding:9px 6px;border:1px solid #d0d5dd;text-align:right;width:16%;">Net Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!--ITEMS_SP1-->
+                                <tr>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:center;">{{#}}</td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:left;">{{ServiceName}}</td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">{{Price}}</td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:center;">{{Qty}}</td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">{{TotalAmount}}</td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">{{DiscAmount}}</td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">{{NetAmount}}</td>
+                                </tr>
+                                <!--/ITEMS_SP1-->
+                                <tr>
+                                    <td colspan="6" style="padding:9px 8px;border:1px solid #d0d5dd;text-align:right;font-weight:bold;">Total Net Amount</td>
+                                    <td style="padding:9px 8px;border:1px solid #d0d5dd;text-align:right;font-weight:bold;">{{TotalNetAmount}}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- FOOTER -->
+                <tr>
+                    <td style="padding:12px 8px 6px;text-align:center;font-size:12px;">
+                        This is a computer-generated estimate.
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
