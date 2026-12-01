@@ -59,7 +59,7 @@ namespace HIMS.API.Controllers.Inventory
 
         [HttpPost("ItemMovementSummeryList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> ItemMovementSummeryList(GridRequestModel objGrid)
         {
             IPagedList<ItemMovementSummeryListDto> summaryList = await _ICurrentStockService.List(objGrid);
@@ -68,7 +68,7 @@ namespace HIMS.API.Controllers.Inventory
 
         [HttpPost("BatchWiseList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> BatchWiseList(GridRequestModel objGrid)
         {
             IPagedList<BatchWiseListDto> BatchWiseList = await _ICurrentStockService.BList(objGrid);
@@ -77,7 +77,7 @@ namespace HIMS.API.Controllers.Inventory
 
         [HttpPost("SalesList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> SalesList(GridRequestModel objGrid)
         {
             IPagedList<SalesListDto> BatchWiseList = await _ICurrentStockService.SList(objGrid);
@@ -89,7 +89,7 @@ namespace HIMS.API.Controllers.Inventory
 
         [HttpPost("IssueSummaryList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> IssueSummaryList(GridRequestModel objGrid)
         {
             IPagedList<PharIssueCurrentSumryListDto> IssueSummaryList = await _ICurrentStockService.GetIssueSummaryList(objGrid);
@@ -99,7 +99,7 @@ namespace HIMS.API.Controllers.Inventory
 
         [HttpPost("IssueDetailsList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> IssueDetailsList(GridRequestModel objGrid)
         {
             IPagedList<PharIssueCurrentDetListDto> IssueDetailsList = await _ICurrentStockService.GetIssueDetailsList(objGrid);
@@ -110,7 +110,7 @@ namespace HIMS.API.Controllers.Inventory
 
         [HttpPost("SalesReturnSummaryList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> SalesReturnSummaryListDto(GridRequestModel objGrid)
         {
             IPagedList<SalesReturnSummaryListDto> SalesReturnSummaryList = await _ICurrentStockService.SalesReturnSummaryList(objGrid);
@@ -118,7 +118,7 @@ namespace HIMS.API.Controllers.Inventory
         }
         [HttpPost("SalesReturnDetailsList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> SalesReturnDetailsList(GridRequestModel objGrid)
         {
             IPagedList<SalesReturnDetailsListDto> IssueDetailsList = await _ICurrentStockService.SalesReturnDetailsList(objGrid);

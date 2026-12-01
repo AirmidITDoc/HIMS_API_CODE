@@ -113,7 +113,7 @@ namespace HIMS.API.Controllers.Masters.Personal_Information
         [HttpGet]
         [Route("get-state")]
 
-        [Permission(PageCode = "StateMaster|SupplierMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "StateMaster|SupplierMaster|CityMaster", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetDropdown()
         {
             var MstateMasterList = await _repository.GetAll(x => x.IsActive.Value);
