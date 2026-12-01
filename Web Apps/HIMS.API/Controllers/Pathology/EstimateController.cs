@@ -56,13 +56,14 @@ namespace HIMS.API.Controllers.Pathology
        
         //Add API
         [HttpPost("Insert")]
-        [Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]
+        //[Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]
+        [AllowAnonymous]
         public async Task<ApiResponse> Insert(EstimateModel obj)
         {
             TEstimateHeader model = obj.MapTo<TEstimateHeader>();
             if (obj.EstimateId == 0)
             {
-                foreach (var q in model.TEstimateDetails)
+                 foreach (var q in model.TEstimateDetails)
                 {
                     q.CreatedBy = CurrentUserId;
                     q.CreatedDate = AppTime.Now;

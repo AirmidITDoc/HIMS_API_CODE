@@ -36,18 +36,34 @@ namespace HIMS.Services.Pathlogy
             using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
 
             {
+
+                DateTime currentDate = AppTime.Now;
+
+                string month = currentDate.ToString("MM");
+                string year = currentDate.ToString("yy");
+
+                string prefix = $"EST-{month}-{year}-";
+
+                // Get last sequence number for current month and year
                 var lastSeqNoStr = await _context.TEstimateHeaders
+                    .Where(x => x.EstimateNo.StartsWith(prefix))
                     .OrderByDescending(x => x.EstimateNo)
                     .Select(x => x.EstimateNo)
                     .FirstOrDefaultAsync();
 
                 int lastSeqNo = 0;
-                if (!string.IsNullOrEmpty(lastSeqNoStr) && int.TryParse(lastSeqNoStr, out var parsed))
-                    lastSeqNo = parsed;
 
-                // Increment the sequence number
+                if (!string.IsNullOrEmpty(lastSeqNoStr))
+                {
+                    string sequencePart = lastSeqNoStr.Substring(prefix.Length);
+                    int.TryParse(sequencePart, out lastSeqNo);
+                }
+
+                // Generate next sequence number
                 int newSeqNo = lastSeqNo + 1;
-                ObjTEstimateHeader.EstimateNo = newSeqNo.ToString();
+
+                ObjTEstimateHeader.EstimateNo = $"{prefix}{newSeqNo:D3}";
+
                 ObjTEstimateHeader.CreatedBy = UserId;
                 ObjTEstimateHeader.CreatedDate = AppTime.Now;
 

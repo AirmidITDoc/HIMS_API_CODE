@@ -6,7 +6,6 @@ namespace HIMS.API.Models.Pathology
     {
         public long EstimateId { get; set; }
         public long? UnitId { get; set; }
-        //public string? EstimateNo { get; set; }
         public long? PatientId { get; set; }
         public string? PatientName { get; set; }
         public string? MobileNo { get; set; }
