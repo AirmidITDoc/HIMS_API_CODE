@@ -747,31 +747,66 @@ namespace HIMS.API.Controllers.Report
             var byteFile = await _reportService.GetReportSetByProc(model, AppSettings.Settings.PdfFontPath, UnitId);
             return Ok(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Report.", new { base64 = Convert.ToBase64String(byteFile.Item1) }));
         }
+             //OLD 30/11/2026 
+        //[HttpPost("ViewReportFromDB")]
+        //[AnyPermission(Permission = PagePermission.View)]
+        //public async Task<IActionResult> ViewReportFromDB(ReportRequestModel model)
+        //{
+        //    try
+        //    {
+
+        //        // PLEASE COMMENT THE SECOUND UNIITID DECLARATION AND UNCOMMENT THE FIRST ONE WHILE CHECKING FROM SWAGGER AND BEFORE PUSHING CODE UNDO THE CHANGES
+        //        //long UnitId = 1;
+        //        //long StoreId = 2;
+        //        long UnitId = Context.UnitId;
+        //        long StoreId = Context.StoreId;
+
+        //        model.BaseUrl = AppSettings.Settings.BaseUrl;
+        //        model.StorageBaseUrl = AppSettings.Settings.StorageBaseUrl;
+        //        var byteFile = await _reportService.GetReportSetByProcDB(model, AppSettings.Settings.PdfFontPath, UnitId, StoreId);
+        //        if (byteFile?.Item1 == null || byteFile.Item1.Length < 100)
+        //            throw new Exception($"Invalid PDF generated. Size: {byteFile?.Item1?.Length ?? 0} bytes.");
+        //        return Ok(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Report.", new { base64 = Convert.ToBase64String(byteFile.Item1) }));
+        //        // return File(byteFile.Item1, "application/pdf", "report.pdf");
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        throw;
+        //    }
+        //}
+
 
         [HttpPost("ViewReportFromDB")]
         [AnyPermission(Permission = PagePermission.View)]
         public async Task<IActionResult> ViewReportFromDB(ReportRequestModel model)
         {
+            Tuple<byte[], string> byteFile = null;
             try
             {
-
-                // PLEASE COMMENT THE SECOUND UNIITID DECLARATION AND UNCOMMENT THE FIRST ONE WHILE CHECKING FROM SWAGGER AND BEFORE PUSHING CODE UNDO THE CHANGES
                 //long UnitId = 1;
                 //long StoreId = 2;
                 long UnitId = Context.UnitId;
                 long StoreId = Context.StoreId;
-
                 model.BaseUrl = AppSettings.Settings.BaseUrl;
                 model.StorageBaseUrl = AppSettings.Settings.StorageBaseUrl;
-                var byteFile = await _reportService.GetReportSetByProcDB(model, AppSettings.Settings.PdfFontPath, UnitId, StoreId);
+
+                byteFile = await _reportService.GetReportSetByProcDB(model, AppSettings.Settings.PdfFontPath, UnitId, StoreId);
+
                 if (byteFile?.Item1 == null || byteFile.Item1.Length < 100)
                     throw new Exception($"Invalid PDF generated. Size: {byteFile?.Item1?.Length ?? 0} bytes.");
-                return Ok(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Report.", new { base64 = Convert.ToBase64String(byteFile.Item1) }));
-                // return File(byteFile.Item1, "application/pdf", "report.pdf");
+
+                var base64 = Convert.ToBase64String(byteFile.Item1);
+
+                return Ok(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Report.", new { base64 }));
             }
-            catch (Exception ex)
+            finally
             {
-                throw;
+                try
+                {
+                    if (!string.IsNullOrWhiteSpace(byteFile?.Item2) && System.IO.File.Exists(byteFile.Item2))
+                        System.IO.File.Delete(byteFile.Item2);
+                }
+                catch {  }
             }
         }
 
@@ -855,10 +890,10 @@ namespace HIMS.API.Controllers.Report
             objGrid.First = 0;
             objGrid.Rows = 0;
 
-              long StoreId = 2;
-            long UnitId = 1;
-            //long StoreId = Context.StoreId;
-            //long UnitId = Context.UnitId;
+            //  long StoreId = 2;
+            //long UnitId = 1;
+            long StoreId = Context.StoreId;
+            long UnitId = Context.UnitId;
 
             IPagedList<MReportListDto> MReportConfigList = await _reportService.MReportListDto(objGrid);
             if (MReportConfigList.Count > 0)
