@@ -102,7 +102,7 @@ namespace HIMS.API.Controllers.Masters
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
         }
         [HttpGet]
-        [Permission(PageCode = "Prefix|DoctorMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "Prefix|DoctorMaster|ExternalInvestigation", Permission = PagePermission.View)]
         [Route("get-prefixs")]
         //[Permission(PageCode = "Prefix", Permission = PagePermission.View)]
        // [Permission]

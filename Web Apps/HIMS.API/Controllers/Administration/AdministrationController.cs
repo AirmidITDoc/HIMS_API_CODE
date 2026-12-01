@@ -165,7 +165,7 @@ namespace HIMS.API.Controllers.Administration
         }
 
         [HttpPut("TPaymentdatetime{id:int}")]
-        [Permission(PageCode = "Administration", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "Administration|LabCancellation|LabPayModeChanges", Permission = PagePermission.Edit)]
         public ApiResponse Update(PaymenntModel obj)
         {
             TPayment model = obj.MapTo<TPayment>();

@@ -140,7 +140,7 @@ namespace HIMS.API.Controllers.Inventory
         }
 
         [HttpGet("GetItemListForPrescription")]
-        [Permission(PageCode = "ItemMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "ItemMaster|CurrentStock", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetItemListForPrescription(int StoreId, string ItemName)
         {
             var resultList = await _ItemMasterServices.GetItemListForPrescription(StoreId, ItemName);
