@@ -18,6 +18,7 @@ namespace HIMS.API.Models.Pathology
         public decimal? TotalAmount { get; set; }
         public decimal? DiscAmount { get; set; }
         public decimal? NetAmount { get; set; }
+        public long? IsConverted { get; set; }
         public List<EstimateDetailModel> TEstimateDetails { get; set; }
 
     }
