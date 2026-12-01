@@ -31,7 +31,7 @@ namespace HIMS.API.Controllers.Administration
 
         }
         [HttpPost("OPBillListForPaymentModeChangeList")]
-        [Permission(PageCode = "Payment", Permission = PagePermission.View)]
+        [Permission(PageCode = "Payment|LabPayModeChanges", Permission = PagePermission.View)]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             IPagedList<OPBillListForPaymentModeChangeListDto> OPBillListForPaymentModeChangeList = await _IPaymentModeService.GetListAsync(objGrid);

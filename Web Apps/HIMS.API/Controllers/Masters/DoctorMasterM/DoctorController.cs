@@ -132,7 +132,7 @@ namespace HIMS.API.Controllers.Masters.DoctorMasterm
         }
 
         [HttpGet("RefdoctorComboList")]
-        [Permission(PageCode = "DoctorMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "DoctorMaster|ExternalInvestigation", Permission = PagePermission.View)]
         public ApiResponse RefdoctorComboList(string? keywoard)
         {
             var data = _IDoctorMasterService.RefdoctorComboList(keywoard);

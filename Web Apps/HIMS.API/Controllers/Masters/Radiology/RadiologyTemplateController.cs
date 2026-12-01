@@ -56,7 +56,7 @@ namespace HIMS.API.Controllers.Masters.Radiology
         //List API Get By Id
         [HttpGet("RadReportId/{id?}")]
 
-        [Permission(PageCode = "RadiologyTemplateMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "RadiologyTemplateMaster|ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<ApiResponse> RGet(int id)
         {
             if (id == 0)

@@ -37,7 +37,7 @@ namespace HIMS.API.Controllers.Administration
         }
         //List API Get By Id
         [HttpGet("{id?}")]
-        [Permission(PageCode = "RoleTemplateMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "RoleTemplateMaster|Administration", Permission = PagePermission.View)]
         public async Task<ApiResponse> Get(int id)
         {
             if (id == 0)

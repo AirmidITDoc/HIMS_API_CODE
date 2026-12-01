@@ -71,7 +71,7 @@ namespace HIMS.API.Controllers.Masters.InventoryMaster
 
         //Edit API
         [HttpPut("{id:int}")]
-        [Permission(PageCode = "StoreMaster", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "StoreMaster|InventoryMaster", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(StoreMasterModel obj)
         {
             MStoreMaster model = obj.MapTo<MStoreMaster>();

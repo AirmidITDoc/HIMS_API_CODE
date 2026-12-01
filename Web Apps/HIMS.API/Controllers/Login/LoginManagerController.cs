@@ -129,7 +129,7 @@ namespace HIMS.API.Controllers.Login
 
 
         [HttpPut("Edit/{id:int}")]
-        [AnyPermission(Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.Edit)]
 
         public async Task<ApiResponse> Edit(LoginManagerModel obj)
         {

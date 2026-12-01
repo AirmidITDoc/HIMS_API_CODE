@@ -48,7 +48,7 @@ namespace HIMS.API.Controllers.Employee
         [HttpGet]
         [Route("get-Representative")]
 
-        [Permission(PageCode = "CompanyEmployeInfo|CompanyMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "CompanyEmployeInfo|CompanyMaster|DoctorMaster", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetIsRepresentativeDropdown()
         {
             var CompanyEmployeInfoList = await _repository.GetAll(x => x.IsActive == true && x.IsRepresentative == true);

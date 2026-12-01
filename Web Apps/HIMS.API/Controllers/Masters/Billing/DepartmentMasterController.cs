@@ -36,7 +36,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         //List API
         [HttpGet]
         [Route("get-departments")]
-        [Permission(PageCode = "DepartmentMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "DepartmentMaster|DoctorMaster", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetDropdown()
         {
             var MDepartmentMasterList = await _repository.GetAll(x => x.IsActive.Value);

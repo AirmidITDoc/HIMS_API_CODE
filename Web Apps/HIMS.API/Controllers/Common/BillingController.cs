@@ -52,7 +52,7 @@ namespace HIMS.API.Controllers.Common
             return Ok(IPRefundlist.ToGridResponse(objGrid, " Browse IP Refund list "));
         }
         [HttpPost("ServiceClassdetaillList")]
-        [Permission(PageCode = "Billing", Permission = PagePermission.View)]
+        [Permission(PageCode = "Billing|BillingServiceMaster", Permission = PagePermission.View)]
         //[Permission(PageCode = "Billing", Permission = PagePermission.View)]
         public async Task<IActionResult> ServiceDetaillList(GridRequestModel objGrid)
         {
@@ -61,7 +61,7 @@ namespace HIMS.API.Controllers.Common
         }
 
         [HttpPut("UpdateRefund")]
-        [Permission(PageCode = "Billing", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "Billing|LabCancellation", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Update(UpdateRefundModel obj)
         {
             Refund model = obj.MapTo<Refund>();
