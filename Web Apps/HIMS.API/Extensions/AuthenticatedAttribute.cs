@@ -93,7 +93,7 @@ namespace HIMS.API.Extensions
             return await db.PatientUsers.AsNoTracking().AnyAsync(x =>
                 x.PatientUserId == patientUserId &&
                 x.MobileNo == mobile &&
-                x.IsActive &&
+                x.IsActive == true &&
                 x.AuthorisedToken == token &&
                 x.TokenExpiresAtUtc > DateTime.UtcNow);
         }

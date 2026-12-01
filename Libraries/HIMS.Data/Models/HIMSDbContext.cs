@@ -7,14 +7,14 @@ namespace HIMS.Data.Models
 {
     public partial class HIMSDbContext : DbContext
     {
-        ////public HIMSDbContext()
-        ////{
-        ////}
+        //public HIMSDbContext()
+        //{
+        //}
 
-        ////public HIMSDbContext(DbContextOptions<HIMSDbContext> options)
-        ////    : base(options)
-        ////{
-        ////}
+        //public HIMSDbContext(DbContextOptions<HIMSDbContext> options)
+        //    : base(options)
+        //{
+        //}
 
         public virtual DbSet<AddCharge> AddCharges { get; set; } = null!;
         public virtual DbSet<Admission> Admissions { get; set; } = null!;
@@ -17165,9 +17165,7 @@ namespace HIMS.Data.Models
 
                 entity.ToTable("T_OT_Billing");
 
-                entity.Property(e => e.OtbillingId)
-                    .ValueGeneratedNever()
-                    .HasColumnName("OTBillingId");
+                entity.Property(e => e.OtbillingId).HasColumnName("OTBillingId");
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
 
@@ -17223,6 +17221,12 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.OtbillingId).HasColumnName("OTBillingId");
 
                 entity.Property(e => e.SurgeryAmount).HasColumnType("money");
+
+                entity.HasOne(d => d.Otbilling)
+                    .WithMany(p => p.TOtBillingDetails)
+                    .HasForeignKey(d => d.OtbillingId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_T_OT_BillingDetail_T_OT_Billing");
             });
 
             modelBuilder.Entity<TOtCheckList>(entity =>

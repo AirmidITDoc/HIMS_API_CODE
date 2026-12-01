@@ -45,7 +45,7 @@ namespace HIMS.API.Controllers.Login
                 return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Invalid mobile number." });
 
             PatientUser? patientUser = await _db.PatientUsers
-                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber && x.IsActive);
+                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber && x.IsActive==true);
             if (patientUser == null)
                 return NotFound(new PatientOtpStatusResponse
                 {
@@ -165,7 +165,7 @@ namespace HIMS.API.Controllers.Login
                 return BadRequest(new PatientOtpStatusResponse { Status = "error", Message = "Invalid OTP or OTP expired" });
 
             PatientUser? patientUser = await _db.PatientUsers
-                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber && x.IsActive);
+                .FirstOrDefaultAsync(x => x.MobileNo == request.MobileNumber && x.IsActive == true);
             if (patientUser == null)
                 return NotFound(new PatientOtpStatusResponse { Status = "error", Message = "Patient not found. Please sign up." });
 
@@ -299,7 +299,7 @@ namespace HIMS.API.Controllers.Login
 
             PatientUser? patientUser = await _db.PatientUsers
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.MobileNo == mobileNumber && x.IsActive);
+                .FirstOrDefaultAsync(x => x.MobileNo == mobileNumber && x.IsActive == true);
             if (patientUser == null)
                 return NotFound(new
                 {
