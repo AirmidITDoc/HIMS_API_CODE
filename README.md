@@ -1,6 +1,15 @@
 # HIMS_API_CODE
 HIMS New Version API Code 
 
+## user accounts
+
+Deploy/restart the API together with the frontend Create User update.
+User edits require `Login|Administration` Edit permission; assignment-detail
+reads require View permission, not Add. Account default and assigned units/stores
+are administrative data rather than the acting user's active request scope.
+Operational request scope checks remain unchanged. A blank password on edit
+preserves the existing password; creating an account still requires a password.
+
 ## Empty OP bill receipts
 
 If `OpBillReceipt` renders only its header and zero totals, check

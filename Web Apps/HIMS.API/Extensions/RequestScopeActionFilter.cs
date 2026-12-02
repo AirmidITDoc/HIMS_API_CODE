@@ -56,6 +56,11 @@ namespace HIMS.API.Extensions
             if (!visited.Add(value))
                 return true;
 
+            // Account defaults and assignments are managed by Login/Administration permissions,
+            // not by the administrator's active operational scope.
+            if (value is LoginManagerModel)
+                return true;
+
             if ((value is AssignItemToStoreModel itemStore && !approved.CanAccessStore(itemStore.StoreId ?? 0)) ||
                 (value is AssignSupplierToStoreModel supplierStore && !approved.CanAccessStore(supplierStore.StoreId ?? 0)))
             {

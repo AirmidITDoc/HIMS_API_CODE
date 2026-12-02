@@ -42,7 +42,7 @@ namespace HIMS.API.Controllers.Login
             return Ok(LoginManagerList.ToGridResponse(objGrid, "User List"));
         }
         [HttpPost("loginAccessDetailsList")]
-        [Permission(PageCode = "Login|Administration", Permission = PagePermission.Add)]
+        [Permission(PageCode = "Login|Administration", Permission = PagePermission.View)]
         //[Permission(PageCode = "Login", Permission = PagePermission.View)]
         public async Task<IActionResult> Listl(GridRequestModel objGrid)
         {
@@ -51,7 +51,7 @@ namespace HIMS.API.Controllers.Login
         }
 
         [HttpPost("LoginStoreUserWiseList")]
-        [Permission(PageCode = "Login|Administration", Permission = PagePermission.Add)]
+        [Permission(PageCode = "Login|Administration", Permission = PagePermission.View)]
         //[Permission(PageCode = "Login", Permission = PagePermission.View)]
         public async Task<IActionResult> ListC(GridRequestModel objGrid)
         {
@@ -77,7 +77,7 @@ namespace HIMS.API.Controllers.Login
         }
 
         [HttpPost("LoginUnitUserWiseList")]
-        [Permission(PageCode = "Login|Administration", Permission = PagePermission.Add)]
+        [Permission(PageCode = "Login|Administration", Permission = PagePermission.View)]
         //[Permission(PageCode = "Login", Permission = PagePermission.View)]
         public async Task<IActionResult> ListU(GridRequestModel objGrid)
         {
@@ -129,7 +129,7 @@ namespace HIMS.API.Controllers.Login
 
 
         [HttpPut("Edit/{id:int}")]
-        [AnyPermission(Permission = PagePermission.Edit)]
+        [Permission(PageCode = "Login|Administration", Permission = PagePermission.Edit)]
 
         public async Task<ApiResponse> Edit(LoginManagerModel obj)
         {
