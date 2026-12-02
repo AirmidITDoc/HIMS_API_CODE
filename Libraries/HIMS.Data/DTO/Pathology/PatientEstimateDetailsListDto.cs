@@ -23,4 +23,18 @@ namespace HIMS.Data.DTO.Pathology
         public long? Qty { get; set; }
         public string? ServiceName { get; set; }
     }
+
+
+    public class EstimateDashboardListDto
+    {
+        public int? ServiceCount { get; set; }
+        public string? ServiceName { get; set; }
+        public decimal TotalAmount { get; set; }
+
+        public decimal DiscAmount { get; set; }
+        public decimal NetAmount { get; set; }
+
+
+      
+    }
 }

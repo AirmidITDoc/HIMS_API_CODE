@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using HIMS.ABHA.Models.M2;
 using HIMS.Api.Controllers;
 using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
@@ -43,9 +44,9 @@ namespace HIMS.API.Controllers.Masters.Personal_Information
         //}
         //List API Get By Id
         [HttpGet("{id?}")]
-        [Permission(PageCode = "StateMaster|ExternalInvestigation", Permission = PagePermission.View)]
-        //[Permission]
-        //[Permission(PageCode = "StateMaster", Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.Add)]
+       // [Permission(PageCode = "StateMaster|ExternalInvestigation|CityMaster|SupplierMaster", Permission = PagePermission.View)]
+
         public async Task<ApiResponse> Get(int id)
         {
             if (id == 0)
@@ -112,8 +113,8 @@ namespace HIMS.API.Controllers.Masters.Personal_Information
 
         [HttpGet]
         [Route("get-state")]
-
-        [Permission(PageCode = "StateMaster|SupplierMaster|CityMaster", Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.View)]
+        //[Permission(PageCode = "StateMaster|SupplierMaster|CityMaster", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetDropdown()
         {
             var MstateMasterList = await _repository.GetAll(x => x.IsActive.Value);
