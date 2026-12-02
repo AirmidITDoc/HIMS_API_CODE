@@ -70,7 +70,7 @@ namespace HIMS.API.Controllers.NursingStation
 
         [HttpPost("LabRadRequestList")]
 
-        [Permission(PageCode = "RequestforLab", Permission = PagePermission.View)]
+        [Permission(PageCode = "RequestforLab|Prescription", Permission = PagePermission.View)]
         public async Task<IActionResult> LabRequestList(GridRequestModel objGrid)
         {
             IPagedList<LabRequestListDto> LabRequestList = await _ILabRequestService.GetListAsync(objGrid);
@@ -79,7 +79,7 @@ namespace HIMS.API.Controllers.NursingStation
 
         [HttpPost("LabRadRequestDetailList")]
 
-        [Permission(PageCode = "RequestforLab", Permission = PagePermission.View)]
+        [Permission(PageCode = "RequestforLab|Prescription", Permission = PagePermission.View)]
         public async Task<IActionResult> LabRequestDetailsList(GridRequestModel objGrid)
         {
             IPagedList<LabRequestDetailsListDto> LabRequestDetailsListDto = await _ILabRequestService.SPGetListAsync(objGrid);
@@ -89,7 +89,7 @@ namespace HIMS.API.Controllers.NursingStation
 
         [HttpPost("LabRequestInsert")]
 
-        [Permission(PageCode = "NursingPrescription", Permission = PagePermission.Add)]
+        [Permission(PageCode = "NursingPrescription|Prescription", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(IPLabRequestModel obj)
         {
             THlabRequest model = obj.MapTo<THlabRequest>();
@@ -125,7 +125,7 @@ namespace HIMS.API.Controllers.NursingStation
 
         [HttpPost("LabRequestCancel")]
 
-        [Permission(PageCode = "NursingPrescription", Permission = PagePermission.Delete)]
+        [Permission(PageCode = "NursingPrescription|Prescription", Permission = PagePermission.Delete)]
         public async Task<ApiResponse> Cancel(LabRequestCancel obj)
         {
             THlabRequest model = new();
