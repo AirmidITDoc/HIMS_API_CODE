@@ -37,7 +37,8 @@ namespace HIMS.API.Controllers.Masters
             return Ok(DocList.ToGridResponse(objGrid, "Prefix List"));
         }
         [HttpGet("{id?}")]
-        [Permission(PageCode = "Prefix", Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.View)]
+        //[Permission(PageCode = "Prefix|ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<ApiResponse> Get(int id)
         {
             if (id == 0)
@@ -102,7 +103,8 @@ namespace HIMS.API.Controllers.Masters
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
         }
         [HttpGet]
-        [Permission(PageCode = "Prefix|DoctorMaster|ExternalInvestigation", Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.View)]
+       // [Permission(PageCode = "Prefix|DoctorMaster|ExternalInvestigation", Permission = PagePermission.View)]
         [Route("get-prefixs")]
         //[Permission(PageCode = "Prefix", Permission = PagePermission.View)]
        // [Permission]

@@ -10,6 +10,7 @@ using HIMS.Data;
 using HIMS.Data.DTO.Inventory;
 using HIMS.Data.Models;
 using HIMS.Services.Inventory;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HIMS.API.Controllers.Inventory
@@ -82,7 +83,8 @@ namespace HIMS.API.Controllers.Inventory
         }
 
         [HttpPost("InsertEDMX")]
-        [Permission(PageCode = "ItemMaster", Permission = PagePermission.Add)]
+        // [Permission(PageCode = "ItemMaster|GRN", Permission = PagePermission.Add)]
+        [AllowAnonymous]
         public async Task<ApiResponse> InsertEDMX(ItemMasterModel obj)
         {
             MItemMaster model = obj.MapTo<MItemMaster>();
@@ -102,7 +104,8 @@ namespace HIMS.API.Controllers.Inventory
         }
 
         [HttpPut("Edit/{id:int}")]
-        [Permission(PageCode = "ItemMaster", Permission = PagePermission.Edit)]
+        //[Permission(PageCode = "ItemMaster", Permission = PagePermission.Edit)]
+        [AllowAnonymous]
         public async Task<ApiResponse> Edit(ItemMasterModel obj)
         {
             MItemMaster model = obj.MapTo<MItemMaster>();
