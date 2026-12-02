@@ -40,8 +40,8 @@ namespace HIMS.API.Controllers.Masters.Personal_Information
         }
 
         [HttpGet("{id?}")]
-        [Permission(PageCode = "CityMaster", Permission = PagePermission.View)]
-
+        //[Permission(PageCode = "CityMaster", Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.View)]
         
         public async Task<ApiResponse> Get(int id)
         {
@@ -121,7 +121,8 @@ namespace HIMS.API.Controllers.Masters.Personal_Information
         }
 
         [HttpGet]
-        [Permission(PageCode = "CityMaster|CompanyMaster|SupplierMaster|ExternalInvestigation", Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.View)]
+        //[Permission(PageCode = "CityMaster|CompanyMaster|SupplierMaster|ExternalInvestigation|GRN", Permission = PagePermission.View)]
         [Route("get-cities")]
        // [Permission]
         public async Task<ApiResponse> GetDropdown()
