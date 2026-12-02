@@ -53,7 +53,17 @@ namespace HIMS.API.Controllers.Pathology
             return Ok(EstimateDetailsList.ToGridResponse(objGrid, "Estimate Details List "));
         }
 
-       
+
+
+        [HttpPost("EstimateDashboard")]
+        [Permission(PageCode = "EstimateList", Permission = PagePermission.View)]  
+        public async Task<IActionResult> EstimateDashboardList(GridRequestModel objGrid)
+        {
+            IPagedList<EstimateDashboardListDto> EstimateDetailsList = await _IEstimasteService.EstimateDashboardListAsync(objGrid);
+            return Ok(EstimateDetailsList.ToGridResponse(objGrid, "Estimate Dashboard List "));
+        }
+
+
         //Add API
         [HttpPost("Insert")]
         [Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]

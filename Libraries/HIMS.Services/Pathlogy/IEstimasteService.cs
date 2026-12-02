@@ -1,4 +1,5 @@
-﻿using HIMS.Core.Domain.Grid;
+﻿using HIMS.Core.Domain.Dashboard;
+using HIMS.Core.Domain.Grid;
 using HIMS.Data.DataProviders;
 using HIMS.Data.DTO.Administration;
 using HIMS.Data.DTO.Pathology;
@@ -19,6 +20,7 @@ namespace HIMS.Services.Pathlogy
         Task<IPagedList<PatientEstimateListDto>> EstimateListAsync(GridRequestModel objGrid);
 
         Task<IPagedList<PatientEstimateDetailsListDto>> EstimateDetailsListAsync(GridRequestModel objGrid);
+        Task<IPagedList<EstimateDashboardListDto>> EstimateDashboardListAsync(GridRequestModel objGrid);
 
 
         Task UpdateAsync(TEstimateHeader ObjTEstimateHeader, int UserId, string Username, string[]? references);
