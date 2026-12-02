@@ -64,8 +64,8 @@ namespace HIMS.API.Controllers.OPPatient
         public async Task<IActionResult> BrowseOPDBillPagList(GridRequestModel objGrid)
         {
 
-            long UnitId = 1;
-            //long UnitId = Context.UnitId;
+          //  long UnitId = 1;
+            long UnitId = Context.UnitId;
 
             IPagedList<BrowseOPDBillPagiListDto> BrowseOPDBillPagList = await _IAdministrationService.BrowseOPDBillPagiList(objGrid, UnitId);
             return Ok(BrowseOPDBillPagList.ToGridResponse(objGrid, "Browse OPD Bill Pagi App List"));

@@ -8,8 +8,7 @@ namespace HIMS.Data.DTO.Pathology
 {
     public class PatientEstimateDetailsListDto
     {
-        //public string? BillNo { get; set; }
-        //public DateTime BillTime { get; set; }
+      
         public long EstimateId { get; set; }
         public string EstimateNo { get; set; }
         public long PatientId { get; set; }
