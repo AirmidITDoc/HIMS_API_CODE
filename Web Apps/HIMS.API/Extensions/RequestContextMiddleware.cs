@@ -135,7 +135,8 @@ namespace HIMS.API.Extensions
                     : stores.Single()),
                 UnitId = requestedUnit ?? (user.UnitId > 0
                     ? checked((int)user.UnitId.Value)
-                    : units.Single())
+                    : units.Single()),
+                AssignedStoreIds = stores
             };
             reason = string.Empty;
             return true;

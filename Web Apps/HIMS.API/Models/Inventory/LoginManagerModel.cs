@@ -57,7 +57,8 @@ namespace HIMS.API.Models.Inventory
             RuleFor(x => x.FirstName).NotNull().NotEmpty().WithMessage("FirstName Type is required");
             RuleFor(x => x.LastName).NotNull().NotEmpty().WithMessage("LastName Type is required");
             RuleFor(x => x.UserName).NotNull().NotEmpty().WithMessage("UserName Type is required");
-            RuleFor(x => x.Password).NotNull().NotEmpty().WithMessage("Password Type is required");
+            RuleFor(x => x.Password).NotEmpty().WithMessage("Password Type is required")
+                .When(x => x.UserId == 0);
             RuleFor(x => x.RoleId).NotNull().NotEmpty().WithMessage("RoleId Type is required");
             RuleFor(x => x.StoreId).NotNull().NotEmpty().WithMessage("StoreId Type is required");
             RuleFor(x => x.IsDoctorType).NotNull().NotEmpty().WithMessage("IsDoctorType Type is required");

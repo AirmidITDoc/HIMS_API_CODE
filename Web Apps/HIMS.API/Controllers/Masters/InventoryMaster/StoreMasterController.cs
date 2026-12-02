@@ -106,7 +106,7 @@ namespace HIMS.API.Controllers.Masters.InventoryMaster
         //List API
         [HttpGet]
         [Route("get-store")]
-        [Permission(PageCode = "StoreMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "StoreMaster|ItemMaster|SupplierMaster", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetDropdown()
         {
             var MStoreMasterList = await _repository.GetAll(x => x.IsActive.Value);

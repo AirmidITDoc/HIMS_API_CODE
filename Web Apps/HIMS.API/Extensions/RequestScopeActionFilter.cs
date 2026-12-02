@@ -1,4 +1,6 @@
 using HIMS.API.Models.Common;
+using HIMS.API.Models.Inventory;
+using HIMS.API.Models.Masters;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using System.Collections;
@@ -10,14 +12,22 @@ namespace HIMS.API.Extensions
     {
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
-            if (context.HttpContext.Items["RequestContext"] is not RequestContext approved ||
-                ScopeInputValidator.TryValidate(context.ActionArguments, approved, out _))
+            if (context.HttpContext.Items["RequestContext"] is not RequestContext approved)
             {
                 await next();
                 return;
             }
 
-            context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
+            if (ScopeInputValidator.TryValidate(context.ActionArguments, approved, out string reason))
+            {
+                await next();
+                return;
+            }
+
+            context.Result = new ObjectResult(new { message = reason })
+            {
+                StatusCode = StatusCodes.Status403Forbidden
+            };
         }
     }
 
@@ -45,6 +55,18 @@ namespace HIMS.API.Extensions
                 return true;
             if (!visited.Add(value))
                 return true;
+
+            // Account defaults and assignments are managed by Login/Administration permissions,
+            // not by the administrator's active operational scope.
+            if (value is LoginManagerModel)
+                return true;
+
+            if ((value is AssignItemToStoreModel itemStore && !approved.CanAccessStore(itemStore.StoreId ?? 0)) ||
+                (value is AssignSupplierToStoreModel supplierStore && !approved.CanAccessStore(supplierStore.StoreId ?? 0)))
+            {
+                reason = "One or more selected stores are not assigned to your account.";
+                return false;
+            }
 
             if (value is IDictionary dictionary)
             {
@@ -88,12 +110,17 @@ namespace HIMS.API.Extensions
                 catch { continue; }
 
                 if (string.Equals(property.Name, "StoreId", StringComparison.OrdinalIgnoreCase) &&
-                    TryReadPositiveId(propertyValue, out int storeId) && storeId != approved.StoreId)
+                    type != typeof(StoreMasterModel) &&
+                    TryReadPositiveId(propertyValue, out int storeId) &&
+                    storeId != approved.StoreId &&
+                    !((type == typeof(AssignItemToStoreModel) || type == typeof(AssignSupplierToStoreModel)) &&
+                      approved.CanAccessStore(storeId)))
                 {
                     reason = "Store scope conflicts with the approved request context.";
                     return false;
                 }
                 if (string.Equals(property.Name, "UnitId", StringComparison.OrdinalIgnoreCase) &&
+                    type != typeof(ParameterMasterModel) &&
                     TryReadPositiveId(propertyValue, out int unitId) && unitId != approved.UnitId)
                 {
                     reason = "Unit scope conflicts with the approved request context.";
