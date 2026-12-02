@@ -77,7 +77,7 @@ namespace HIMS.API.Controllers.DoctorPayout
             return Ok(DoctorList.ToGridResponse(objGrid, "DoctorShareList"));
         }
         [HttpPost("DoctorshareListByName")]
-        [Permission(PageCode = "Administration", Permission = PagePermission.Add)]
+        [Permission(PageCode = "TAdditionalDocPay", Permission = PagePermission.Add)]
         public async Task<IActionResult> DotorshreListbyname(GridRequestModel objGrid)
         {
             IPagedList<DoctorShareLbyNameListDto> DoctorList = await _IDoctorPayService.GetList1(objGrid);

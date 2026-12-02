@@ -6,7 +6,6 @@ namespace HIMS.API.Models.Pathology
     {
         public long EstimateId { get; set; }
         public long? UnitId { get; set; }
-        //public string? EstimateNo { get; set; }
         public long? PatientId { get; set; }
         public string? PatientName { get; set; }
         public string? MobileNo { get; set; }
@@ -19,6 +18,7 @@ namespace HIMS.API.Models.Pathology
         public decimal? TotalAmount { get; set; }
         public decimal? DiscAmount { get; set; }
         public decimal? NetAmount { get; set; }
+        public long? IsConverted { get; set; }
         public List<EstimateDetailModel> TEstimateDetails { get; set; }
 
     }

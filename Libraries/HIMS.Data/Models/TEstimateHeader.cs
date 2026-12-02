@@ -25,6 +25,7 @@ namespace HIMS.Data.Models
         public decimal? TotalAmount { get; set; }
         public decimal? DiscAmount { get; set; }
         public decimal? NetAmount { get; set; }
+        public long? IsConverted { get; set; }
         public int CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }

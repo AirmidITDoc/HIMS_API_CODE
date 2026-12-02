@@ -18,15 +18,13 @@ namespace HIMS.Data.DTO.Pathology
         public long? AgeYear { get; set; }
         public string? CityName { get; set; }
         public string? DoctorName { get; set; }
-
         public long? DoctorId { get; set; }
-
         public string? Comments { get; set; }
-
         public string? HospitalName { get; set; }
         public decimal? TotalAmount { get; set; }
         public decimal? DiscAmount { get; set; }
         public decimal? NetAmount { get; set; }
+        public long? IsConverted { get; set; }
         public int? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }
