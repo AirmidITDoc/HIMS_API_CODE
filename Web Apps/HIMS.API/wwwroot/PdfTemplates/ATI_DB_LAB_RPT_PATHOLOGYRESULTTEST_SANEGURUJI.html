@@ -48,14 +48,22 @@
                             <td style="width:95%; vertical-align:top;">
                                 <table style="width:100%; border-collapse:collapse;" cellpadding="4">
                                     <tr>
-                                        <td style="font-size:14px; font-weight:normal;">MR No.</td>
-                                        <td style="font-size:14px; font-weight:normal;">: <strong>{{RegNo}}</strong></td>
-                                        <td style="font-size: 14px; font-weight: normal; white-space: nowrap;">COLLECTED ON</td>
-                                        <td style="font-size:14px; font-weight:normal;">: <strong>{{PathTime|dd/MM/yyyy hh:mm tt}}</strong></td>
+                                        <td style="font-size:14px; font-weight:normal; white-space:nowrap;">
+                                            MR No.
+                                        </td>
+                                        <td style="font-size:14px; font-weight:normal; white-space:nowrap;">
+                                            : <strong>{{RegNo}}</strong>
+                                        </td>
+                                        <td style="font-size:14px; font-weight:normal; white-space:nowrap;">
+                                            COLLECTED ON
+                                        </td>
+                                        <td style="font-size:14px; font-weight:normal; white-space:nowrap; min-width:165px;">
+                                            : <strong style="white-space:nowrap;">{{PathTime|dd/MM/yyyy hh:mm tt}}</strong>
+                                        </td>
                                     </tr>
                                     <tr>
                                         <td style="font-size:14px; font-weight:normal;">PATIENT NAME</td>
-                                        <td style="font-size:14px; font-weight:normal;">: <strong>{{PatientName}}</strong></td>
+                                        <td style="font-size:13px; font-weight:normal;">: <strong>{{PatientName}}</strong></td>
                                         <td style="font-size:14px; font-weight:normal;">REPORTED ON</td>
                                         <td style="font-size:14px; font-weight:normal;">: <strong>{{ReportTime|dd/MM/yyyy hh:mm tt}}</strong></td>
                                     </tr>
@@ -165,7 +173,7 @@
             </tr>
         </table>
 
-        <table style="width:30%; margin-top:15px;">
+        <table style="width:30%; margin-top:10px;">
             <tr>
                 <td style="text-align: left; padding-left: 30px;">
                     <img src="{{SignatureImg}}" width="150" height="70" style="display:{{chkSignatureImgFlag}};" />
