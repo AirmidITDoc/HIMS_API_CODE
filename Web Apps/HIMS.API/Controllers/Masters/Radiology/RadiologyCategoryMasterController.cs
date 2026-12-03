@@ -26,7 +26,7 @@ namespace HIMS.API.Controllers.Masters.Radiology
         //List API
         [HttpPost]
         [Route("[action]")]
-        [Permission(PageCode = "Radiology", Permission = PagePermission.View)]
+        [Permission(PageCode = "Radiology|RadiologyCategoryMaster", Permission = PagePermission.View)]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             IPagedList<MRadiologyCategoryMaster> RadiologyCategoryMaster = await _repository.GetAllPagedAsync(objGrid);
@@ -34,7 +34,7 @@ namespace HIMS.API.Controllers.Masters.Radiology
         }
         //List API Get By Id
         [HttpGet("{id?}")]
-        [Permission(PageCode = "Radiology", Permission = PagePermission.View)]
+        [Permission(PageCode = "Radiology|RadiologyCategoryMaster", Permission = PagePermission.View)]
         public async Task<ApiResponse> Get(int id)
         {
             if (id == 0)
@@ -46,7 +46,7 @@ namespace HIMS.API.Controllers.Masters.Radiology
         }
         //Add API
         [HttpPost]
-        [Permission(PageCode = "Radiology", Permission = PagePermission.Add)]
+        [Permission(PageCode = "Radiology|RadiologyCategoryMaster", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Post(RadiologyCategoryModel obj)
         {
             MRadiologyCategoryMaster model = obj.MapTo<MRadiologyCategoryMaster>();
@@ -63,7 +63,7 @@ namespace HIMS.API.Controllers.Masters.Radiology
         }
         //Edit API
         [HttpPut("{id:int}")]
-        [Permission(PageCode = "Radiology", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "Radiology|RadiologyCategoryMaster", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(RadiologyCategoryModel obj)
         {
             MRadiologyCategoryMaster model = obj.MapTo<MRadiologyCategoryMaster>();
@@ -82,7 +82,7 @@ namespace HIMS.API.Controllers.Masters.Radiology
 
         //Delete API 
         [HttpDelete]
-        [Permission(PageCode = "Radiology", Permission = PagePermission.Delete)]
+        [Permission(PageCode = "Radiology|RadiologyCategoryMaster", Permission = PagePermission.Delete)]
         public async Task<ApiResponse> Delete(int Id)
         {
             MRadiologyCategoryMaster model = await _repository.GetById(x => x.CategoryId == Id);

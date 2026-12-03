@@ -130,7 +130,7 @@ namespace HIMS.API.Controllers.Inventory
         [HttpPost("SalesSummaryList")]
 
         
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> SalesSummaryList(GridRequestModel objGrid)
         {
             IPagedList<SalesSummaryListDto> SalesSummaryList = await _ICurrentStockService.SalesSummaryList(objGrid);
@@ -139,7 +139,7 @@ namespace HIMS.API.Controllers.Inventory
 
         [HttpPost("SalesDetailsList")]
 
-        [Permission(PageCode = "Sales", Permission = PagePermission.View)]
+        [Permission(PageCode = "Sales|CurrentStock", Permission = PagePermission.View)]
         public async Task<IActionResult> SalesDetailsList(GridRequestModel objGrid)
         {
             IPagedList<SalesDetailsListDto> SalesDetailsList = await _ICurrentStockService.SalesDetailsList(objGrid);
