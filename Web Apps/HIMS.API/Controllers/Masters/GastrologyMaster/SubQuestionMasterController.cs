@@ -12,7 +12,7 @@ using HIMS.API.Extensions;
 using HIMS.API.Models.Masters;
 using HIMS.Core;
 
-namespace HIMS.API.Controllers.GastrologyMaster
+namespace HIMS.API.Controllers.Masters.GastrologyMaster
 {
     [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]

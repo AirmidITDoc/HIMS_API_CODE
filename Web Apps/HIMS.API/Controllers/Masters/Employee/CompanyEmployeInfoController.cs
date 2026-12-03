@@ -10,7 +10,7 @@ using HIMS.Data;
 using HIMS.Data.Models;
 using Microsoft.AspNetCore.Mvc;
 
-namespace HIMS.API.Controllers.Employee
+namespace HIMS.API.Controllers.Masters.Employee
 {
     [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]

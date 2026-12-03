@@ -11,7 +11,7 @@ using HIMS.API.Models.Management;
 using Asp.Versioning;
 using HIMS.Core.Infrastructure;
 
-namespace HIMS.API.Controllers.Management
+namespace HIMS.API.Controllers.Masters.Management
 {
     [Route("api/v{version:apiVersion}/[controller]")]
     [ApiController]
