@@ -875,9 +875,7 @@ namespace HIMS.API.Controllers.Report
         }
 
         [HttpPost("NewViewReport")]
-        //[AnyPermission(Permission = PagePermission.View)]
-        //[Permission]
-        [AllowAnonymous]
+        [AnyPermission(Permission = PagePermission.View)]
         public async Task<IActionResult> NewViewReport(NewReportRequestDto request)
         {
             //if (!CommonExtensions.CheckPermission("OPReports", PagePermission.View))
