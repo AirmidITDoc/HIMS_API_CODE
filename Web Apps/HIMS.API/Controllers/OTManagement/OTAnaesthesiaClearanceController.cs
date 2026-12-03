@@ -3,6 +3,7 @@ using HIMS.Api.Controllers;
 using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
 using HIMS.API.Models.IPPatient;
+using HIMS.API.Models.Masters;
 using HIMS.API.Models.OTManagement;
 using HIMS.Core;
 using HIMS.Core.Domain.Grid;
@@ -36,6 +37,18 @@ namespace HIMS.API.Controllers.OTManagement
             IPagedList<TOtAnaesthesiaClearance> OTAnaesthesiaClearanceList = await _repository.GetAllPagedAsync(objGrid);
             return Ok(OTAnaesthesiaClearanceList.ToGridResponse(objGrid, "OTAnaesthesiaClearanceList "));
         }
+
+        [HttpGet("{id?}")]
+       [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.View)]
+       
+        public async Task<ApiResponse> Get(int id)
+        {
+
+            var data1 = await _repository.GetById(x => x.AnaesthesiaClearanceId == id);
+            return data1.ToSingleResponse<TOtAnaesthesiaClearance, OTAnaesthesiaClearanceModel>("TOtAnaesthesiaClearance");
+        }
+
+
         //Add API
         [HttpPost]
 
@@ -55,7 +68,7 @@ namespace HIMS.API.Controllers.OTManagement
             }
             else
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  added successfully.");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  added successfully.",model.AnaesthesiaClearanceId);
         }
         //Edit API
         [HttpPut("{id:int}")]
@@ -75,7 +88,7 @@ namespace HIMS.API.Controllers.OTManagement
 
                 await _repository.Update(model, CurrentUserId, CurrentUserName, new string[2] { "CreatedBy", "CreatedDate" });
             }
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  updated successfully.");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  updated successfully.",model.AnaesthesiaClearanceId);
         }
     }
 }
