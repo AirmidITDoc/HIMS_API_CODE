@@ -36,6 +36,16 @@ namespace HIMS.API.Controllers.OTManagement
             return Ok(OTCheckList.ToGridResponse(objGrid, "OTCheckList "));
         }
 
+        [HttpGet("{id?}")]
+        [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.View)]
+
+        public async Task<ApiResponse> Get(int id)
+        {
+
+            var data1 = await _repository.GetById(x => x.OtcheckListId == id);
+            return data1.ToSingleResponse<TOtCheckList, OTCheckListModel>("TOtCheckList");
+        }
+
 
         //Add API
         [HttpPost]
@@ -52,7 +62,7 @@ namespace HIMS.API.Controllers.OTManagement
             }
             else
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  added successfully.");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  added successfully.",model.OtcheckListId);
         }
         //Edit API
         [HttpPut("{id:int}")]
@@ -70,7 +80,7 @@ namespace HIMS.API.Controllers.OTManagement
 
                 await _repository.Update(model, CurrentUserId, CurrentUserName, new string[2] { "CreatedBy", "CreatedDate" });
             }
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  updated successfully.");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  updated successfully.",model.OtcheckListId);
         }
     }
 }

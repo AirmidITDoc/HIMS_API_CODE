@@ -589,6 +589,9 @@ namespace HIMS.API.Controllers.Common
                 "TypesOfSeverity" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "TypesOfSeverity")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
                 "Route" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "Route")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
                 "Nutritional_Status" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "Nutritional_Status")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+                "ASA_Grade" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "ASA_Grade")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+
+                "Airway_class" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "Airway_class")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
 
                 "ActivityLevel" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "ActivityLevel")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
                 "SmokingStatus" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "SmokingStatus")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
