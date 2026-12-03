@@ -54,6 +54,10 @@ namespace HIMS.API.Infrastructure
             // Master
             CreateMap<MPhysioTherapy, PhysioTherapyModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<MPhysioProcedure, PhysioProcedureModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TPhysioAssessment, PhysioAssessmentModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TPhysioTreatmentPlan, PhysioTreatmentPlanModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TPhysioTreatmentPlanDetail, PhysioTreatmentPlanDetailModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+
             CreateMap<MCampMaster, CampMasterModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<MReportConfig, MReportConfigModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             //      CreateMap<ServiceWiseCompanyCode, ServiceWiseCompanyModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
@@ -175,9 +179,7 @@ namespace HIMS.API.Infrastructure
             CreateMap<TOtAnaesthesiaClearance, OTAnaesthesiaClearanceModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TOtCheckList, OTCheckListModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TOtBilling, OTBillingModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
-            CreateMap<TOtBillingDetail, OTBillingDetailsModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter>();
-
-
+            CreateMap<TOtBillingDetail, OTBillingDetailsModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 
             CreateMap<TPayment, TPaymentModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<MExpensesCategoryMaster, ExpensesCategoryMasterMode>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
@@ -451,7 +453,6 @@ namespace HIMS.API.Infrastructure
             CreateMap<Admission, AdmissionModell>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 
             CreateMap<MCanItemMaster, CanItemMasterModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
-
 
 
             CreateMap<Discharge, DischargeUpdateModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
