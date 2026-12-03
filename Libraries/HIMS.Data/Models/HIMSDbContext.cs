@@ -315,6 +315,8 @@ namespace HIMS.Data.Models
         public virtual DbSet<MPathTestFormula> MPathTestFormulas { get; set; } = null!;
         public virtual DbSet<MPathTestMaster> MPathTestMasters { get; set; } = null!;
         public virtual DbSet<MPathUnitMaster> MPathUnitMasters { get; set; } = null!;
+        public virtual DbSet<MPhysioProcedure> MPhysioProcedures { get; set; } = null!;
+        public virtual DbSet<MPhysioTherapy> MPhysioTherapies { get; set; } = null!;
         public virtual DbSet<MPresTemplateD> MPresTemplateDs { get; set; } = null!;
         public virtual DbSet<MPresTemplateH> MPresTemplateHs { get; set; } = null!;
         public virtual DbSet<MPrescriptionInstructionMaster> MPrescriptionInstructionMasters { get; set; } = null!;
@@ -642,6 +644,12 @@ namespace HIMS.Data.Models
         public virtual DbSet<TPhadvanceHeader> TPhadvanceHeaders { get; set; } = null!;
         public virtual DbSet<TPharPatientInformation> TPharPatientInformations { get; set; } = null!;
         public virtual DbSet<TPhoneAppointment> TPhoneAppointments { get; set; } = null!;
+        public virtual DbSet<TPhysioAssessment> TPhysioAssessments { get; set; } = null!;
+        public virtual DbSet<TPhysioRegistration> TPhysioRegistrations { get; set; } = null!;
+        public virtual DbSet<TPhysioTreatmentPlan> TPhysioTreatmentPlans { get; set; } = null!;
+        public virtual DbSet<TPhysioTreatmentPlanDetail> TPhysioTreatmentPlanDetails { get; set; } = null!;
+        public virtual DbSet<TPhysioTreatmentSession> TPhysioTreatmentSessions { get; set; } = null!;
+        public virtual DbSet<TPhysioTreatmentSessionDetail> TPhysioTreatmentSessionDetails { get; set; } = null!;
         public virtual DbSet<TPrdetail> TPrdetails { get; set; } = null!;
         public virtual DbSet<TPrePostOperativeNote> TPrePostOperativeNotes { get; set; } = null!;
         public virtual DbSet<TPrescription> TPrescriptions { get; set; } = null!;
@@ -9253,6 +9261,76 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.UnitName).HasMaxLength(50);
+            });
+
+            modelBuilder.Entity<MPhysioProcedure>(entity =>
+            {
+                entity.HasKey(e => e.ProcedureId);
+
+                entity.ToTable("M_PhysioProcedure");
+
+                entity.HasIndex(e => e.ProcedureCode, "UQ_M_PhysioProcedure_ProcedureCode")
+                    .IsUnique();
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.DefaultDuration).HasDefaultValueSql("((30))");
+
+                entity.Property(e => e.Description)
+                    .HasMaxLength(500)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.IsActive)
+                    .IsRequired()
+                    .HasDefaultValueSql("((1))");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ProcedureCode)
+                    .HasMaxLength(20)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.ProcedureName)
+                    .HasMaxLength(150)
+                    .IsUnicode(false);
+
+                entity.HasOne(d => d.Therapy)
+                    .WithMany(p => p.MPhysioProcedures)
+                    .HasForeignKey(d => d.TherapyId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_M_PhysioProcedure_Therapy");
+            });
+
+            modelBuilder.Entity<MPhysioTherapy>(entity =>
+            {
+                entity.HasKey(e => e.TherapyId);
+
+                entity.ToTable("M_PhysioTherapy");
+
+                entity.HasIndex(e => e.TherapyCode, "UQ_M_PhysioTherapy_TherapyCode")
+                    .IsUnique();
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.IsActive)
+                    .IsRequired()
+                    .HasDefaultValueSql("((1))");
+
+                entity.Property(e => e.TherapyCode)
+                    .HasMaxLength(20)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.TherapyDescription)
+                    .HasMaxLength(500)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.TherapyName)
+                    .HasMaxLength(100)
+                    .IsUnicode(false);
             });
 
             modelBuilder.Entity<MPresTemplateD>(entity =>
@@ -18826,6 +18904,271 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.SeqNo).HasMaxLength(50);
 
                 entity.Property(e => e.StartTime).HasColumnType("datetime");
+            });
+
+            modelBuilder.Entity<TPhysioAssessment>(entity =>
+            {
+                entity.HasKey(e => e.AssessmentId);
+
+                entity.ToTable("T_PhysioAssessment");
+
+                entity.HasIndex(e => e.AssessmentNo, "UQ_T_PhysioAssessment_AssessmentNo")
+                    .IsUnique();
+
+                entity.Property(e => e.AssessmentDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.AssessmentNo)
+                    .HasMaxLength(30)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.AssessmentRemarks)
+                    .HasMaxLength(1000)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.AssessmentType)
+                    .HasMaxLength(20)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.ChiefComplaint)
+                    .HasMaxLength(1000)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.ClinicalFindings).IsUnicode(false);
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.MedicalHistory)
+                    .HasMaxLength(1000)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.PainDuration)
+                    .HasMaxLength(100)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.PainLocation)
+                    .HasMaxLength(200)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.RecommendedTreatment)
+                    .HasMaxLength(1000)
+                    .IsUnicode(false);
+
+                entity.HasOne(d => d.Physio)
+                    .WithMany(p => p.TPhysioAssessments)
+                    .HasForeignKey(d => d.PhysioId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_T_PhysioAssessment_PhysioRegistration");
+            });
+
+            modelBuilder.Entity<TPhysioRegistration>(entity =>
+            {
+                entity.HasKey(e => e.PhysioId)
+                    .HasName("PK__T_Physio__092DFCAF35A44F31");
+
+                entity.ToTable("T_PhysioRegistration");
+
+                entity.HasIndex(e => e.PhysioNo, "UQ_T_PhysioRegistration_PhysioNo")
+                    .IsUnique();
+
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.Opiptype)
+                    .HasMaxLength(10)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.PhysioNo)
+                    .HasMaxLength(20)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.PhysioRegDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.PhysioRegTime)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.Priority)
+                    .HasMaxLength(20)
+                    .IsUnicode(false)
+                    .HasDefaultValueSql("('Normal')");
+
+                entity.Property(e => e.RegistrationStatus)
+                    .HasMaxLength(20)
+                    .IsUnicode(false)
+                    .HasDefaultValueSql("('Active')");
+
+                entity.Property(e => e.RegistrationType)
+                    .HasMaxLength(20)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.Remarks)
+                    .HasMaxLength(500)
+                    .IsUnicode(false);
+            });
+
+            modelBuilder.Entity<TPhysioTreatmentPlan>(entity =>
+            {
+                entity.HasKey(e => e.PlanId)
+                    .HasName("PK__T_Physio__755C22B7188EC6AD");
+
+                entity.ToTable("T_PhysioTreatmentPlan");
+
+                entity.HasIndex(e => new { e.PhysioId, e.PlanStatus }, "IX_PhysioPlan_Physio_Status");
+
+                entity.HasIndex(e => new { e.UnitId, e.PlanDate }, "IX_PhysioPlan_Unit_Date");
+
+                entity.HasIndex(e => e.PlanNo, "UQ__T_Physio__755F8C063BC49EFE")
+                    .IsUnique();
+
+                entity.Property(e => e.BillingType)
+                    .HasMaxLength(50)
+                    .HasDefaultValueSql("('PerSession')");
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.EndDate).HasColumnType("date");
+
+                entity.Property(e => e.Frequency).HasMaxLength(50);
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.PlanDate)
+                    .HasColumnType("date")
+                    .HasDefaultValueSql("(CONVERT([date],getdate()))");
+
+                entity.Property(e => e.PlanName).HasMaxLength(150);
+
+                entity.Property(e => e.PlanNo)
+                    .HasMaxLength(30)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.PlanStatus)
+                    .HasMaxLength(50)
+                    .HasDefaultValueSql("('Draft')");
+
+                entity.Property(e => e.Remarks).HasMaxLength(1000);
+
+                entity.Property(e => e.StartDate).HasColumnType("date");
+
+                entity.HasOne(d => d.Assessment)
+                    .WithMany(p => p.TPhysioTreatmentPlans)
+                    .HasForeignKey(d => d.AssessmentId)
+                    .HasConstraintName("FK_PhysioPlan_Assessment");
+
+                entity.HasOne(d => d.Physio)
+                    .WithMany(p => p.TPhysioTreatmentPlans)
+                    .HasForeignKey(d => d.PhysioId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_PhysioPlan_Registration");
+            });
+
+            modelBuilder.Entity<TPhysioTreatmentPlanDetail>(entity =>
+            {
+                entity.HasKey(e => e.PlanDetailId)
+                    .HasName("PK__T_Physio__B7E7452D64BEF7F8");
+
+                entity.ToTable("T_PhysioTreatmentPlanDetails");
+
+                entity.HasIndex(e => new { e.PlanId, e.IsActive }, "IX_PhysioPlanDetails_Plan");
+
+                entity.Property(e => e.BodyPart).HasMaxLength(100);
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.Instructions).HasMaxLength(1000);
+
+                entity.Property(e => e.IsActive)
+                    .IsRequired()
+                    .HasDefaultValueSql("((1))");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.SequenceNo).HasDefaultValueSql("((1))");
+
+                entity.Property(e => e.Side).HasMaxLength(50);
+
+                entity.HasOne(d => d.Plan)
+                    .WithMany(p => p.TPhysioTreatmentPlanDetails)
+                    .HasForeignKey(d => d.PlanId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_PhysioPlanDetails_Plan");
+            });
+
+            modelBuilder.Entity<TPhysioTreatmentSession>(entity =>
+            {
+                entity.HasKey(e => e.SessionId)
+                    .HasName("PK__T_Physio__C9F492901FA8B052");
+
+                entity.ToTable("T_PhysioTreatmentSession");
+
+                entity.HasIndex(e => new { e.PlanId, e.SessionDate }, "IX_PhysioSession_Plan_Date");
+
+                entity.HasIndex(e => new { e.UnitId, e.SessionDate, e.SessionStatus }, "IX_PhysioSession_Unit_Date_Status");
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.PatientFeedback).HasMaxLength(500);
+
+                entity.Property(e => e.Remarks).HasMaxLength(1000);
+
+                entity.Property(e => e.SessionStatus)
+                    .HasMaxLength(50)
+                    .HasDefaultValueSql("('Scheduled')");
+
+                entity.HasOne(d => d.Physio)
+                    .WithMany(p => p.TPhysioTreatmentSessions)
+                    .HasForeignKey(d => d.PhysioId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_PhysioSession_Registration");
+
+                entity.HasOne(d => d.Plan)
+                    .WithMany(p => p.TPhysioTreatmentSessions)
+                    .HasForeignKey(d => d.PlanId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_PhysioSession_Plan");
+            });
+
+            modelBuilder.Entity<TPhysioTreatmentSessionDetail>(entity =>
+            {
+                entity.HasKey(e => e.SessionDetailId)
+                    .HasName("PK__T_Physio__C090CDC94561B7CD");
+
+                entity.ToTable("T_PhysioTreatmentSessionDetails");
+
+                entity.HasIndex(e => e.SessionId, "IX_PhysioSessionDetails_Session");
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.TherapistRemarks).HasMaxLength(500);
+
+                entity.HasOne(d => d.PlanDetail)
+                    .WithMany(p => p.TPhysioTreatmentSessionDetails)
+                    .HasForeignKey(d => d.PlanDetailId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_PhysioSessionDetails_PlanDetails");
+
+                entity.HasOne(d => d.Session)
+                    .WithMany(p => p.TPhysioTreatmentSessionDetails)
+                    .HasForeignKey(d => d.SessionId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_PhysioSessionDetails_Session");
             });
 
             modelBuilder.Entity<TPrdetail>(entity =>

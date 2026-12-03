@@ -63,6 +63,9 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<IOTBookingRequestService, OTBookingRequestService>();
             //services.AddScoped<IOTBillingService, OTBillingService>();
             services.AddScoped(typeof(IGenericService<>), typeof(GenericService<>));
+            services.AddScoped<IPhysioTherapyService, PhysioTherapyService>();
+            services.AddScoped<IPhysioProcedureService, PhysioProcedureService>();
+            services.AddScoped<IPhysioTreatmentPlanService, PhysioTreatmentPlanService>();
             services.AddScoped<IMParameterDescriptiveMasterService, MParameterDescriptiveMasterService>();
             services.AddScoped<IContext, HIMSDbContext>();
             services.AddScoped<IUserService, UserService>();
