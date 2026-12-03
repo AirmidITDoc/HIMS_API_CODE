@@ -1,6 +1,7 @@
 using HIMS.API.Models.Common;
 using HIMS.API.Models.Inventory;
 using HIMS.API.Models.Masters;
+using HIMS.Data.DTO.Inventory;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using System.Collections;
@@ -58,7 +59,7 @@ namespace HIMS.API.Extensions
 
             // Account defaults and assignments are managed by Login/Administration permissions,
             // not by the administrator's active operational scope.
-            if (value is LoginManagerModel or ItemMasterModel or SupplierModel)
+            if (value is LoginManagerModel or ItemMasterModel or SupplierModel or ItemListForSearch)
                 return true;
 
             if ((value is AssignItemToStoreModel itemStore && !approved.CanAccessStore(itemStore.StoreId ?? 0)) ||
