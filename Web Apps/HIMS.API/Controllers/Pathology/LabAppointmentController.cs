@@ -16,6 +16,7 @@ using HIMS.Services.IPPatient;
 using HIMS.API.Models.OPPatient;
 using HIMS.Data.DTO.OPPatient;
 using HIMS.Data.DTO.Pathology;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HIMS.API.Controllers.Pathology
 {
@@ -48,6 +49,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("LabAppointmentList")]
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
+        //[AllowAnonymous]
 
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
@@ -65,6 +67,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("Insert")]
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Add)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Insert(LabAppointmentModel obj)
         {
             TLabAppointment model = obj.MapTo<TLabAppointment>();
@@ -89,9 +92,10 @@ namespace HIMS.API.Controllers.Pathology
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.", model.LabAppId);
         }
 
-      
+
         [HttpPut("Edit/{id:int}")]
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Edit)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Edit(LabAppointmentModel obj)
         {
             TLabAppointment model = obj.MapTo<TLabAppointment>();
@@ -112,7 +116,7 @@ namespace HIMS.API.Controllers.Pathology
                     q.AppointmentDetId = 0;
                 }
 
-              
+
                 model.ModifiedDate = AppTime.Now;
                 model.ModifiedBy = CurrentUserId;
                 await _ILabAppointmentService.UpdateAsync(model, CurrentUserId, CurrentUserName, new string[2] { "CreatedBy", "CreatedDate" });
@@ -124,6 +128,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPut("RescheduleLabAppointment")]
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Edit)]
+       // [AllowAnonymous]
         public async Task<ApiResponse> Edit(LabAppointmentUpdate obj)
         {
             if (obj.LabAppId == 0)
@@ -133,6 +138,7 @@ namespace HIMS.API.Controllers.Pathology
                 TLabAppointment model = await _repository.GetById(x => x.LabAppId == obj.LabAppId);
                 model.StartTime = obj.StartTime?.ToLocalDateTime("5:30");
                 model.EndTime = obj.EndTime?.ToLocalDateTime("5:30");
+                model.SlotId = obj.SlotId;
                 await _repository.Update(model, CurrentUserId, CurrentUserName, null);
             }
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.");
@@ -140,7 +146,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpGet("get-Labappoinments")]
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
-
+        //[AllowAnonymous]
         public async Task<ApiResponse> GetLabAppoinments(int DocId, DateTime FromDate, DateTime ToDate, int CategoryId)
         {
             var data = await _ILabAppointmentService.GetLabAppoinments(DocId, FromDate, ToDate, CategoryId);
@@ -149,6 +155,8 @@ namespace HIMS.API.Controllers.Pathology
                 Start = x.StartTime,
                 Id = x.LabAppId,
                 End = x.EndTime,
+                SlotId = x.SlotId,
+                LabAppCancell = x.IsCancelled,
                 Title = x.FirstName + " " + x.MiddleName + " " + x.LastName + " (" + x.MobileNo + ")",
                 resizable = new
                 {

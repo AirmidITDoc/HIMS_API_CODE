@@ -32,11 +32,12 @@ namespace HIMS.API.Models.Pathology
         public long? LabPatRegId { get; set; }
         public string? StartTime { get; set; }
         public string? EndTime { get; set; }
+        public long? SlotId { get; set; }
         public List<LabAppServiceDetailModel> TLabAppServiceDetails { get; set; }
 
 
     }
-    public  class LabAppServiceDetailModel
+    public class LabAppServiceDetailModel
     {
         public long AppointmentDetId { get; set; }
         public long? LabAppId { get; set; }
@@ -51,7 +52,7 @@ namespace HIMS.API.Models.Pathology
         public bool? IsCancel { get; set; }
         public long? IsCancelledBy { get; set; }
         public DateTime? IsCancelledDate { get; set; }
-       
+
 
     }
     public class LabAppointmentUpdate
@@ -59,6 +60,7 @@ namespace HIMS.API.Models.Pathology
         public long LabAppId { get; set; }
         public DateTime? StartTime { get; set; }
         public DateTime? EndTime { get; set; }
+        public long? SlotId { get; set; }
 
     }
 

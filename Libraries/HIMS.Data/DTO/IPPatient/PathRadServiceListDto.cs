@@ -11,7 +11,7 @@
         public long? TariffId { get; set; }
 
         public bool? CreditedtoDoctor { get; set; }
-
+        public long? TestId { get; set; }
 
     }
 }
