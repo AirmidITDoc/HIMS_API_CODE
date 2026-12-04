@@ -52,7 +52,7 @@ namespace HIMS.API.Controllers.Administration
         }
 
         [HttpPost("BrowsePharmacyPayReceiptList")]
-          [Permission(PageCode = "Paymentmodechanges", Permission = PagePermission.View)]
+          [Permission(PageCode = "Paymentmodechanges|Sales", Permission = PagePermission.View)]
         public async Task<IActionResult> List3(GridRequestModel objGrid)
         {
             IPagedList<BrowsePharmacyPayReceiptListDto> PharmacyPayReceiptList = await _paymentpharmacyService.GetListAsync3(objGrid);

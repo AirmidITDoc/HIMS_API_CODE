@@ -1,6 +1,7 @@
 using HIMS.API.Models.Common;
 using HIMS.API.Models.Inventory;
 using HIMS.API.Models.Masters;
+using HIMS.Data.DTO.Inventory;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using System.Collections;
