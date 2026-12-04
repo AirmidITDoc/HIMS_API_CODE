@@ -1,4 +1,5 @@
-﻿using HIMS.Core.Infrastructure;
+﻿
+using HIMS.Core.Infrastructure;
 using HIMS.Data.Models;
 using System;
 using System.Collections.Generic;
@@ -15,7 +16,7 @@ using HIMS.Data.DTO.Pathology;
 
 namespace HIMS.Services.Pathlogy
 {
-    public  class LabAppointmentService: ILabAppointmentService
+    public class LabAppointmentService : ILabAppointmentService
     {
         private readonly Data.Models.HIMSDbContext _context;
         public LabAppointmentService(HIMSDbContext HIMSDbContext)
@@ -56,6 +57,21 @@ namespace HIMS.Services.Pathlogy
             _context.TLabAppointments.Add(ObjTLabAppointment);
             await _context.SaveChangesAsync();
 
+            if (ObjTLabAppointment.SlotId.HasValue)
+            {
+                var slot = await _context.TDoctorAppointmentSlots
+                    .FirstOrDefaultAsync(x => x.SlotId == ObjTLabAppointment.SlotId.Value);
+
+                if (slot != null)
+                {
+                    slot.AppointmentId = ObjTLabAppointment.LabAppId;
+                    slot.ModifiedBy = UserId;
+                    slot.ModifiedDate = AppTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
+            }
+
             scope.Complete();
         }
 
@@ -82,9 +98,9 @@ namespace HIMS.Services.Pathlogy
                 scope.Complete();
             }
         }
-        public virtual async Task<List<TLabAppointment>> GetLabAppoinments(int DocId, DateTime FromDate, DateTime ToDate,int CategoryId)
+        public virtual async Task<List<TLabAppointment>> GetLabAppoinments(int DocId, DateTime FromDate, DateTime ToDate, int CategoryId)
         {
-            return await this._context.TLabAppointments.Where(x => (DocId == 0 || x.DoctorId == DocId)  && !x.IsCancelled.Value && x.AppDate >= FromDate && x.AppDate <= ToDate && (CategoryId == 0 || x.CategoryId == CategoryId) ).ToListAsync();
+            return await this._context.TLabAppointments.Where(x => (DocId == 0 || x.DoctorId == DocId) && !x.IsCancelled.Value && x.AppDate >= FromDate && x.AppDate <= ToDate && (CategoryId == 0 || x.CategoryId == CategoryId)).ToListAsync();
         }
         //public virtual async Task<List<LabAppointmentDto>> SearchLabApp(string str)
         //{

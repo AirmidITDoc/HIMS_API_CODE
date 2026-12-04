@@ -40,6 +40,7 @@ namespace HIMS.Data.DTO.Pathology
             public string? CategoryName { get; set; }
             public string PrefixName { get; set; }
             public string AppointmentCompleted { get; set; }
+            public long? SlotId { get; set; }
 
     }
     public class LabAppDetListDto
