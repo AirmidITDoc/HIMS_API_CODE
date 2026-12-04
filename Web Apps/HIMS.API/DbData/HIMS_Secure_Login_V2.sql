@@ -37,3 +37,30 @@ END;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_HimsLoginConfirmation_ExpiresAtUtc'
                AND object_id = OBJECT_ID(N'dbo.HimsLoginConfirmation'))
     CREATE INDEX IX_HimsLoginConfirmation_ExpiresAtUtc ON dbo.HimsLoginConfirmation (ExpiresAtUtc);
+
+IF OBJECT_ID(N'dbo.HimsMobileSession', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.HimsMobileSession
+    (
+        SessionId varchar(32) NOT NULL
+            CONSTRAINT PK_HimsMobileSession PRIMARY KEY,
+        UserId bigint NOT NULL,
+        DeviceId nvarchar(128) NOT NULL,
+        RefreshTokenHash varbinary(32) NOT NULL,
+        ExpiresAtUtc datetime2(7) NOT NULL,
+        CreatedAtUtc datetime2(7) NOT NULL,
+        LastUsedAtUtc datetime2(7) NOT NULL,
+        RevokedAtUtc datetime2(7) NULL
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_HimsMobileSession_RefreshTokenHash'
+               AND object_id = OBJECT_ID(N'dbo.HimsMobileSession'))
+    CREATE UNIQUE INDEX UX_HimsMobileSession_RefreshTokenHash
+        ON dbo.HimsMobileSession (RefreshTokenHash);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_HimsMobileSession_UserExpiry'
+               AND object_id = OBJECT_ID(N'dbo.HimsMobileSession'))
+    CREATE INDEX IX_HimsMobileSession_UserExpiry
+        ON dbo.HimsMobileSession (UserId, ExpiresAtUtc)
+        INCLUDE (SessionId, RevokedAtUtc);

@@ -28,5 +28,10 @@ namespace HIMS.API.Security
                 user.UserToken = token;
             return token;
         }
+
+        public static DateTimeOffset GetMobileSessionExpiry(
+            IConfiguration configuration,
+            DateTimeOffset now) =>
+            now.AddMinutes(GetTokenValidityMinutes(configuration, LoginType.Mobile));
     }
 }

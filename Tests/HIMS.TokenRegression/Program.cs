@@ -19,6 +19,11 @@ Require(LoginSessionPolicy.GetTokenValidityMinutes(configuration, LoginType.Mobi
     LoginSessionPolicy.DefaultMobileSessionDays * MinutesPerDay, "Default mobile session must be 180 days.");
 Require(LoginSessionPolicy.GetTokenValidityMinutes(configuration, LoginType.Web) == 12 * 60,
     "Web session duration changed unexpectedly.");
+DateTimeOffset mobileSessionExpiry = LoginSessionPolicy.GetMobileSessionExpiry(
+    configuration, DateTimeOffset.UnixEpoch);
+Require(mobileSessionExpiry == DateTimeOffset.UnixEpoch.AddDays(
+        LoginSessionPolicy.DefaultMobileSessionDays),
+    "Mobile session expiry is not exactly 180 days from login.");
 
 configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
 {
@@ -75,7 +80,9 @@ var handler = new JwtSecurityTokenHandler();
 
 foreach (var loginType in new[] { LoginType.Web, LoginType.Mobile })
 {
-    string token = CommonExtensions.GenerateToken(user, currentKey, 30, loginType, issuer, audience);
+    string? sessionToken = loginType == LoginType.Mobile ? Guid.NewGuid().ToString("N") : null;
+    string token = CommonExtensions.GenerateToken(
+        user, currentKey, 30, loginType, issuer, audience, sessionToken);
     string overlapToken = CommonExtensions.GenerateToken(user, oldKey, 30, loginType, issuer, audience);
     var parsed = handler.ReadJwtToken(token);
     Require(parsed.Header.Kid == currentKey.Kid, "JWT kid is missing or incorrect.");
@@ -98,6 +105,12 @@ foreach (var loginType in new[] { LoginType.Web, LoginType.Mobile })
     }, out _);
     Require(principal.HasClaim(x => x.Type == "RoleId"), "RoleId claim missing.");
     Require(!principal.HasClaim(x => x.Type == PermissionClaimCodec.ClaimType), "Permissions must not be trusted from JWT.");
+    if (sessionToken != null)
+    {
+        string encryptedSession = principal.FindFirst("UserToken")!.Value;
+        Require(EncryptionUtility.DecryptText(encryptedSession, SecurityKeys.EnDeKey) == sessionToken,
+            "Mobile JWT did not use the per-device session identifier.");
+    }
     handler.ValidateToken(overlapToken, new TokenValidationParameters
     {
         ValidateIssuer = true, ValidIssuer = issuer,
@@ -127,6 +140,7 @@ foreach (var loginType in new[] { LoginType.Web, LoginType.Mobile })
             ValidateAudience = true, ValidAudience = audience,
             ValidateLifetime = true
         }
+
     })
     {
         try
@@ -139,6 +153,15 @@ foreach (var loginType in new[] { LoginType.Web, LoginType.Mobile })
 
     Console.WriteLine($"{loginType}: RS256 token, kid, issuer/audience/algorithm and key overlap validation passed.");
 }
+
+DateTime sessionExpiry = DateTime.UtcNow.AddDays(LoginSessionPolicy.DefaultMobileSessionDays);
+string mobileToken = CommonExtensions.GenerateToken(
+    user, currentKey, LoginSessionPolicy.DefaultMobileSessionDays * MinutesPerDay,
+    LoginType.Mobile, issuer, audience, Guid.NewGuid().ToString("N"), sessionExpiry);
+JwtSecurityToken parsedMobileToken = handler.ReadJwtToken(mobileToken);
+Require(parsedMobileToken.ValidTo >= sessionExpiry.AddSeconds(-1) &&
+        parsedMobileToken.ValidTo <= sessionExpiry.AddSeconds(1),
+    "Mobile JWT expiry does not match the 180-day session expiry.");
 
 var serverPermissions = new List<PageMasterDto>
 {

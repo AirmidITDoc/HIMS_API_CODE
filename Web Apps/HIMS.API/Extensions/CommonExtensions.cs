@@ -297,7 +297,8 @@ namespace HIMS.API.Extensions
         }
 
         public static string GenerateToken(LoginManager user, LoginV2Key signingKey, int Minutes, LoginType loginType,
-            string? issuer = null, string? audience = null)
+            string? issuer = null, string? audience = null, string? sessionToken = null,
+            DateTime? expiresAtUtc = null)
         {
             JwtSecurityTokenHandler tokenHandler = new();
             var rsaKey = new RsaSecurityKey(signingKey.Rsa) { KeyId = signingKey.Kid };
@@ -308,13 +309,15 @@ namespace HIMS.API.Extensions
                 Subject = new ClaimsIdentity(new Claim[]
                 {
                    new("Id",EncryptionUtility.EncryptText(user.UserId.ToString(),SecurityKeys.EnDeKey)),
-                   new("UserToken",EncryptionUtility.EncryptText(loginType==LoginType.Mobile?user.MobileToken: user.UserToken,SecurityKeys.EnDeKey)),
+                   new("UserToken",EncryptionUtility.EncryptText(
+                       sessionToken ?? (loginType==LoginType.Mobile?user.MobileToken: user.UserToken),
+                       SecurityKeys.EnDeKey)),
                    new("RoleId", EncryptionUtility.EncryptText(user.WebRoleId.Value.ToString(),SecurityKeys.EnDeKey)),
                    new("UserName",EncryptionUtility.EncryptText(user.UserName,SecurityKeys.EnDeKey)),
                    new("FullName", EncryptionUtility.EncryptText(user.FirstName + (!string.IsNullOrEmpty(user.LastName) ? " " + user.LastName : ""),SecurityKeys.EnDeKey)),
                    new("LoginType",EncryptionUtility.EncryptText(loginType.ToString(),SecurityKeys.EnDeKey))
                 }),
-                Expires = DateTime.UtcNow.AddMinutes(Minutes <= 0 ? 30 : Minutes),
+                Expires = expiresAtUtc ?? DateTime.UtcNow.AddMinutes(Minutes <= 0 ? 30 : Minutes),
                 SigningCredentials = new SigningCredentials(rsaKey, SecurityAlgorithms.RsaSha256)
             };
             return tokenHandler.WriteToken(tokenHandler.CreateToken(tokenDescriptor));

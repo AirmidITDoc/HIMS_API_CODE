@@ -24,6 +24,8 @@ namespace HIMS.Api.Models.Login
         public string CaptchaCode { get; set; } = string.Empty;
         [JsonPropertyName("loginType")]
         public LoginType LoginType { get; set; }
+        [JsonPropertyName("deviceId")]
+        public string DeviceId { get; set; } = string.Empty;
     }
 
     public sealed class ConfirmAuthenticateV2Model

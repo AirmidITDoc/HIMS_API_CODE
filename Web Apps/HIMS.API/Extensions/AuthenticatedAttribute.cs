@@ -1,4 +1,6 @@
 using HIMS.Api.Models.Common;
+using HIMS.Api.Models.Login;
+using HIMS.API.Security;
 using HIMS.Core.Infrastructure;
 using HIMS.Data.Models;
 using HIMS.Services.Users;
@@ -52,11 +54,21 @@ namespace HIMS.API.Extensions
                 !TryGetClaimText(identity, "LoginType", out string loginType))
                 return false;
 
-            IUserService userService = context.RequestServices.GetRequiredService<IUserService>();
-            if (!userService.CheckTokenIsValidAsync(userId, userToken, loginType))
-                return false;
+            if (string.Equals(loginType, LoginType.Mobile.ToString(), StringComparison.Ordinal))
+            {
+                ILoginV2Store sessionStore = context.RequestServices.GetRequiredService<ILoginV2Store>();
+                if (!await sessionStore.IsMobileSessionValidAsync(userId, userToken, DateTimeOffset.UtcNow))
+                    return false;
+            }
+            else
+            {
+                IUserService userService = context.RequestServices.GetRequiredService<IUserService>();
+                if (!userService.CheckTokenIsValidAsync(userId, userToken, loginType))
+                    return false;
+            }
 
-            var currentUser = await userService.GetById(userId);
+            var currentUser = await context.RequestServices
+                .GetRequiredService<IUserService>().GetById(userId);
             return currentUser?.IsActive == true;
         }
 

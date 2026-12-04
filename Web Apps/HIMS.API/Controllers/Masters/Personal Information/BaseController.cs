@@ -55,6 +55,16 @@ namespace HIMS.Api.Controllers
                 }
             }
         }
+        public string CurrentUserSessionToken
+        {
+            get
+            {
+                string encrypted = CurrentUser.Claims.FirstOrDefault(c => c.Type == "UserToken")?.Value ?? string.Empty;
+                return string.IsNullOrEmpty(encrypted)
+                    ? string.Empty
+                    : EncryptionUtility.DecryptText(encrypted, SecurityKeys.EnDeKey);
+            }
+        }
         public LoginType CurrentLoginType
         {
             get

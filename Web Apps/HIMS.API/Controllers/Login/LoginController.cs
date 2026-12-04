@@ -94,8 +94,9 @@ namespace HIMS.API.Controllers.Login
         [NonAction]
         private static bool HasActiveSession(LoginManager user, LoginType loginType)
         {
-            string? activeToken = loginType == LoginType.Mobile ? user.MobileToken : user.UserToken;
-            return !string.IsNullOrWhiteSpace(activeToken) && user.UserId > 0;
+            if (loginType == LoginType.Mobile)
+                return false;
+            return !string.IsNullOrWhiteSpace(user.UserToken) && user.UserId > 0;
         }
 
         [HttpPost]
@@ -170,11 +171,6 @@ namespace HIMS.API.Controllers.Login
             if (user == null)
             {
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Authentication Failed! Invalid username or password.");
-            }
-
-            if (HasActiveSession(user, LoginType.Mobile))
-            {
-                return await AlreadyActive(user, LoginType.Mobile);
             }
 
             return await AfterLogin(user, LoginType.Mobile);
@@ -298,7 +294,7 @@ namespace HIMS.API.Controllers.Login
                     "Authentication Failed! Invalid username, password, or captcha.");
             return HasActiveSession(user, plaintext.LoginType)
                 ? await AlreadyActive(user, plaintext.LoginType)
-                : await AfterLogin(user, plaintext.LoginType);
+                : await AfterLogin(user, plaintext.LoginType, plaintext.DeviceId);
         }
 
         [HttpPost("ConfirmAuthenticateV2")]
@@ -320,25 +316,48 @@ namespace HIMS.API.Controllers.Login
         }
 
         [NonAction]
-        private async Task<ApiResponse> AfterLogin(LoginManager user, LoginType loginType)
+        private async Task<ApiResponse> AfterLogin(
+            LoginManager user,
+            LoginType loginType,
+            string? deviceId = null,
+            MobileLoginSession? mobileSession = null)
         {
-            LoginSessionPolicy.RotateSessionToken(user, loginType);
-            await _userService.UpdateAsync(user, 0, "");
+            DateTime? expiresAtUtc = null;
+            string? sessionToken;
+            string? refreshToken = null;
+            if (loginType == LoginType.Mobile)
+            {
+                mobileSession ??= await _loginStore.CreateMobileSessionAsync(
+                    user.UserId,
+                    deviceId ?? string.Empty,
+                    LoginSessionPolicy.GetMobileSessionExpiry(_configuration, DateTimeOffset.UtcNow));
+                sessionToken = mobileSession.SessionId;
+                refreshToken = mobileSession.RefreshToken;
+                expiresAtUtc = mobileSession.ExpiresAt.UtcDateTime;
+                deviceId = mobileSession.DeviceId;
+            }
+            else
+            {
+                sessionToken = LoginSessionPolicy.RotateSessionToken(user, loginType);
+                await _userService.UpdateAsync(user, 0, "");
+            }
             (var permissionString, var permissions) = await GetPermissions(user.WebRoleId.Value);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Login Successfully.", new
             {
                 status = "Ok",
-                user.UserToken,
+                UserToken = loginType == LoginType.Mobile ? sessionToken : user.UserToken,
                 user.WebRoleId,
                 Permissions = JsonConvert.SerializeObject(permissions),
                 Token = CommonExtensions.GenerateToken(user, _loginKeyProvider.Current,
                     LoginSessionPolicy.GetTokenValidityMinutes(_configuration, loginType), loginType,
                     AppSettings.Settings.AuthenticationSettings.Issuer,
-                    AppSettings.Settings.AuthenticationSettings.Audience),
+                    AppSettings.Settings.AuthenticationSettings.Audience,
+                    sessionToken,
+                    expiresAtUtc),
                 UserName = user.FirstName + " " + user.LastName,
                 user.UserId,
-                RefreshToken = loginType == LoginType.Mobile ? user.MobileToken : null,
-                DeviceId = loginType == LoginType.Mobile ? EncryptionUtility.EncryptText(user.UserId.ToString(), SecurityKeys.EnDeKey) : null,
+                RefreshToken = refreshToken,
+                DeviceId = loginType == LoginType.Mobile ? deviceId : null,
                 //User = user, // This includes all fields of the user object
                 User = new
                 {
@@ -494,11 +513,15 @@ namespace HIMS.API.Controllers.Login
                 else
                 {
                     if (CurrentLoginType == LoginType.Mobile)
-                        user.MobileToken = null;
+                    {
+                        await _loginStore.RevokeMobileSessionAsync(
+                            CurrentUserId, CurrentUserSessionToken);
+                    }
                     else
+                    {
                         user.UserToken = null;
-
-                    await _userService.UpdateAsync(user, CurrentUserId, CurrentUserName);
+                        await _userService.UpdateAsync(user, CurrentUserId, CurrentUserName);
+                    }
                 }
             }
             return Ok(new { message = "Logged out successfully." });
@@ -508,19 +531,22 @@ namespace HIMS.API.Controllers.Login
         [AllowAnonymous]
         public async Task<ApiResponse> RefreshToken([FromBody] RefreshAuthenticateModel model)
         {
-            int UserId = EncryptionUtility.DecryptText(model.UserId.ToString(), SecurityKeys.EnDeKey).ToInt();
-            if (UserId == 0)
+            if (!long.TryParse(model.UserId, out long userId) || userId <= 0 ||
+                string.IsNullOrWhiteSpace(model.RefreshToken))
             {
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status401Unauthorized, "Invalid token");
             }
-            LoginManager user = await _userService.GetById(UserId);
-            if (user == null || string.IsNullOrWhiteSpace(user.MobileToken) ||
-                !string.Equals(user.MobileToken, model.RefreshToken, StringComparison.Ordinal))
+            LoginManager user = await _userService.GetById(checked((int)userId));
+            if (user == null || user.IsActive != true)
             {
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status401Unauthorized, "Invalid token,Login failed.");
             }
+            MobileLoginSession? session = await _loginStore.RotateMobileSessionAsync(
+                userId, model.RefreshToken, DateTimeOffset.UtcNow);
+            if (session == null)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status401Unauthorized, "Invalid token,Login failed.");
 
-            return await AfterLogin(user, LoginType.Mobile);
+            return await AfterLogin(user, LoginType.Mobile, session.DeviceId, session);
         }
 
     }

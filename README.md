@@ -114,8 +114,10 @@ requirements. Apply this checklist in deployment order.
 1. **Database update (required before API rollout)**
    - Execute once per environment:
      [HIMS_Secure_Login_V2.sql](Web%20Apps/HIMS.API/DbData/HIMS_Secure_Login_V2.sql)
-   - The script creates `dbo.HimsLoginChallenge` and `dbo.HimsLoginConfirmation`
-     plus expiry indexes. Without it, V2 login challenge/confirm endpoints fail.
+   - The script creates `dbo.HimsLoginChallenge`, `dbo.HimsLoginConfirmation`,
+     and `dbo.HimsMobileSession` plus expiry indexes. Mobile sessions are stored
+     per device, while web sessions continue to use the separate user web token.
+     Without it, V2 login challenge/confirm or mobile session validation fails.
 
 2. **Set required secrets/configuration**
    - **API and ScheduleJobs encryption key**
@@ -155,6 +157,9 @@ requirements. Apply this checklist in deployment order.
    - `GET /api/Login/Challenge?loginType=Web` should return `200` with
      `kid`, `publicKey`, `challengeId`, `nonce`, `context`, and captcha image.
    - `POST /api/Login/AuthenticateV2` should reject reused/expired challenge IDs.
+   - Mobile login should continue after a web login and on a different mobile
+     device. Mobile JWTs and database sessions expire after 180 days; each logout
+     revokes only its own mobile device session.
    - Repeated login bursts should eventually return `429 Too Many Requests`.
    - If IIS returns `500.30` or `500.31`, verify the .NET 6 Hosting Bundle/runtime
      first, then run Event Viewer > Windows Logs > Application and inspect
