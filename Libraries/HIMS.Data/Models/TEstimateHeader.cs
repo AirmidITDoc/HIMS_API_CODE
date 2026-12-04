@@ -30,6 +30,10 @@ namespace HIMS.Data.Models
         public DateTime CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+        public long IsCancelled { get; set; }
+        public long IsCancelledBy { get; set; }
+        public DateTime IsCancelledDate { get; set; }
+        public string CancelledReason { get; set; } = null!;
 
         public virtual ICollection<TEstimateDetail> TEstimateDetails { get; set; }
     }

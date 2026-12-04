@@ -24,6 +24,7 @@ namespace HIMS.Services.Pathlogy
         Task<IPagedList<EstimateUnitWiseListDto>> EstimateUnitWiseListAsync(GridRequestModel objGrid);
 
 
+        Task Cancel(TEstimateHeader ObjTEstimateHeader, int UserId, string Username);
 
         Task UpdateAsync(TEstimateHeader ObjTEstimateHeader, int UserId, string Username, string[]? references);
     }

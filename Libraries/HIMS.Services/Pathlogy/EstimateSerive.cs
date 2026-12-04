@@ -4,7 +4,9 @@ using HIMS.Core.Infrastructure;
 using HIMS.Data.DataProviders;
 using HIMS.Data.DTO.Administration;
 using HIMS.Data.DTO.Pathology;
+using HIMS.Data.Extensions;
 using HIMS.Data.Models;
+using HIMS.Services.Utilities;
 using LinqToDB.SqlQuery;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -128,6 +130,17 @@ namespace HIMS.Services.Pathlogy
                 scope.Complete();
             }
         }
-
+        public virtual async Task Cancel(TEstimateHeader ObjTEstimateHeader, int UserId, string Username)
+        {
+            DatabaseHelper odal = new();
+            string[] Entity = { "EstimateId", "IsCancelledBy", "CancelledReason" };
+            var HEntity = ObjTEstimateHeader.ToDictionary();
+            foreach (var rProperty in HEntity.Keys.ToList())
+            {
+                if (!Entity.Contains(rProperty))
+                    HEntity.Remove(rProperty);
+            }
+            odal.ExecuteNonQuery("PS_Cancel_Estimate", CommandType.StoredProcedure, HEntity);
+        }
     }
 }

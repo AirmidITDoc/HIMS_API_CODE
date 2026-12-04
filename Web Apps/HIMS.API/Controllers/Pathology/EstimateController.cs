@@ -64,8 +64,8 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("EstimateUnitWiseList")]
-        //  [Permission(PageCode = "EstimateList", Permission = PagePermission.View)]
-        [AllowAnonymous]
+        [Permission(PageCode = "EstimateList", Permission = PagePermission.View)]
+  
         public async Task<IActionResult> EstimateUnitWiseList(GridRequestModel objGrid)
         {
             IPagedList<EstimateUnitWiseListDto> EstimateDetailsList = await _IEstimasteService.EstimateUnitWiseListAsync(objGrid);
@@ -125,7 +125,20 @@ namespace HIMS.API.Controllers.Pathology
             }
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.", model.EstimateId);
         }
-
+        [HttpPost("Cancel")]
+        [Permission(PageCode = "EstimateList", Permission = PagePermission.Delete)]
+        public ApiResponse Cancel(EstimateCancelModel obj)
+        {
+            TEstimateHeader model = obj.MapTo<TEstimateHeader>();
+            if (obj.EstimateId != 0)
+            {
+                model.EstimateId = obj.EstimateId;
+                _IEstimasteService.Cancel(model, CurrentUserId, CurrentUserName);
+            }
+            else
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record Canceled successfully.");
+        }
 
     }
 }

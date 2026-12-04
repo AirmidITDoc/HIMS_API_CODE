@@ -34,4 +34,12 @@ namespace HIMS.API.Models.Pathology
         public decimal? NetAmount { get; set; }
 
     }
+
+    public class EstimateCancelModel
+    {
+        public long EstimateId { get; set; }
+        public long? IsCancelledBy { get; set; }
+        public string? CancelledReason { get; set; }
+
+    }
 }

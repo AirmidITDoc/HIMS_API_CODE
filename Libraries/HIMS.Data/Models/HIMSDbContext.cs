@@ -81,6 +81,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<HelpdeskPatientComplaint> HelpdeskPatientComplaints { get; set; } = null!;
         public virtual DbSet<HimsLoginChallenge> HimsLoginChallenges { get; set; } = null!;
         public virtual DbSet<HimsLoginConfirmation> HimsLoginConfirmations { get; set; } = null!;
+        public virtual DbSet<HimsMobileSession> HimsMobileSessions { get; set; } = null!;
         public virtual DbSet<HmsLog> HmsLogs { get; set; } = null!;
         public virtual DbSet<HospitalMaster> HospitalMasters { get; set; } = null!;
         public virtual DbSet<IndentDetial> IndentDetials { get; set; } = null!;
@@ -3246,6 +3247,26 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.ConfirmationId)
                     .HasMaxLength(64)
                     .IsUnicode(false);
+            });
+
+            modelBuilder.Entity<HimsMobileSession>(entity =>
+            {
+                entity.HasKey(e => e.SessionId);
+
+                entity.ToTable("HimsMobileSession");
+
+                entity.HasIndex(e => new { e.UserId, e.ExpiresAtUtc }, "IX_HimsMobileSession_UserExpiry");
+
+                entity.HasIndex(e => e.RefreshTokenHash, "UX_HimsMobileSession_RefreshTokenHash")
+                    .IsUnique();
+
+                entity.Property(e => e.SessionId)
+                    .HasMaxLength(32)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.DeviceId).HasMaxLength(128);
+
+                entity.Property(e => e.RefreshTokenHash).HasMaxLength(32);
             });
 
             modelBuilder.Entity<HmsLog>(entity =>
@@ -14324,6 +14345,10 @@ namespace HIMS.Data.Models
 
                 entity.ToTable("T_EstimateHeader");
 
+                entity.Property(e => e.CancelledReason)
+                    .HasMaxLength(100)
+                    .HasDefaultValueSql("('')");
+
                 entity.Property(e => e.Comments).HasMaxLength(255);
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
@@ -14333,6 +14358,10 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.EmailId).HasMaxLength(50);
 
                 entity.Property(e => e.EstimateNo).HasMaxLength(20);
+
+                entity.Property(e => e.IsCancelledDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(getdate())");
 
                 entity.Property(e => e.MobileNo).HasMaxLength(15);
 
