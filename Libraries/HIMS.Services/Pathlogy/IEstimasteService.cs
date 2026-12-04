@@ -21,6 +21,8 @@ namespace HIMS.Services.Pathlogy
 
         Task<IPagedList<PatientEstimateDetailsListDto>> EstimateDetailsListAsync(GridRequestModel objGrid);
         Task<IPagedList<EstimateDashboardListDto>> EstimateDashboardListAsync(GridRequestModel objGrid);
+        Task<IPagedList<EstimateUnitWiseListDto>> EstimateUnitWiseListAsync(GridRequestModel objGrid);
+
 
 
         Task UpdateAsync(TEstimateHeader ObjTEstimateHeader, int UserId, string Username, string[]? references);

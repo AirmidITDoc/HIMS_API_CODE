@@ -41,6 +41,11 @@ namespace HIMS.Services.Pathlogy
             return await DatabaseHelper.GetGridDataBySp<EstimateDashboardListDto>(model, "ps_Rtrv_EstimateServiceSummary");
         }
 
+        public virtual async Task<IPagedList<EstimateUnitWiseListDto>> EstimateUnitWiseListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<EstimateUnitWiseListDto>(model, "ps_Rtrv_T_EstimateDetailsUnitwise");
+        }
+
 
         public virtual async Task InsertAsync(TEstimateHeader ObjTEstimateHeader, int UserId, string Username)
         {

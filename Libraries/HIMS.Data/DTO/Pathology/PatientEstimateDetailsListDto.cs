@@ -39,4 +39,18 @@ namespace HIMS.Data.DTO.Pathology
 
       
     }
+
+    public class EstimateUnitWiseListDto
+    {
+        public long? UnitId { get; set; }
+        public int? EstimateCount { get; set; }
+        public decimal TotalAmount { get; set; }
+
+        public decimal DiscAmount { get; set; }
+        public decimal NetAmount { get; set; }
+
+
+
+    }
+
 }

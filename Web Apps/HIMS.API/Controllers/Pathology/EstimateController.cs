@@ -63,6 +63,15 @@ namespace HIMS.API.Controllers.Pathology
             return Ok(EstimateDetailsList.ToGridResponse(objGrid, "Estimate Dashboard List "));
         }
 
+        [HttpPost("EstimateUnitWiseList")]
+        //  [Permission(PageCode = "EstimateList", Permission = PagePermission.View)]
+        [AllowAnonymous]
+        public async Task<IActionResult> EstimateUnitWiseList(GridRequestModel objGrid)
+        {
+            IPagedList<EstimateUnitWiseListDto> EstimateDetailsList = await _IEstimasteService.EstimateUnitWiseListAsync(objGrid);
+            return Ok(EstimateDetailsList.ToGridResponse(objGrid, "Estimate Dashboard List "));
+        }
+
 
         //Add API
         [HttpPost("Insert")]

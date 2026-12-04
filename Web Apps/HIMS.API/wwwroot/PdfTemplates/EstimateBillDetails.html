@@ -32,19 +32,23 @@
                                     <span style="font-weight:bold;">Estimate No : </span>
                                     <span>{{EstimateNo}}</span>
                                 </td>
+
                                 <td style="padding:2px;">
-                                    <span style="font-weight:bold;">Estimate ID : </span>
-                                    <span>{{EstimateId}}</span>
+                                    <span style="font-weight:bold;">Patient Name : </span>
+                                    <span>{{PatientName}}</span>
                                 </td>
+
                                 <td style="padding:2px;">
                                     <span style="font-weight:bold;">Age : </span>
                                     <span>{{AgeYear}} Years</span>
                                 </td>
+                               
                             </tr>
                             <tr>
+
                                 <td style="padding:2px;">
-                                    <span style="font-weight:bold;">Patient Name : </span>
-                                    <span>{{PatientName}}</span>
+                                    <span style="font-weight:bold;">City : </span>
+                                    <span>{{CityName}}</span>
                                 </td>
                                 <td style="padding:2px;">
                                     <span style="font-weight:bold;">Mobile No : </span>
@@ -56,10 +60,7 @@
                                 </td>
                             </tr>
                             <tr>
-                                <td style="padding:2px;">
-                                    <span style="font-weight:bold;">City : </span>
-                                    <span>{{CityName}}</span>
-                                </td>
+
                                 <td style="padding:2px;">
                                     <span style="font-weight:bold;">Company Name : </span>
                                     <span>{{CompanyName}}</span>
@@ -96,13 +97,37 @@
                             <tbody>
                                 <!--ITEMS_SP1-->
                                 <tr>
-                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:center;">{{#}}</td>
-                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:left;">{{ServiceName}}</td>
-                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">{{Price}}</td>
-                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:center;">{{Qty}}</td>
-                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">{{TotalAmount}}</td>
-                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">{{DiscAmount}}</td>
-                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">{{NetAmount}}</td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:center;">
+                                        {{#}}
+                                    </td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:left;">
+                                        {{ServiceName}}
+                                    </td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">
+                                        {{Price}}
+                                    </td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:center;">
+                                        {{Qty}}
+                                    </td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">
+                                        {{TotalAmount}}
+                                    </td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">
+                                        {{DiscAmount}}
+                                    </td>
+                                    <td style="padding:8px 6px;border:1px solid #d0d5dd;text-align:right;">
+                                        {{NetAmount}}
+                                    </td>
+                                </tr>
+
+                                <!-- CONSENT DETAILS -->
+                                <tr>
+                                    <td colspan="7"
+                                        style="padding:8px 10px;border:1px solid #d0d5dd;
+               background-color:#f8fafc;text-align:left;">
+                                        <b style="color:#101828;">Instruction:</b>
+                                        <span>{{ConsentDetail}}</span>
+                                    </td>
                                 </tr>
                                 <!--/ITEMS_SP1-->
                                 <tr>
@@ -115,11 +140,7 @@
                 </tr>
 
                 <!-- FOOTER -->
-                <tr>
-                    <td style="padding:12px 8px 6px;text-align:center;font-size:12px;">
-                        This is a computer-generated estimate.
-                    </td>
-                </tr>
+               
             </table>
         </div>
     </div>
