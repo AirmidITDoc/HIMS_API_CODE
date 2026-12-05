@@ -11,6 +11,7 @@ using HIMS.Data.DTO.IPPatient;
 using HIMS.Data.DTO.OPPatient;
 using HIMS.Data.Models;
 using HIMS.Services.IPPatient;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using static HIMS.API.Models.OutPatient.RefundAdvanceModelValidator;
 
@@ -46,6 +47,17 @@ namespace HIMS.API.Controllers.IPPatient
             IPagedList<AdvanceListDto> AdvanceList = await _IAdvanceService.GetAdvanceListAsync(objGrid);
             return Ok(AdvanceList.ToGridResponse(objGrid, "Advance List"));
         }
+
+
+        [HttpPost("BrowseOPAdvanceList")]
+        [Permission(PageCode = "Advance", Permission = PagePermission.View)]
+       
+        public async Task<IActionResult> OPAdvanceList(GridRequestModel objGrid)
+        {
+            IPagedList<OPAdvanceListDto> AdvanceList = await _IAdvanceService.GetOPAdvanceListAsync(objGrid);
+            return Ok(AdvanceList.ToGridResponse(objGrid, "OPAdvance List"));
+        }
+
         [HttpPost("PatientRefundOfAdvancesList")]
         [Permission(PageCode = "Advance", Permission = PagePermission.View)]
         public async Task<IActionResult> RefundOfAdvancesList(GridRequestModel objGrid)
@@ -60,6 +72,15 @@ namespace HIMS.API.Controllers.IPPatient
         public async Task<IActionResult> RefundOfAdvbrowselist(GridRequestModel objGrid)
         {
             IPagedList<AdvanceRefundOPReceiptListDto> RefundOfAdvancesList = await _IAdvanceService.RefundOfAdvbrowselist(objGrid);
+            return Ok(RefundOfAdvancesList.ToGridResponse(objGrid, "Patient Refund Of OP Advances List"));
+        }
+
+        [HttpPost("OPRefundOfAdvbrowselist")]
+        [Permission(PageCode = "Advance", Permission = PagePermission.View)]
+        
+        public async Task<IActionResult> OPRefundOfAdvbrowselist(GridRequestModel objGrid)
+        {
+            IPagedList<OPAdvanceRefundReceiptListDto> RefundOfAdvancesList = await _IAdvanceService.GetOPRefundOfAdvanceListAsync(objGrid);
             return Ok(RefundOfAdvancesList.ToGridResponse(objGrid, "Patient Refund Of OP Advances List"));
         }
 

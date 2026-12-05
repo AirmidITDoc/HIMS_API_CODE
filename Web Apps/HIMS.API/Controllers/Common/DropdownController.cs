@@ -134,6 +134,9 @@ namespace HIMS.API.Controllers.Common
         private readonly IGenericService<TVaccineInformation> _TVaccineInformation;
         private readonly IGenericService<LoginManager> _LoginManager;
 
+        private readonly IGenericService<MPhysioTherapy> _MPhysioTherapy;
+        private readonly IGenericService<MPhysioProcedure> _MPhysioProcedure;
+
 
 
 
@@ -216,7 +219,9 @@ namespace HIMS.API.Controllers.Common
                               IGenericService<MAllergyMaster> MAllergyMaster,
                               IGenericService<MDietCategoryMaster> MDietCategoryMaster,
                               IGenericService<TVaccineInformation> TVaccineInformation,
-                              IGenericService<LoginManager> LoginManager
+                              IGenericService<LoginManager> LoginManager,
+                              IGenericService<MPhysioTherapy> MPhysioTherapy,
+                              IGenericService<MPhysioProcedure> MPhysioProcedure
 
 
 
@@ -333,6 +338,8 @@ namespace HIMS.API.Controllers.Common
             _MDietTypeMaster = MDietTypeMaster;
             _MDietCategoryMaster = MDietCategoryMaster;
             _LoginManager = LoginManager;
+            _MPhysioTherapy = MPhysioTherapy;
+            _MPhysioProcedure = MPhysioProcedure;
 
 
 
@@ -600,6 +607,8 @@ namespace HIMS.API.Controllers.Common
                 "AbhaState" => (await _IMStateService.GetAll(x => x.IsActive.Value)).ToList().ToDropDown(nameof(MStateMaster.StateCode), nameof(MStateMaster.StateName)),
                 "Vaccineinformation" => (await _TVaccineInformation.GetAll(x => x.VaccineStatus.Value)).ToList().ToDropDown(nameof(TVaccineInformation.VaccineId), nameof(TVaccineInformation.VaccineName)),
                 "LoginManager" => (await _LoginManager.GetAll(x => x.IsActive.Value)).ToList().ToDropDown(nameof(LoginManager.UserId), nameof(LoginManager.UserName)),
+                "MPhysioTherapy" => (await _MPhysioTherapy.GetAll(x => x.IsActive.Value)).ToList().ToDropDown(nameof(MPhysioTherapy.TherapyId), nameof(MPhysioTherapy.TherapyName)),
+                "MPhysioProcedure" => (await _MPhysioProcedure.GetAll(x => x.IsActive.Value)).ToList().ToDropDown(nameof(MPhysioProcedure.ProcedureId), nameof(MPhysioProcedure.ProcedureName)),
                 _ => new List<SelectListItem>()
             };
             return Result.Select(x => new { x.Value, x.Text }).ToResponse("Get Data Successfully.");

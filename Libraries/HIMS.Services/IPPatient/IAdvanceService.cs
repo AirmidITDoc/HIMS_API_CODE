@@ -8,7 +8,9 @@ namespace HIMS.Services.IPPatient
     public partial interface IAdvanceService
     {
         Task<IPagedList<AdvanceListDto>> GetAdvanceListAsync(GridRequestModel objGrid);
+        Task<IPagedList<OPAdvanceListDto>> GetOPAdvanceListAsync(GridRequestModel objGrid);
         Task<IPagedList<RefundOfAdvanceListDto>> GetRefundOfAdvanceListAsync(GridRequestModel objGrid);
+        Task<IPagedList<OPAdvanceRefundReceiptListDto>> GetOPRefundOfAdvanceListAsync(GridRequestModel objGrid);
         Task InsertAdvanceAsyncSP(AdvanceHeader objAdvanceHeader, AdvanceDetail objAdvanceDetail, Payment objpayment, List<TPayment> ObjTPayment, int CurrentUserId, string CurrentUserName);
         Task UpdateAdvanceSP(AdvanceHeader objAdvanceHeader, AdvanceDetail objAdvanceDetail, Payment objPayment, List<TPayment> ObjTPayment, int CurrentUserId, string CurrentUserName);
 

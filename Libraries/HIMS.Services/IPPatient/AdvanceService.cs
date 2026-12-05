@@ -27,7 +27,10 @@ namespace HIMS.Services.IPPatient
         {
             return await DatabaseHelper.GetGridDataBySp<AdvanceListDto>(model, "ps_Rtrv_BrowseIPAdvanceList");
         }
-
+        public virtual async Task<IPagedList<OPAdvanceListDto>> GetOPAdvanceListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<OPAdvanceListDto>(model, "ps_Rtrv_BrowseOPAdvanceList");
+        }
         public virtual async Task<IPagedList<RefundOfAdvanceListDto>> GetRefundOfAdvanceListAsync(GridRequestModel model)
         {
             return await DatabaseHelper.GetGridDataBySp<RefundOfAdvanceListDto>(model, "ps_Rtrv_BrowseIPRefundAdvanceReceipt");
@@ -42,7 +45,10 @@ namespace HIMS.Services.IPPatient
             return await DatabaseHelper.GetGridDataBySp<AdvanceRefundOPReceiptListDto>(model, "ps_Rtrv_BrowseOPRefundAdvanceReceipt");
         }
 
-
+        public virtual async Task<IPagedList<OPAdvanceRefundReceiptListDto>> GetOPRefundOfAdvanceListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<OPAdvanceRefundReceiptListDto>(model, "ps_Rtrv_BrowseOPRefundAdvanceReceipt");
+        }
         public virtual async Task<IPagedList<OPAdvanceReceiptDetailListDto>> OPDAdvanceReceiptList(GridRequestModel model)
         {
             return await DatabaseHelper.GetGridDataBySp<OPAdvanceReceiptDetailListDto>(model, "ps_Rtrv_BrowseOPAdvanceList");
