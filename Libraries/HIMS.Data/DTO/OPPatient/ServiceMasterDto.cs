@@ -22,6 +22,8 @@ namespace HIMS.Data.DTO.OPPatient
         public bool? IsInclusionOrExclusion { get; set; }
         public bool? IsOtherService { get; set; }
         public bool? IsAllowZeroPrice { get; set; }
+        public string? TestInformationTemplate { get; set; }
+        public string? ConsentDetail { get; set; }
         public string FormattedText { get { return this.ServiceName + " | Price : " + this.Price.ToString("F2"); } }
 
     }
