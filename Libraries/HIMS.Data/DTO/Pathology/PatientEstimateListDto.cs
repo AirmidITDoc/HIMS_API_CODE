@@ -32,6 +32,11 @@ namespace HIMS.Data.DTO.Pathology
         public string? HospitalName { get; set; }
         public string? CompanyName { get; set; }
         public long? IsConverted { get; set; }
-    
+        public long IsCancelled { get; set; }
+        public long IsCancelledBy { get; set; }
+        public string? CancelledByUserName { get; set; }
+        public DateTime IsCancelledDate { get; set; }
+        public string CancelledReason { get; set; } = null!;
+
     }
 }
