@@ -168,6 +168,17 @@ Success:
 The JWT is also written to `Patient_Users.AuthorisedToken`; its UTC expiry is
 written to `TokenExpiresAtUtc`.
 
+OTP validation is strict:
+
+- The submitted code must match the OTP JSON currently stored for the patient.
+- `ExpiresAtUtc` must be later than the current UTC time.
+- A consumed OTP cannot be reused.
+- An expired OTP is cleared from `OtpDetailsJson` and returns HTTP 400.
+
+For `OtpOrDateOfBirth`, the DOB credential is evaluated independently. If the
+submitted value exactly matches an existing OTP, that value is first subject to
+the OTP expiry/reference rules and is never accepted as an expired OTP.
+
 The legacy `mobile_number` input remains accepted.
 
 ## Session validation
@@ -188,13 +199,30 @@ Requests continue to send `Authorization: Bearer <token>` and the selected
 unit scope. Existing post-login profile/unit selection and patient record
 switching continue to use the linked clinical records.
 
+## Patient-mobile endpoints
+
+Mobile-only endpoints use the `/api/v1/mobile/patient` prefix:
+
+- `GET /signup-options`: anonymous; active prefix and gender data required by
+  first-time registration.
+- `GET /prefixes`: anonymous; active patient title prefixes.
+- `GET /genders`: anonymous; active genders.
+- `POST /register`: anonymous first-time registration; alias of
+  `/api/v1/Patient/patientDummyDataInsert`.
+- `GET /profiles`: requires and validates the current patient JWT.
+
+The anonymous metadata endpoints expose only registration lookup fields. Every
+authenticated patient-mobile endpoint continues through the same patient-token
+and `Patient_Users` session validation.
+
 ## Post-login profile selection
 
 After OTP/DOB authentication, the app requests:
 
-`GET /api/v1/auth/profiles`
+`GET /api/v1/mobile/patient/profiles`
 
-with the patient bearer token and selected unit headers. The endpoint validates
+with the patient bearer token and selected unit headers. The legacy
+`/api/v1/auth/profiles` alias remains available. The endpoint validates
 the mobile number from the patient JWT and returns every matching record from:
 
 - `T_HomeCollectionPatientRegistartion`
