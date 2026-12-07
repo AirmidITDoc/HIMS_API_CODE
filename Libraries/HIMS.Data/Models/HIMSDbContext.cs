@@ -1309,8 +1309,6 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.IsBillShrHold).HasDefaultValueSql("((0))");
 
-                entity.Property(e => e.IsCancelled).HasDefaultValueSql("((0))");
-
                 entity.Property(e => e.IsCancelledDatetime).HasColumnType("datetime");
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");

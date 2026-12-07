@@ -64,7 +64,7 @@ namespace HIMS.Data.Models
         public decimal? ChTotalAmt { get; set; }
         public decimal? ChConcessionAmt { get; set; }
         public decimal? ChNetPayAmt { get; set; }
-        public long? IsCancelled { get; set; }
+        public bool? IsCancelled { get; set; }
         public decimal? GovtApprovedAmt { get; set; }
         public long? GovtCompanyId { get; set; }
         public string? GovtRefNo { get; set; }
