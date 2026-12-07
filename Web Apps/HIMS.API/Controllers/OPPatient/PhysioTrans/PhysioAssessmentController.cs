@@ -7,6 +7,7 @@ using HIMS.Core;
 using HIMS.Core.Infrastructure;
 using HIMS.Data;
 using HIMS.Data.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HIMS.API.Controllers.OPPatient.PhysioTrans
@@ -24,7 +25,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpGet("{id?}")]
-        [Permission(PageCode = "PhysioAssessment", Permission = PagePermission.View)]
+        [AllowAnonymous]
+        //[Permission(PageCode = "PhysioAssessment", Permission = PagePermission.View)]
         public async Task<ApiResponse> Get(long id)
         {
             if (id == 0)
@@ -35,7 +37,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost]
-        [Permission(PageCode = "PhysioAssessment", Permission = PagePermission.Add)]
+       // [Permission(PageCode = "PhysioAssessment", Permission = PagePermission.Add)]
+        [AllowAnonymous]
         public async Task<ApiResponse> Post(PhysioAssessmentModel obj)
         {
             if (obj.AssessmentId != 0)
@@ -50,7 +53,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("{id:long}")]
-        [Permission(PageCode = "PhysioAssessment", Permission = PagePermission.Edit)]
+        [AllowAnonymous]
+        //[Permission(PageCode = "PhysioAssessment", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(PhysioAssessmentModel obj)
         {
             if (obj.AssessmentId == 0)

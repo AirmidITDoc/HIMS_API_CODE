@@ -57,7 +57,9 @@ namespace HIMS.API.Infrastructure
             CreateMap<TPhysioAssessment, PhysioAssessmentModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TPhysioTreatmentPlan, PhysioTreatmentPlanModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TPhysioTreatmentPlanDetail, PhysioTreatmentPlanDetailModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
-
+            CreateMap<TPhysioTreatmentSession, PhysioTreatmentSessionModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TPhysioRegistration, PhysioRegistrationModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TPhysioTreatmentSessionDetail, PhysioTreatmentSessionDetailModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<MCampMaster, CampMasterModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<MReportConfig, MReportConfigModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             //      CreateMap<ServiceWiseCompanyCode, ServiceWiseCompanyModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
