@@ -12,6 +12,8 @@ using HIMS.Services.OTManagment;
 using HIMS.Core.Infrastructure;
 using HIMS.API.Models.Masters;
 using HIMS.API.Models.OTManagement;
+using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HIMS.API.Controllers.OTManagement
 {
@@ -47,15 +49,17 @@ namespace HIMS.API.Controllers.OTManagement
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "GetOtAnesthesiaPreOpdiagnosis List", result);
         }
 
+
+        
         [HttpGet("{id?}")]
-        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)]
+        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)] 
         public async Task<ApiResponse> Get(int id)
         {
             if (id == 0)
             {
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "No data found.");
             }
-            var data = await _IOTAnesthesiaService.GetById(id);
+            var data = await _repository.GetById(x => x.AnesthesiaId == id);
             return data.ToSingleResponse<TOtAnesthesiaRecord, OTAnesthesiaModel>("TOtAnesthesiaRecord");
         }
 

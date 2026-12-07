@@ -172,19 +172,35 @@ namespace HIMS.API.Controllers.Login
             PatientLoginMethod loginMethod = GetConfiguredLoginMethod();
             bool isValidCredential = false;
             PatientOtpDetails? otpDetails = ReadOtpDetails(patientUser.OtpDetailsJson);
+            DateTime utcNow = DateTime.UtcNow;
+            bool otpMatches = loginMethod != PatientLoginMethod.DateOfBirth &&
+                              otpDetails != null &&
+                              !otpDetails.Verified &&
+                              string.Equals(
+                                  otpDetails.Code,
+                                  request.Otp,
+                                  StringComparison.Ordinal) &&
+                              (string.IsNullOrWhiteSpace(request.ReferenceId) ||
+                               string.Equals(
+                                   otpDetails.ReferenceId,
+                                   request.ReferenceId,
+                                   StringComparison.Ordinal));
 
-            if (loginMethod != PatientLoginMethod.DateOfBirth &&
-                otpDetails != null &&
-                !otpDetails.Verified &&
-                otpDetails.ExpiresAtUtc > DateTime.UtcNow &&
-                string.Equals(otpDetails.Code, request.Otp, StringComparison.Ordinal) &&
-                (string.IsNullOrWhiteSpace(request.ReferenceId) ||
-                 string.Equals(otpDetails.ReferenceId, request.ReferenceId, StringComparison.Ordinal)))
+            if (otpMatches && otpDetails!.ExpiresAtUtc.ToUniversalTime() > utcNow)
             {
                 isValidCredential = true;
             }
+            else if (otpMatches)
+            {
+                otpDetails!.Code = null;
+                patientUser.OtpDetailsJson = JsonSerializer.Serialize(otpDetails);
+                patientUser.ModifiedAtUtc = utcNow;
+                await _db.SaveChangesAsync();
+            }
 
-            if (!isValidCredential && loginMethod != PatientLoginMethod.Otp)
+            if (!isValidCredential &&
+                !otpMatches &&
+                loginMethod != PatientLoginMethod.Otp)
             {
                 isValidCredential = patientUser.DateofBirth
                     .ToString("ddMMyy", CultureInfo.InvariantCulture) == request.Otp;
@@ -268,14 +284,14 @@ namespace HIMS.API.Controllers.Login
 
             patientUser.AuthorisedToken = token;
             patientUser.TokenExpiresAtUtc = tokenExpiresAtUtc;
-            patientUser.LastLoginAtUtc = DateTime.UtcNow;
-            patientUser.ModifiedAtUtc = DateTime.UtcNow;
+            patientUser.LastLoginAtUtc = utcNow;
+            patientUser.ModifiedAtUtc = utcNow;
             patientUser.PatientRegId = homeCollectionPatient?.PatientRegId ?? patientUser.PatientRegId;
             patientUser.LabPatientId = labPatient?.LabPatientId ?? patientUser.LabPatientId;
             if (otpDetails != null)
             {
                 otpDetails.Verified = true;
-                otpDetails.VerifiedAtUtc = DateTime.UtcNow;
+                otpDetails.VerifiedAtUtc = utcNow;
                 patientUser.OtpDetailsJson = JsonSerializer.Serialize(otpDetails);
             }
             await _db.SaveChangesAsync();
@@ -290,6 +306,7 @@ namespace HIMS.API.Controllers.Login
         }
 
         [HttpGet("profiles")]
+        [HttpGet("/api/v{version:apiVersion}/mobile/patient/profiles")]
         [Authenticated]
         public async Task<IActionResult> GetPatientProfiles()
         {

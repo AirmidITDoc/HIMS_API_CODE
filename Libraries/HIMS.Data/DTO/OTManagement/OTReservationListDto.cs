@@ -114,29 +114,39 @@ namespace HIMS.Data.DTO.OTManagement
 
     }
 
-
     public class OtCalendarDto
     {
-        public int OtreservationId { get; set; }
-
-        public int OtTableId { get; set; }
-
+        public long OtreservationId { get; set; }
+        public byte OPIPType { get; set; }
+        public long? Opipid { get; set; }
+        public long? OPIPID { get; set; }
+        public long OtTableId { get; set; }
         public string OtTableName { get; set; }
 
         public DateTime Start { get; set; }
-
         public DateTime End { get; set; }
 
-        public string Title { get; set; }
-
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
         public string PatientName { get; set; }
+        public string MobileNo { get; set; }
 
         public string SurgeryName { get; set; }
-
+        public string Title { get; set; }
         public string Status { get; set; }
 
-        public string MobileNo { get; set; }
+        public string DepartmentName { get; set; }
+        public string CompanyName { get; set; }
+        public string RegNo { get; set; }
+
+        public string BedName { get; set; }
+        public string RoomName { get; set; }
+        public string DoctorName { get; set; }
+
+        public long? OTCheckListId { get; set; }
+        public long? OTCheckInId { get; set; }
+        public long? AnaesthesiaClearanceId { get; set; }
+        public long? MaterialConsumptionId { get; set; }
+        public long? AnesthesiaId { get; set; }
     }
-
-
 }

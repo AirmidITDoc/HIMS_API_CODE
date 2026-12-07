@@ -22,7 +22,7 @@ namespace HIMS.Data.DTO.Administration
         public double ConcessionAmt { get; set; }
         public decimal NetPayableAmt { get; set; }
         public long OPDIPDID { get; set; }
-        public long IsCancelled { get; set; }
+        public bool? IsCancelled { get; set; }
         public byte OPD_IPD_Type { get; set; }
         public decimal PaidAmt { get; set; }
         public decimal BalanceAmt { get; set; }

@@ -138,7 +138,7 @@ namespace HIMS.API.Controllers.IPPatient
             }
             else
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.",model.OtreservationId);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.", model.OtreservationId);
         }
 
         [HttpPut("Edit/{id:int}")]
@@ -224,7 +224,7 @@ namespace HIMS.API.Controllers.IPPatient
             }
             else
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  added successfully.",model.OtcheckInId);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  added successfully.", model.OtcheckInId);
         }
 
         //Edit API
@@ -243,7 +243,7 @@ namespace HIMS.API.Controllers.IPPatient
                 model.ModifiedDate = AppTime.Now;
                 await _OTService.UpdateAsync(model, CurrentUserId, CurrentUserName, new string[2] { "CreatedBy", "CreatedDate" });
             }
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  updated successfully.",model.OtcheckInId);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  updated successfully.", model.OtcheckInId);
         }
 
         [HttpPost("Cancel")]
@@ -302,29 +302,103 @@ namespace HIMS.API.Controllers.IPPatient
 
         [HttpGet("get-Reservation")]
         [Permission(PageCode = "OTReservation", Permission = PagePermission.View)]
-        
-        public async Task<ApiResponse> GetAppoinments(int OtTable, DateTime FromDate, DateTime ToDate)
+   
+
+        //public async Task<ApiResponse> GetAppoinments(int OtTable, DateTime FromDate, DateTime ToDate)
+        //{
+        //    var data = await _OTService.GetAppoinments(OtTable, FromDate, ToDate);
+
+        //    return ApiResponseHelper.GenerateResponse(
+        //        ApiStatusCode.Status200OK,
+        //        "OT Reservation Data.",
+        //        data.Select(x => new
+        //        {
+        //            Id = x.OtreservationId,
+        //            OtTableId = x.OtTableId,
+        //            OtTableName = x.OtTableName,
+
+        //            Start = x.Start,
+        //            End = x.End,
+
+        //            Title = $"{x.PatientName} ({x.MobileNo})",
+        //            PatientName = x.PatientName,
+        //            SurgeryName = x.SurgeryName,
+
+        //            Status = x.Status,
+
+        //            Resizable = new
+        //            {
+        //                BeforeStart = true,
+        //                AfterEnd = true
+        //            },
+
+        //            Draggable = true,
+
+        //            Color = new
+        //            {
+        //                Primary = "#ad2121",
+        //                Secondary = "#FAE3E3"
+        //            }
+        //        })
+        //    );
+        //  }
+
+
+        public async Task<ApiResponse> GetAppoinments(
+    int OtTable,
+    DateTime FromDate,
+    DateTime ToDate)
         {
-            var data = await _OTService.GetAppoinments(OtTable, FromDate, ToDate);
+            var data = await _OTService.GetAppoinments(
+                OtTable,
+                FromDate,
+                ToDate);
 
             return ApiResponseHelper.GenerateResponse(
                 ApiStatusCode.Status200OK,
                 "OT Reservation Data.",
                 data.Select(x => new
                 {
+                    // Reservation Details
                     Id = x.OtreservationId,
+                    OPIPType = x.OPIPType,
+                    OPIPID = x.OPIPID,
+
+                    // OT Details
                     OtTableId = x.OtTableId,
                     OtTableName = x.OtTableName,
 
+                    // Surgery Details
                     Start = x.Start,
                     End = x.End,
-
-                    Title = $"{x.PatientName} ({x.MobileNo})",
-                    PatientName = x.PatientName,
                     SurgeryName = x.SurgeryName,
 
-                    Status = x.Status,
+                    // Patient Details
+                    FirstName = x.FirstName,
+                    LastName = x.LastName,
+                    PatientName = x.PatientName,
+                    MobileNo = x.MobileNo,
+                    RegNo = x.RegNo,
 
+                    // Other Details
+                    Title = x.Title,
+                    Status = x.Status,
+                    DepartmentName = x.DepartmentName,
+                    CompanyName = x.CompanyName,
+
+                    // IPD Details
+                    BedName = x.BedName,
+                    RoomName = x.RoomName,
+                    DoctorName = x.DoctorName,
+
+                    // OT Status IDs
+                    OTCheckListId = x.OTCheckListId,
+                    OTCheckInId = x.OTCheckInId,
+                    AnaesthesiaClearanceId = x.AnaesthesiaClearanceId,
+                    MaterialConsumptionId = x.MaterialConsumptionId,
+                    AnesthesiaId = x.AnesthesiaId,
+
+                    // Calendar Properties
                     Resizable = new
                     {
                         BeforeStart = true,

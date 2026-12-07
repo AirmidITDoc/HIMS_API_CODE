@@ -602,6 +602,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<TOtInOperationPostOperDiagnosis> TOtInOperationPostOperDiagnoses { get; set; } = null!;
         public virtual DbSet<TOtInOperationSurgeryDetail> TOtInOperationSurgeryDetails { get; set; } = null!;
         public virtual DbSet<TOtOperativeNote> TOtOperativeNotes { get; set; } = null!;
+        public virtual DbSet<TOtPostOpnote> TOtPostOpnotes { get; set; } = null!;
         public virtual DbSet<TOtPreOperationAttendingDetail> TOtPreOperationAttendingDetails { get; set; } = null!;
         public virtual DbSet<TOtPreOperationCathlabDiagnosis> TOtPreOperationCathlabDiagnoses { get; set; } = null!;
         public virtual DbSet<TOtPreOperationDiagnosis> TOtPreOperationDiagnoses { get; set; } = null!;
@@ -630,6 +631,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<TPatientDetail> TPatientDetails { get; set; } = null!;
         public virtual DbSet<TPatientFeedback> TPatientFeedbacks { get; set; } = null!;
         public virtual DbSet<TPatientPolicyInformation> TPatientPolicyInformations { get; set; } = null!;
+        public virtual DbSet<TPatientWorkflowAction> TPatientWorkflowActions { get; set; } = null!;
         public virtual DbSet<TPayment> TPayments { get; set; } = null!;
         public virtual DbSet<TPaymentCanteen> TPaymentCanteens { get; set; } = null!;
         public virtual DbSet<TPaymentDoctor> TPaymentDoctors { get; set; } = null!;
@@ -1308,8 +1310,6 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.IsBillCheck).HasDefaultValueSql("((0))");
 
                 entity.Property(e => e.IsBillShrHold).HasDefaultValueSql("((0))");
-
-                entity.Property(e => e.IsCancelled).HasDefaultValueSql("((0))");
 
                 entity.Property(e => e.IsCancelledDatetime).HasColumnType("datetime");
 
@@ -17536,6 +17536,27 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.OtreservationId).HasColumnName("OTReservationId");
             });
 
+            modelBuilder.Entity<TOtPostOpnote>(entity =>
+            {
+                entity.HasKey(e => e.OtpostNotesId);
+
+                entity.ToTable("T_OT_POST_OPNotes");
+
+                entity.Property(e => e.OtpostNotesId).HasColumnName("OTPostNotesId");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Opipid).HasColumnName("OPIPID");
+
+                entity.Property(e => e.Opiptype).HasColumnName("OPIPType");
+
+                entity.Property(e => e.OtbookingId).HasColumnName("OTBookingId");
+
+                entity.Property(e => e.Otprocedure).HasColumnName("OTProcedure");
+            });
+
             modelBuilder.Entity<TOtPreOperationAttendingDetail>(entity =>
             {
                 entity.HasKey(e => e.OtpreOperationAttendingDetId)
@@ -18423,6 +18444,27 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.PolicyNo).HasMaxLength(50);
 
                 entity.Property(e => e.PolicyValidateDate).HasColumnType("datetime");
+            });
+
+            modelBuilder.Entity<TPatientWorkflowAction>(entity =>
+            {
+                entity.HasKey(e => e.PatientWorkflowActionId)
+                    .HasName("PK__T_Patien__79619A13A0D42A10");
+
+                entity.ToTable("T_PatientWorkflowAction");
+
+                entity.Property(e => e.ActionStatus)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasDefaultValueSql("('Pending')");
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(getdate())");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Remarks).HasMaxLength(500);
             });
 
             modelBuilder.Entity<TPayment>(entity =>

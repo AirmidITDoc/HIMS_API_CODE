@@ -118,6 +118,14 @@ var otpDetailsJson = JsonSerializer.Serialize(new PatientOtpDetails
 var otpDetails = JsonSerializer.Deserialize<PatientOtpDetails>(otpDetailsJson)!;
 Require(otpDetails.Code == "123456" && otpDetails.ExpiresAtUtc > DateTime.UtcNow,
     "Patient_Users OTP JSON contract failed.");
+Require(JsonSerializer.Deserialize<PatientOtpDetails>(
+    JsonSerializer.Serialize(new PatientOtpDetails
+    {
+        Code = "123456",
+        ReferenceId = "req-expired",
+        ExpiresAtUtc = DateTime.UtcNow.AddMinutes(-1)
+    }))!.ExpiresAtUtc <= DateTime.UtcNow,
+    "Expired Patient_Users OTP must remain expired after JSON round-trip.");
 
 var statusJson = JsonSerializer.Serialize(new PatientOtpStatusResponse
 {

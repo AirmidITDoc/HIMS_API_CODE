@@ -135,6 +135,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("/api/v{version:apiVersion}/Patient/patientDummyDataInsert")]
+        [HttpPost("/api/v{version:apiVersion}/mobile/patient/register")]
         [AllowAnonymous]
         public async Task<IActionResult> MobilePatientRegistration(HomeCollectionPatientRegistrationModel obj)
         {

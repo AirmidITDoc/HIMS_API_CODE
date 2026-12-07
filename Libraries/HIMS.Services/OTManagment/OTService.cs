@@ -234,26 +234,137 @@ namespace HIMS.Services.IPPatient
         }
 
 
-        public virtual async Task<List<OtCalendarDto>> GetAppoinments(int OtTable, DateTime FromDate, DateTime ToDate)
+        //    public virtual async Task<List<OtCalendarDto>> GetAppoinments(int OtTable, DateTime FromDate, DateTime ToDate)
+        //    {
+        //        var from = FromDate.Date;
+        //        var to = ToDate.Date.AddDays(1);
+
+        //        //var reservations = _context.TOtReservationHeaders
+        //        //    .AsNoTracking()
+        //        //    .Where(r => r.Ottable == OtTable
+        //        //                && r.IsCancelled != true
+        //        //                && r.SurgeryDate >= from
+        //        //                && r.SurgeryDate < to);
+
+        //        var reservations = _context.TOtReservationHeaders
+        //.AsNoTracking()
+        //.Where(r => (OtTable == 0 || r.Ottable == OtTable)
+        //            && r.IsCancelled != true
+        //            && r.SurgeryDate >= from
+        //            && r.SurgeryDate < to);
+
+        //        // OPD Appointments
+        //        var opd = await (
+        //            from r in reservations
+        //            where r.Opiptype == 0
+
+        //            join v in _context.VisitDetails
+        //                on r.Opipid equals v.VisitId
+
+        //            join g in _context.Registrations
+        //                on v.RegId equals g.RegId
+
+        //            join d in _context.TOtReservationSurgeryDetails
+        //                on r.OtreservationId equals d.OtreservationId
+
+        //            join s in _context.MOtSurgeryMasters
+        //                on d.SurgeryId equals s.SurgeryId
+
+        //            join ot in _context.MOttableMasters
+        //                on r.Ottable equals ot.OttableId
+
+        //            select new
+        //            {
+        //                r.OtreservationId,
+        //                r.Opiptype,
+        //                d.SurgeryFromTime,
+        //                d.SurgeryEndTime,
+        //                g.FirstName,
+        //                g.LastName,
+        //                g.MobileNo,
+        //                s.SurgeryName,
+        //                ot.OttableId,
+        //                ot.OttableName
+        //            }).ToListAsync();
+
+        //        // IPD Appointments
+        //        var ipd = await (
+        //            from r in reservations
+        //            where r.Opiptype == 1
+
+        //            join a in _context.Admissions
+        //                on r.Opipid equals a.AdmissionId
+
+        //            join g in _context.Registrations
+        //                on a.RegId equals g.RegId
+
+        //            join d in _context.TOtReservationSurgeryDetails
+        //                on r.OtreservationId equals d.OtreservationId
+
+        //            join s in _context.MOtSurgeryMasters
+        //                on d.SurgeryId equals s.SurgeryId
+
+        //            join ot in _context.MOttableMasters
+        //                on r.Ottable equals ot.OttableId
+
+        //            select new
+        //            {
+        //                r.OtreservationId,
+        //                r.Opiptype,
+        //                d.SurgeryFromTime,
+        //                d.SurgeryEndTime,
+        //                g.FirstName,
+        //                g.LastName,
+        //                g.MobileNo,
+        //                s.SurgeryName,
+        //                ot.OttableId,
+        //                ot.OttableName
+        //            }).ToListAsync();
+
+        //        return opd.Concat(ipd)
+        //            .Select(x =>
+        //            {
+        //                var patientName = $"{x.FirstName} {x.LastName}".Trim();
+
+        //                return new OtCalendarDto
+        //                {
+        //                    OtreservationId = (int)x.OtreservationId,
+
+        //                    OtTableId = (int)x.OttableId,
+        //                    OtTableName = x.OttableName,
+
+        //                    Start = x.SurgeryFromTime ?? DateTime.MinValue,
+        //                    End = x.SurgeryEndTime ?? DateTime.MinValue,
+
+        //                    Title = $"{(x.Opiptype == 0 ? "OP" : "IP")} {patientName}",
+
+        //                    PatientName = patientName,
+        //                    SurgeryName = x.SurgeryName,
+
+        //                    Status = "Scheduled"
+        //                };
+        //            })
+        //            .OrderBy(x => x.Start)
+        //            .ToList();
+        //    }
+        public virtual async Task<List<OtCalendarDto>> GetAppoinments(
+      int OtTable,
+      DateTime FromDate,
+      DateTime ToDate)
         {
             var from = FromDate.Date;
             var to = ToDate.Date.AddDays(1);
 
-            //var reservations = _context.TOtReservationHeaders
-            //    .AsNoTracking()
-            //    .Where(r => r.Ottable == OtTable
-            //                && r.IsCancelled != true
-            //                && r.SurgeryDate >= from
-            //                && r.SurgeryDate < to);
-
             var reservations = _context.TOtReservationHeaders
-    .AsNoTracking()
-    .Where(r => (OtTable == 0 || r.Ottable == OtTable)
-                && r.IsCancelled != true
-                && r.SurgeryDate >= from
-                && r.SurgeryDate < to);
+                .AsNoTracking()
+                .Where(r =>
+                    (OtTable == 0 || r.Ottable == OtTable) &&
+                    r.IsCancelled != true &&
+                    r.SurgeryDate >= from &&
+                    r.SurgeryDate < to);
 
-            // OPD Appointments
+            // ========================= OPD =========================
+
             var opd = await (
                 from r in reservations
                 where r.Opiptype == 0
@@ -261,8 +372,8 @@ namespace HIMS.Services.IPPatient
                 join v in _context.VisitDetails
                     on r.Opipid equals v.VisitId
 
-                join g in _context.Registrations
-                    on v.RegId equals g.RegId
+                join reg in _context.Registrations
+                    on v.RegId equals reg.RegId
 
                 join d in _context.TOtReservationSurgeryDetails
                     on r.OtreservationId equals d.OtreservationId
@@ -273,21 +384,99 @@ namespace HIMS.Services.IPPatient
                 join ot in _context.MOttableMasters
                     on r.Ottable equals ot.OttableId
 
-                select new
+                // Company LEFT JOIN
+                join companyData in _context.CompanyMasters
+                    on v.CompanyId equals companyData.CompanyId into companyJoin
+                from company in companyJoin.DefaultIfEmpty()
+
+                    // Department LEFT JOIN
+                join departmentData in _context.MDepartmentMasters
+                    on v.DepartmentId equals departmentData.DepartmentId into departmentJoin
+                from department in departmentJoin.DefaultIfEmpty()
+
+                    // Material Consumption LEFT JOIN
+                join materialData in _context.TMaterialConsumptionHeaders
+                    on r.Opipid equals materialData.AdmId into materialJoin
+                from material in materialJoin.DefaultIfEmpty()
+
+                    // Anesthesia Record LEFT JOIN
+                join anesthesiaData in _context.TOtAnesthesiaRecords
+                    on r.OtreservationId equals anesthesiaData.OtreservationId into anesthesiaJoin
+                from anesthesia in anesthesiaJoin.DefaultIfEmpty()
+
+                    // Check In Out LEFT JOIN
+                join checkInData in _context.TOtReservationCheckInOuts
+                    on r.OtreservationId equals checkInData.OtreservationId into checkInJoin
+                from checkIn in checkInJoin.DefaultIfEmpty()
+
+                    // Anaesthesia Clearance LEFT JOIN
+                join clearanceData in _context.TOtAnaesthesiaClearances
+                    on r.Opipid equals clearanceData.Opipid into clearanceJoin
+                from clearance in clearanceJoin.DefaultIfEmpty()
+
+                    // CheckList LEFT JOIN
+                join checkListData in _context.TOtCheckLists
+                    on r.Opipid equals checkListData.Opipid into checkListJoin
+                from checkList in checkListJoin.DefaultIfEmpty()
+
+                select new OtCalendarDto
                 {
-                    r.OtreservationId,
-                    r.Opiptype,
-                    d.SurgeryFromTime,
-                    d.SurgeryEndTime,
-                    g.FirstName,
-                    g.LastName,
-                    g.MobileNo,
-                    s.SurgeryName,
-                    ot.OttableId,
-                    ot.OttableName
+                    OtreservationId = (int)r.OtreservationId,
+                    OPIPType = (byte)r.Opiptype,
+                    OPIPID = r.Opipid,
+
+                    OtTableId = (int)ot.OttableId,
+                    OtTableName = ot.OttableName,
+
+                    Start = d.SurgeryFromTime ?? DateTime.MinValue,
+                    End = d.SurgeryEndTime ?? DateTime.MinValue,
+
+                    FirstName = reg.FirstName,
+                    LastName = reg.LastName,
+                    MobileNo = reg.MobileNo,
+
+                    PatientName =
+                        ((reg.FirstName ?? "") + " " + (reg.LastName ?? "")).Trim(),
+
+                    SurgeryName = s.SurgeryName,
+
+                    Title = "OP " +
+                        ((reg.FirstName ?? "") + " " + (reg.LastName ?? "")).Trim(),
+
+                    Status = "Scheduled",
+
+                    DepartmentName = department != null
+                        ? department.DepartmentName : null,
+
+                    CompanyName = company != null
+                        ? company.CompanyName : null,
+
+                    RegNo = reg.RegNo,
+
+                    BedName = "",
+                    RoomName = "",
+                    DoctorName = "",
+
+
+                    OTCheckListId = checkList != null
+                        ? checkList.OtcheckListId : null,
+
+                    OTCheckInId = checkIn != null
+                        ? checkIn.OtcheckInId : null,
+
+                    AnaesthesiaClearanceId = clearance != null
+                        ? clearance.AnaesthesiaClearanceId : null,
+
+                    MaterialConsumptionId = material != null
+                        ? material.MaterialConsumptionId : null,
+
+                    AnesthesiaId = anesthesia != null
+                        ? anesthesia.AnesthesiaId : null
                 }).ToListAsync();
 
-            // IPD Appointments
+
+            // ========================= IPD =========================
+
             var ipd = await (
                 from r in reservations
                 where r.Opiptype == 1
@@ -295,8 +484,8 @@ namespace HIMS.Services.IPPatient
                 join a in _context.Admissions
                     on r.Opipid equals a.AdmissionId
 
-                join g in _context.Registrations
-                    on a.RegId equals g.RegId
+                join reg in _context.Registrations
+                    on a.RegId equals reg.RegId
 
                 join d in _context.TOtReservationSurgeryDetails
                     on r.OtreservationId equals d.OtreservationId
@@ -307,47 +496,118 @@ namespace HIMS.Services.IPPatient
                 join ot in _context.MOttableMasters
                     on r.Ottable equals ot.OttableId
 
-                select new
+                // Anesthesia Record LEFT JOIN
+                join anesthesiaData in _context.TOtAnesthesiaRecords
+                    on r.OtreservationId equals anesthesiaData.OtreservationId into anesthesiaJoin
+                from anesthesia in anesthesiaJoin.DefaultIfEmpty()
+
+                    // Material Consumption LEFT JOIN
+                join materialData in _context.TMaterialConsumptionHeaders
+                    on r.Opipid equals materialData.AdmId into materialJoin
+                from material in materialJoin.DefaultIfEmpty()
+
+                    // Anaesthesia Clearance LEFT JOIN
+                join clearanceData in _context.TOtAnaesthesiaClearances
+                    on r.Opipid equals clearanceData.Opipid into clearanceJoin
+                from clearance in clearanceJoin.DefaultIfEmpty()
+
+                    // Check In Out LEFT JOIN
+                join checkInData in _context.TOtReservationCheckInOuts
+                    on r.OtreservationId equals checkInData.OtreservationId into checkInJoin
+                from checkIn in checkInJoin.DefaultIfEmpty()
+
+                    // CheckList LEFT JOIN
+                join checkListData in _context.TOtCheckLists
+                    on r.Opipid equals checkListData.Opipid into checkListJoin
+                from checkList in checkListJoin.DefaultIfEmpty()
+
+                    // Doctor LEFT JOIN
+                join doctorData in _context.VwDoctormasters
+                    on a.DocNameId equals doctorData.DoctorId into doctorJoin
+                from doctor in doctorJoin.DefaultIfEmpty()
+
+                    // Room LEFT JOIN
+                join roomData in _context.RoomMasters
+                    on a.WardId equals roomData.RoomId into roomJoin
+                from room in roomJoin.DefaultIfEmpty()
+
+                    // Bed LEFT JOIN
+                join bedData in _context.Bedmasters
+                    on a.BedId equals bedData.BedId into bedJoin
+                from bed in bedJoin.DefaultIfEmpty()
+
+                    // Department LEFT JOIN
+                join departmentData in _context.MDepartmentMasters
+                    on a.DepartmentId equals departmentData.DepartmentId into departmentJoin
+                from department in departmentJoin.DefaultIfEmpty()
+
+                    // Company LEFT JOIN
+                join companyData in _context.CompanyMasters
+                    on a.CompanyId equals companyData.CompanyId into companyJoin
+                from company in companyJoin.DefaultIfEmpty()
+
+                select new OtCalendarDto
                 {
-                    r.OtreservationId,
-                    r.Opiptype,
-                    d.SurgeryFromTime,
-                    d.SurgeryEndTime,
-                    g.FirstName,
-                    g.LastName,
-                    g.MobileNo,
-                    s.SurgeryName,
-                    ot.OttableId,
-                    ot.OttableName
+                    OtreservationId = (int)r.OtreservationId,
+                    OPIPType = (byte)r.Opiptype,
+                    OPIPID = r.Opipid,
+
+                    OtTableId = (int)ot.OttableId,
+                    OtTableName = ot.OttableName,
+
+                    Start = d.SurgeryFromTime ?? DateTime.MinValue,
+                    End = d.SurgeryEndTime ?? DateTime.MinValue,
+
+                    FirstName = reg.FirstName,
+                    LastName = reg.LastName,
+                    MobileNo = reg.MobileNo,
+
+                    PatientName =
+                        ((reg.FirstName ?? "") + " " + (reg.LastName ?? "")).Trim(),
+
+                    SurgeryName = s.SurgeryName,
+
+                    Title = "IP " +
+                        ((reg.FirstName ?? "") + " " + (reg.LastName ?? "")).Trim(),
+
+                    Status = "Scheduled",
+
+                    DepartmentName = department != null
+                        ? department.DepartmentName : null,
+
+                    CompanyName = company != null
+                        ? company.CompanyName : null,
+
+                    RegNo = reg.RegNo,
+
+                    BedName = bed != null ? bed.BedName : null,
+                    RoomName = room != null ? room.RoomName : null,
+                    DoctorName = doctor != null ? doctor.DoctorName : null,
+
+                    OTCheckListId = checkList != null
+                        ? checkList.OtcheckListId : null,
+
+                    OTCheckInId = checkIn != null
+                        ? checkIn.OtcheckInId : null,
+
+                    AnaesthesiaClearanceId = clearance != null
+                        ? clearance.AnaesthesiaClearanceId : null,
+
+                    MaterialConsumptionId = material != null
+                        ? material.MaterialConsumptionId : null,
+
+                    AnesthesiaId = anesthesia != null
+                        ? anesthesia.AnesthesiaId : null
                 }).ToListAsync();
 
-            return opd.Concat(ipd)
-                .Select(x =>
-                {
-                    var patientName = $"{x.FirstName} {x.LastName}".Trim();
 
-                    return new OtCalendarDto
-                    {
-                        OtreservationId = (int)x.OtreservationId,
+            // ========================= FINAL RESULT =========================
 
-                        OtTableId = (int)x.OttableId,
-                        OtTableName = x.OttableName,
-
-                        Start = x.SurgeryFromTime ?? DateTime.MinValue,
-                        End = x.SurgeryEndTime ?? DateTime.MinValue,
-
-                        Title = $"{(x.Opiptype == 0 ? "OP" : "IP")} {patientName}",
-
-                        PatientName = patientName,
-                        SurgeryName = x.SurgeryName,
-
-                        Status = "Scheduled"
-                    };
-                })
+            return opd
+                .Concat(ipd)
                 .OrderBy(x => x.Start)
                 .ToList();
         }
-
         public virtual async Task InsertAsync(TOtReservationCheckInOut objTOtReservationCheckInOut, int UserId, string Username)
         {
             using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
