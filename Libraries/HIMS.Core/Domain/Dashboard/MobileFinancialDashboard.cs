@@ -19,6 +19,8 @@ namespace HIMS.Core.Domain.Dashboard
             public OutstandingSummary OutstandingSummary { get; set; }
             public UnadjustedAdvanceSummary UnadjustedAdvanceSummary { get; set; }
             public InsuranceSummary InsuranceSummary { get; set; }
+            public List<CompanyWiseOutstanding> CompanyWiseOutstandings { get; set; }
+            public List<DepartmentWiseSummary> DepartmentWiseSummaries { get; set; }
         }
 
         public class ServiceWiseCharges
@@ -54,6 +56,7 @@ namespace HIMS.Core.Domain.Dashboard
         public decimal Refund { get; set; }
         public decimal PharmacyReturn { get; set; }
         public decimal UnusedAdvance { get; set; }
+        public decimal UnusedAdvanceWithoutDate { get; set; }
     }
 
         public class DoctorWiseBusiness
@@ -68,7 +71,7 @@ namespace HIMS.Core.Domain.Dashboard
         public class GroupWiseCollection
         {
         public string GroupName { get; set; }
-        public decimal TotalAmount { get; set; }
+        public decimal NetAmount { get; set; }
     }
 
         public class PharmacySaleSummary
@@ -100,5 +103,19 @@ namespace HIMS.Core.Domain.Dashboard
         public decimal IP_ApprovedAmount { get; set; }
         public decimal IP_UnpaidCharges { get; set; }
     }
+    public class CompanyWiseOutstanding
+    {
+        public string CompanyName { get; set; }
+        public decimal TotalOutstanding { get; set; }
+        public decimal OutstandingInPeriod { get; set; }
     }
+
+    public class DepartmentWiseSummary
+    {
+        public string DepartmentName { get; set; }
+        public decimal TotalAmt { get; set; }
+        public decimal ConcessionAmt { get; set; }
+        public decimal NetPayableAmt { get; set; }
+    }
+}
 
