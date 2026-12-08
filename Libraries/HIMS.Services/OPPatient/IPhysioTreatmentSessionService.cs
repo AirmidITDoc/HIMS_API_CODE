@@ -1,4 +1,6 @@
-﻿using HIMS.Data.Models;
+﻿using HIMS.Core.Domain.Grid;
+using HIMS.Data.DTO.OPPatient.PhysioTherapy;
+using HIMS.Data.Models;
 
 namespace HIMS.Services.OPPatient
 {
@@ -13,5 +15,8 @@ namespace HIMS.Services.OPPatient
         Task UpdateDetailAsync(List<TPhysioTreatmentSessionDetail> models, long userId, string userName);
 
         Task CancelAsync(long sessionId, string? cancelReason, long userId, string userName);
+        Task<IPagedList<PhysioTreatmentSessionHeaderListDto>> PhysioTreatmentSessionListAsync(GridRequestModel model);
+        Task<IPagedList<PhysioTreatmentSessionHeaderDetailDto>> PhysioTreatmentSessionDetailListAsync(GridRequestModel model);
+
     }
 }

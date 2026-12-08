@@ -1,4 +1,8 @@
-﻿using HIMS.Core.Infrastructure;
+﻿using HIMS.Core.Domain.Grid;
+using HIMS.Core.Infrastructure;
+using HIMS.Data.DataProviders;
+using HIMS.Data.DTO.Administration;
+using HIMS.Data.DTO.OPPatient.PhysioTherapy;
 using HIMS.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Transactions;
@@ -185,5 +189,14 @@ namespace HIMS.Services.OPPatient
 
             scope.Complete();
         }
+        public virtual async Task<IPagedList<PhysioTreatmentSessionHeaderListDto>> PhysioTreatmentSessionListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<PhysioTreatmentSessionHeaderListDto>(model, "ps_rtrv_PhysioTreatmentSessionHeader_List");
+        }
+        public virtual async Task<IPagedList<PhysioTreatmentSessionHeaderDetailDto>> PhysioTreatmentSessionDetailListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<PhysioTreatmentSessionHeaderDetailDto>(model, "ps_rtrv_PhysioTreatmentSessionDetail_List");
+        }
+
     }
 }

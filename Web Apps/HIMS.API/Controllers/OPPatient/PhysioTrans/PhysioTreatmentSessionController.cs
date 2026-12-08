@@ -5,7 +5,10 @@ using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
 using HIMS.API.Models.OPPatient;
 using HIMS.Core;
+using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
+using HIMS.Data.DTO.Administration;
+using HIMS.Data.DTO.OPPatient.PhysioTherapy;
 using HIMS.Services.OPPatient;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -95,6 +98,24 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
             await _service.CancelAsync(obj.SessionId, obj.CancelReason, CurrentUserId, CurrentUserName);
 
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Session cancelled successfully.", obj.SessionId);
+        }
+
+        [HttpPost("PhysioTreatmentSessionList")]
+        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.View)]
+        [AllowAnonymous]
+        public async Task<IActionResult> PhysioTreatmentSessionList(GridRequestModel objGrid)
+        {
+            IPagedList<PhysioTreatmentSessionHeaderListDto> sessionList = await _service.PhysioTreatmentSessionListAsync(objGrid);
+            return Ok(sessionList.ToGridResponse(objGrid, "Physio Treatment Session List "));
+        }
+
+        [HttpPost("PhysioTreatmentSessionDetailList")]
+        // [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.View)]
+        [AllowAnonymous]
+        public async Task<IActionResult> PhysioTreatmentSessionDetailList(GridRequestModel objGrid)
+        {
+            IPagedList<PhysioTreatmentSessionHeaderDetailDto> sessionList = await _service.PhysioTreatmentSessionDetailListAsync(objGrid);
+            return Ok(sessionList.ToGridResponse(objGrid, "Physio Treatment Session Detail List "));
         }
     }
 }
