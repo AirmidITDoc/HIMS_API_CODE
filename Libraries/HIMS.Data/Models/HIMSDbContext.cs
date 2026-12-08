@@ -19049,10 +19049,6 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("(sysdatetime())");
 
-                entity.Property(e => e.Opiptype)
-                    .HasMaxLength(10)
-                    .IsUnicode(false);
-
                 entity.Property(e => e.PhysioNo)
                     .HasMaxLength(20)
                     .IsUnicode(false);

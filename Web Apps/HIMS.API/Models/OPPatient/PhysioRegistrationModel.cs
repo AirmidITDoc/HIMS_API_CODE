@@ -8,7 +8,7 @@
         public long UnitId { get; set; }
         public string PhysioNo { get; set; } = null!;
         public long? Opipid { get; set; }
-        public string? Opiptype { get; set; }
+        public byte? Opiptype { get; set; }
         public long? AppointmentId { get; set; }
         public long? BillId { get; set; }
         public string RegistrationType { get; set; } = null!;

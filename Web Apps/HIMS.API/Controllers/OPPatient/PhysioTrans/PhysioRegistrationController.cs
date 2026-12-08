@@ -5,9 +5,12 @@ using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
 using HIMS.API.Models.OPPatient;
 using HIMS.Core;
+using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
 using HIMS.Data;
+using HIMS.Data.DTO.OPPatient.PhysioTherapy;
 using HIMS.Data.Models;
+using HIMS.Services.OPPatient;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,10 +22,13 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
     public class PhysioRegistrationController : BaseController
     {
         private readonly IGenericService<TPhysioRegistration> _repository;
+        private readonly IPhysioRegistrationService _service;
 
-        public PhysioRegistrationController(IGenericService<TPhysioRegistration> repository)
+
+        public PhysioRegistrationController(IGenericService<TPhysioRegistration> repository, IPhysioRegistrationService service)
         {
             _repository = repository;
+            _service = service;
         }
 
         [HttpGet("{id?}")]
@@ -69,6 +75,15 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
             await _repository.Update(model, CurrentUserId, CurrentUserName, new[] { "CreatedBy", "CreatedDate" });
 
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.");
+        }
+
+        [HttpPost("PhysioRegistrationList")]
+        // [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.View)]
+        [AllowAnonymous]
+        public async Task<IActionResult> PhysioRegistrationList(GridRequestModel objGrid)
+        {
+            IPagedList<PhysioRegistrationListDto> RegisrationList = await _service.PhysioRegistrationListAsync(objGrid);
+            return Ok(RegisrationList.ToGridResponse(objGrid, "Physio Registration List "));
         }
     }
 }
