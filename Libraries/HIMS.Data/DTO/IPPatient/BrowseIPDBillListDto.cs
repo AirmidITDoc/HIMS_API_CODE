@@ -11,7 +11,7 @@
         public DateTime BillDate { get; set; }
         public byte OPDIPDType { get; set; }
         public string? PaidAmount { get; set; }
-        public long IsCancelled { get; set; }
+        public bool IsCancelled { get; set; }
         public string? PBillNo { get; set; }
         public string? PatientName { get; set; }
         public string? PatientAge { get; set; }
