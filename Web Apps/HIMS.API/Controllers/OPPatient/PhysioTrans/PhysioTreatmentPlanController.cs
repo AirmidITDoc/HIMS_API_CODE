@@ -24,8 +24,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost]
-        //[Permission(PageCode = "PhysioTreatmentPlan", Permission = PagePermission.Add)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentPlan", Permission = PagePermission.Add)]
+       // [AllowAnonymous]
         public async Task<ApiResponse> Post(PhysioTreatmentPlanModel obj)
         {
             if (obj.PlanId != 0)
@@ -38,8 +38,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("{id:long}")]
-        //[Permission(PageCode = "PhysioTreatmentPlan", Permission = PagePermission.Edit)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentPlan", Permission = PagePermission.Edit)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Edit(PhysioTreatmentPlanModel obj)
         {
             if (obj.PlanId == 0)

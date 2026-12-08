@@ -32,8 +32,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpGet("{id?}")]
-        // [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.View)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.View)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Get(long id)
         {
             if (id == 0)
@@ -44,8 +44,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost]
-       // [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.Add)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.Add)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Post(PhysioRegistrationModel obj)
         {
             if (obj.PhysioId != 0)
@@ -61,8 +61,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("{id:long}")]
-        // [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.Edit)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.Edit)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Edit(PhysioRegistrationModel obj)
         {
             if (obj.PhysioId == 0)
@@ -78,8 +78,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("PhysioRegistrationList")]
-        // [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.View)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.View)]
+        //[AllowAnonymous]
         public async Task<IActionResult> PhysioRegistrationList(GridRequestModel objGrid)
         {
             IPagedList<PhysioRegistrationListDto> RegisrationList = await _service.PhysioRegistrationListAsync(objGrid);

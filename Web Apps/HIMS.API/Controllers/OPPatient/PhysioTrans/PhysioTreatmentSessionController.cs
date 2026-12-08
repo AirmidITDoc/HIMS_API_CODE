@@ -28,8 +28,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("Header")]
-        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Post(List<PhysioTreatmentSessionModel> obj)
         {
             if (obj == null || obj.Count == 0 || obj.Any(x => x.SessionId != 0))
@@ -43,8 +43,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("Header/{id:int}")]
-        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Edit(List<PhysioTreatmentSessionModel> obj)
         {
             if (obj == null || obj.Count == 0 || obj.Any(x => x.SessionId == 0))
@@ -58,8 +58,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("Detail")]
-        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> PostDetail(List<PhysioTreatmentSessionDetailModel> obj)
         {
             if (obj == null || obj.Count == 0 || obj.Any(x => x.SessionDetailId != 0))
@@ -73,8 +73,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("Detail/{id:int}")]
-        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> EditDetail(List<PhysioTreatmentSessionDetailModel> obj)
         {
             if (obj == null || obj.Count == 0 || obj.Any(x => x.SessionDetailId == 0))
@@ -88,8 +88,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("Cancel")]
-        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Delete)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Cancel(PhysioTreatmentSessionCancelModel obj)
         {
             if (obj == null || obj.SessionId == 0)
@@ -101,8 +101,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("PhysioTreatmentSessionList")]
-        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.View)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.View)]
+        //[AllowAnonymous]
         public async Task<IActionResult> PhysioTreatmentSessionList(GridRequestModel objGrid)
         {
             IPagedList<PhysioTreatmentSessionHeaderListDto> sessionList = await _service.PhysioTreatmentSessionListAsync(objGrid);
@@ -110,8 +110,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("PhysioTreatmentSessionDetailList")]
-        // [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.View)]
-        [AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.View)]
+        //[AllowAnonymous]
         public async Task<IActionResult> PhysioTreatmentSessionDetailList(GridRequestModel objGrid)
         {
             IPagedList<PhysioTreatmentSessionHeaderDetailDto> sessionList = await _service.PhysioTreatmentSessionDetailListAsync(objGrid);
