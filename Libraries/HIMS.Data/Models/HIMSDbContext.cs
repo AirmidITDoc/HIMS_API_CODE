@@ -17311,9 +17311,7 @@ namespace HIMS.Data.Models
 
                 entity.ToTable("T_OT_BillingDetail");
 
-                entity.Property(e => e.OtbillingDetId)
-                    .ValueGeneratedNever()
-                    .HasColumnName("OTBillingDetId");
+                entity.Property(e => e.OtbillingDetId).HasColumnName("OTBillingDetId");
 
                 entity.Property(e => e.Amount).HasColumnType("money");
 

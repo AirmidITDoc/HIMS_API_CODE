@@ -6440,13 +6440,13 @@ namespace HIMS.Services.Report
                 "<th colspan='2' class='department-column'>Agadtantra<br/>Vishchikitsa</th>"
             );
 
-            html.Append(
-                "<th colspan='2' class='department-column'>Swastha<br/>&amp; Yoga</th>"
-            );
+            //html.Append(
+            //    "<th colspan='2' class='department-column'>Swastha<br/>&amp; Yoga</th>"
+            //);
 
-            html.Append(
-                "<th colspan='2' class='department-column'>Spl<br/>Opd</th>"
-            );
+            //html.Append(
+            //    "<th colspan='2' class='department-column'>Spl<br/>Opd</th>"
+            //);
 
             html.Append(
                 "<th colspan='2' class='department-column'>Shalakya<br/>(ENT)</th>"
@@ -6460,9 +6460,9 @@ namespace HIMS.Services.Report
                 "<th colspan='2' class='department-column'>Opd</th>"
             );
 
-            html.Append(
-                "<th colspan='2' class='department-column'>Night<br/>(Emergency)</th>"
-            );
+            //html.Append(
+            //    "<th colspan='2' class='department-column'>Night<br/>(Emergency)</th>"
+            //);
 
             html.Append(
                 "<th colspan='2' class='department-column'>Kayachikistha</th>"
@@ -6508,13 +6508,13 @@ namespace HIMS.Services.Report
             html.Append("<th>F</th>");
             html.Append("<th>M</th>");
 
-            // Swastha & Yoga
-            html.Append("<th>F</th>");
-            html.Append("<th>M</th>");
+            //// Swastha & Yoga
+            //html.Append("<th>F</th>");
+            //html.Append("<th>M</th>");
 
-            // Spl Opd
-            html.Append("<th>F</th>");
-            html.Append("<th>M</th>");
+            //// Spl Opd
+            //html.Append("<th>F</th>");
+            //html.Append("<th>M</th>");
 
             // Shalakya ENT
             html.Append("<th>F</th>");
@@ -6528,9 +6528,9 @@ namespace HIMS.Services.Report
             html.Append("<th>F</th>");
             html.Append("<th>M</th>");
 
-            // Night Emergency
-            html.Append("<th>F</th>");
-            html.Append("<th>M</th>");
+            //// Night Emergency
+            //html.Append("<th>F</th>");
+            //html.Append("<th>M</th>");
 
             // Kayachikistha
             html.Append("<th>F</th>");
@@ -6613,15 +6613,15 @@ namespace HIMS.Services.Report
                 // SWASTHA & YOGA
                 // -----------------------------------------------------
 
-                html.Append(GetNumericCell(row, dt, "SwasthaYoga_F"));
-                html.Append(GetNumericCell(row, dt, "SwasthaYoga_M"));
+                //html.Append(GetNumericCell(row, dt, "SwasthaYoga_F"));
+                //html.Append(GetNumericCell(row, dt, "SwasthaYoga_M"));
 
                 // -----------------------------------------------------
                 // SPL OPD
                 // -----------------------------------------------------
 
-                html.Append(GetNumericCell(row, dt, "SplOpd_F"));
-                html.Append(GetNumericCell(row, dt, "SplOpd_M"));
+                //html.Append(GetNumericCell(row, dt, "SplOpd_F"));
+                //html.Append(GetNumericCell(row, dt, "SplOpd_M"));
 
                 // -----------------------------------------------------
                 // SHALAKYA ENT
@@ -6648,8 +6648,8 @@ namespace HIMS.Services.Report
                 // NIGHT EMERGENCY
                 // -----------------------------------------------------
 
-                html.Append(GetNumericCell(row, dt, "NightEmergency_F"));
-                html.Append(GetNumericCell(row, dt, "NightEmergency_M"));
+                //html.Append(GetNumericCell(row, dt, "NightEmergency_F"));
+                //html.Append(GetNumericCell(row, dt, "NightEmergency_M"));
 
                 // -----------------------------------------------------
                 // KAYACHIKISTHA
@@ -6730,11 +6730,11 @@ namespace HIMS.Services.Report
         "Agadtantra_F",
         "Agadtantra_M",
 
-        "SwasthaYoga_F",
-        "SwasthaYoga_M",
+        //"SwasthaYoga_F",
+        //"SwasthaYoga_M",
 
-        "SplOpd_F",
-        "SplOpd_M",
+        //"SplOpd_F",
+        //"SplOpd_M",
 
         "ShalakyaEnt_F",
         "ShalakyaEnt_M",
@@ -6745,8 +6745,8 @@ namespace HIMS.Services.Report
         "Opd_F",
         "Opd_M",
 
-        "NightEmergency_F",
-        "NightEmergency_M",
+        //"NightEmergency_F",
+        //"NightEmergency_M",
 
         "Kayachikistha_F",
         "Kayachikistha_M",
