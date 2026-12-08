@@ -570,7 +570,7 @@ namespace HIMS.Services.Dashboard
             para[2] = new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = ToDate };
             para[3] = new SqlParameter("@OPIPType", SqlDbType.Int) { Value = OPIPType };
 
-            var data = await sql.Get9ResultsFromSp<
+            var data = await sql.Get11ResultsFromSp<
                 ServiceWiseCharges,
                 PaymentModeSummary,
                 ReceiptAdvanceSummary,
@@ -579,7 +579,9 @@ namespace HIMS.Services.Dashboard
                 PharmacySaleSummary,
                 MobilePackagePatientCount,
                 OutstandingSummary,
-                InsuranceSummary
+                InsuranceSummary,
+                CompanyWiseOutstanding,
+                DepartmentWiseSummary
             >("ps_rtrv_FinancialDashBoard_V2", para);
 
             return new MobileFinancialDashboard
@@ -592,7 +594,9 @@ namespace HIMS.Services.Dashboard
                 PharmacySaleSummary = data.Item6?.FirstOrDefault() ?? new PharmacySaleSummary(),
                 PackagePatientCount = data.Item7 ?? new List<MobilePackagePatientCount>(),
                 OutstandingSummary = data.Item8?.FirstOrDefault() ?? new OutstandingSummary(),
-                InsuranceSummary = data.Item9?.FirstOrDefault() ?? new InsuranceSummary()
+                InsuranceSummary = data.Item9?.FirstOrDefault() ?? new InsuranceSummary(),
+                CompanyWiseOutstandings = data.Item10 ?? new List<CompanyWiseOutstanding>(),
+                DepartmentWiseSummaries = data.Item11 ?? new List<DepartmentWiseSummary>()
             };
         }
 
