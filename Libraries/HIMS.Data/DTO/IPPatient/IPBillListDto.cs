@@ -30,7 +30,7 @@
         public decimal? CompDiscAmt { get; set; }
         public decimal? NetPayableAmt { get; set; }
         public string? AdvanceUsedAmount { get; set; }
-        public long? IsCancelled { get; set; }
+        public bool? IsCancelled { get; set; }
         public long OPDIPDType { get; set; }
         public long PaidAmt { get; set; }
         public decimal BalanceAmt { get; set; }
