@@ -28,7 +28,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("Header")]
-        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
+        [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.Add)]
         //[AllowAnonymous]
         public async Task<ApiResponse> Post(List<PhysioTreatmentSessionModel> obj)
         {
@@ -43,7 +43,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("Header/{id:int}")]
-        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.Edit)]
         //[AllowAnonymous]
         public async Task<ApiResponse> Edit(List<PhysioTreatmentSessionModel> obj)
         {
@@ -58,7 +58,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("Detail")]
-        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
+        [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.Add)]
         //[AllowAnonymous]
         public async Task<ApiResponse> PostDetail(List<PhysioTreatmentSessionDetailModel> obj)
         {
@@ -73,7 +73,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("Detail/{id:int}")]
-        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.Edit)]
         //[AllowAnonymous]
         public async Task<ApiResponse> EditDetail(List<PhysioTreatmentSessionDetailModel> obj)
         {
@@ -88,7 +88,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPut("Cancel")]
-        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Delete)]
+        [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.Delete)]
         //[AllowAnonymous]
         public async Task<ApiResponse> Cancel(PhysioTreatmentSessionCancelModel obj)
         {
@@ -101,7 +101,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("PhysioTreatmentSessionList")]
-        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.View)]
+        [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.View)]
         //[AllowAnonymous]
         public async Task<IActionResult> PhysioTreatmentSessionList(GridRequestModel objGrid)
         {
@@ -110,7 +110,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("PhysioTreatmentSessionDetailList")]
-        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.View)]
+        [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.View)]
         //[AllowAnonymous]
         public async Task<IActionResult> PhysioTreatmentSessionDetailList(GridRequestModel objGrid)
         {
