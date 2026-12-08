@@ -1,6 +1,4 @@
-﻿
-using HIMS.Core;
-using HIMS.Core.Infrastructure;
+﻿using HIMS.Core.Infrastructure;
 using HIMS.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Transactions;
@@ -16,58 +14,173 @@ namespace HIMS.Services.OPPatient
             _context = context;
         }
 
-        public async Task<long> InsertAsync(TPhysioTreatmentSession model, long userId, string userName)
+        public async Task<List<long>> InsertAsync(List<TPhysioTreatmentSession> models, long userId, string userName)
         {
-            using var scope = new TransactionScope(TransactionScopeOption.Required,new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },TransactionScopeAsyncFlowOption.Enabled);
-            var now = AppTime.Now;
-            model.CreatedBy = Convert.ToInt32(userId);
-            model.CreatedDate = now;
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-            foreach (var detail in model.TPhysioTreatmentSessionDetails)
+            var currentDate = AppTime.Now;
+
+            foreach (var item in models)
             {
-                detail.SessionId = model.SessionId;
-                detail.CreatedBy = userId;
-                detail.CreatedDate = now;
+                item.SessionId = 0;
+                item.IsCancel = 0;
+                item.CreatedBy = Convert.ToInt32(userId);
+                item.CreatedDate = currentDate;
+                item.ModifiedBy = null;
+                item.ModifiedDate = null;
+                item.IsCancelledBy = null;
+                item.IsCancelledDateTime = null;
             }
 
-            _context.TPhysioTreatmentSessions.Add(model);
+            await _context.TPhysioTreatmentSessions.AddRangeAsync(models);
             await _context.SaveChangesAsync();
+
+            var sessionIds = models.Select(x => x.SessionId).ToList();
+
             scope.Complete();
-            return model.SessionId;
+
+            return sessionIds;
         }
 
-        public async Task UpdateAsync(TPhysioTreatmentSession model, long userId, string userName)
+        // 2. UPDATE SESSION HEADER
+        public async Task UpdateAsync(List<TPhysioTreatmentSession> models, long userId, string userName)
         {
-            using var scope = new TransactionScope(TransactionScopeOption.Required,new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },TransactionScopeAsyncFlowOption.Enabled);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-            var existing = await _context.TPhysioTreatmentSessions.FirstOrDefaultAsync(x => x.SessionId == model.SessionId);
+            var ids = models.Select(x => x.SessionId).ToList();
 
-            if (existing == null)
-                throw new KeyNotFoundException("Treatment session not found.");
+            var existingRecords = await _context.TPhysioTreatmentSessions
+                .Where(x => ids.Contains(x.SessionId))
+                .ToListAsync();
 
-            var oldDetails = await _context.TPhysioTreatmentSessionDetails.Where(x => x.SessionId == model.SessionId).ToListAsync();
+            if (existingRecords.Count != models.Count)
+                throw new KeyNotFoundException("One or more session records were not found.");
 
-            if (oldDetails.Count > 0)
-                _context.TPhysioTreatmentSessionDetails.RemoveRange(oldDetails);
+            if (existingRecords.Any(x => x.IsCancel == 1))
+                throw new InvalidOperationException("Cancelled sessions cannot be updated.");
 
-            model.CreatedBy = existing.CreatedBy;
-            model.CreatedDate = existing.CreatedDate;
-            model.ModifiedBy = Convert.ToInt32(userId);
-            model.ModifiedDate = AppTime.Now;
-
-            _context.Entry(existing).CurrentValues.SetValues(model);
-
-            foreach (var detail in model.TPhysioTreatmentSessionDetails)
+            foreach (var item in models)
             {
-                detail.SessionDetailId = 0;
-                detail.SessionId = model.SessionId;
-                detail.CreatedBy = userId;
-                detail.CreatedDate = model.ModifiedDate.Value;
+                var existing = existingRecords.First(x => x.SessionId == item.SessionId);
+
+                existing.PlanId = item.PlanId;
+                existing.PhysioId = item.PhysioId;
+                existing.SessionNo = item.SessionNo;
+                existing.SessionDate = item.SessionDate;
+                existing.TherapistId = item.TherapistId;
+                existing.SessionStatus = item.SessionStatus;
+                existing.PainScoreBefore = item.PainScoreBefore;
+                existing.PainScoreAfter = item.PainScoreAfter;
+                existing.PatientFeedback = item.PatientFeedback;
+                existing.Remarks = item.Remarks;
+                existing.UnitId = item.UnitId;
+
+                existing.ModifiedBy = Convert.ToInt32(userId);
+                existing.ModifiedDate = AppTime.Now;
             }
 
             await _context.SaveChangesAsync();
 
-            _context.TPhysioTreatmentSessionDetails.AddRange(model.TPhysioTreatmentSessionDetails);
+            scope.Complete();
+        }
+
+        // 3. INSERT SESSION DETAILS
+        public async Task<List<long>> InsertDetailAsync(List<TPhysioTreatmentSessionDetail> models, long userId, string userName)
+        {
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+            var sessionIds = models.Select(x => x.SessionId).Distinct().ToList();
+
+            var sessions = await _context.TPhysioTreatmentSessions
+                .Where(x => sessionIds.Contains(x.SessionId))
+                .ToListAsync();
+
+            if (sessions.Count != sessionIds.Count)
+                throw new KeyNotFoundException("One or more session records were not found.");
+
+            if (sessions.Any(x => x.IsCancel == 1))
+                throw new InvalidOperationException("Details cannot be added to a cancelled session.");
+
+            foreach (var item in models)
+            {
+                item.SessionDetailId = 0;
+                item.CreatedBy = userId;
+                item.CreatedDate = AppTime.Now;
+            }
+
+            await _context.TPhysioTreatmentSessionDetails.AddRangeAsync(models);
+            await _context.SaveChangesAsync();
+
+            var detailIds = models.Select(x => x.SessionDetailId).ToList();
+
+            scope.Complete();
+
+            return detailIds;
+        }
+
+        // 4. UPDATE SESSION DETAILS
+        public async Task UpdateDetailAsync(List<TPhysioTreatmentSessionDetail> models, long userId, string userName)
+        {
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+            var ids = models.Select(x => x.SessionDetailId).ToList();
+
+            var existingDetails = await _context.TPhysioTreatmentSessionDetails
+                .Where(x => ids.Contains(x.SessionDetailId))
+                .ToListAsync();
+
+            if (existingDetails.Count != models.Count)
+                throw new KeyNotFoundException("One or more session detail records were not found.");
+
+            var sessionIds = existingDetails.Select(x => x.SessionId).Distinct().ToList();
+
+            var sessions = await _context.TPhysioTreatmentSessions
+                .Where(x => sessionIds.Contains(x.SessionId))
+                .ToListAsync();
+
+            if (sessions.Any(x => x.IsCancel == 1))
+                throw new InvalidOperationException("Details of a cancelled session cannot be updated.");
+
+            foreach (var item in models)
+            {
+                var existing = existingDetails.First(x => x.SessionDetailId == item.SessionDetailId);
+
+                // Do not change SessionId while updating details.
+                existing.PlanDetailId = item.PlanDetailId;
+                existing.ProcedureId = item.ProcedureId;
+                existing.Duration = item.Duration;
+                existing.Sets = item.Sets;
+                existing.Repetitions = item.Repetitions;
+                existing.IsPerformed = item.IsPerformed;
+                existing.TherapistRemarks = item.TherapistRemarks;
+            }
+
+            await _context.SaveChangesAsync();
+
+            scope.Complete();
+        }
+
+        // 5. CANCEL SESSION
+        public async Task CancelAsync(long sessionId, string? cancelReason, long userId, string userName)
+        {
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+            var session = await _context.TPhysioTreatmentSessions
+                .FirstOrDefaultAsync(x => x.SessionId == sessionId);
+
+            if (session == null)
+                throw new KeyNotFoundException("Session record not found.");
+
+            if (session.IsCancel == 1)
+                throw new InvalidOperationException("Session is already cancelled.");
+
+            session.IsCancel = 1;
+            session.IsCancelledBy = Convert.ToInt32(userId);
+            session.IsCancelledDateTime = AppTime.Now;
+            session.CancelReason = cancelReason;
+            session.ModifiedBy = Convert.ToInt32(userId);
+            session.ModifiedDate = AppTime.Now;
+
             await _context.SaveChangesAsync();
 
             scope.Complete();

@@ -19191,6 +19191,8 @@ namespace HIMS.Data.Models
                     .HasColumnType("datetime")
                     .HasDefaultValueSql("(sysdatetime())");
 
+                entity.Property(e => e.IsCancelledDateTime).HasColumnType("datetime");
+
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.PatientFeedback).HasMaxLength(500);

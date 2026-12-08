@@ -18,39 +18,83 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
     public class PhysioTreatmentSessionController : BaseController
     {
         private readonly IPhysioTreatmentSessionService _service;
+
         public PhysioTreatmentSessionController(IPhysioTreatmentSessionService service)
         {
             _service = service;
         }
 
-        [HttpPost]
+        [HttpPost("Header")]
         //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
         [AllowAnonymous]
-        public async Task<ApiResponse> Post(PhysioTreatmentSessionModel obj)
+        public async Task<ApiResponse> Post(List<PhysioTreatmentSessionModel> obj)
         {
-            if (obj.SessionId != 0)
+            if (obj == null || obj.Count == 0 || obj.Any(x => x.SessionId != 0))
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
 
-            var model = obj.MapTo<HIMS.Data.Models.TPhysioTreatmentSession>();
+            var model = obj.Select(x => x.MapTo<HIMS.Data.Models.TPhysioTreatmentSession>()).ToList();
 
-            var sessionId = await _service.InsertAsync(model, CurrentUserId, CurrentUserName);
+            var sessionIds = await _service.InsertAsync(model, CurrentUserId, CurrentUserName);
 
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"Record added successfully.",sessionId);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records added successfully.", sessionIds);
         }
 
-        [HttpPut("{id:long}")]
+        [HttpPut("Header/{id:int}")]
         //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
         [AllowAnonymous]
-        public async Task<ApiResponse> Edit(long id, PhysioTreatmentSessionModel obj)
+        public async Task<ApiResponse> Edit(List<PhysioTreatmentSessionModel> obj)
         {
-            if (obj.SessionId == 0 || obj.SessionId != id)
+            if (obj == null || obj.Count == 0 || obj.Any(x => x.SessionId == 0))
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
 
-            var model = obj.MapTo<HIMS.Data.Models.TPhysioTreatmentSession>();
+            var model = obj.Select(x => x.MapTo<HIMS.Data.Models.TPhysioTreatmentSession>()).ToList();
 
             await _service.UpdateAsync(model, CurrentUserId, CurrentUserName);
 
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"Record updated successfully.",model.SessionId);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records updated successfully.");
+        }
+
+        [HttpPost("Detail")]
+        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
+        [AllowAnonymous]
+        public async Task<ApiResponse> PostDetail(List<PhysioTreatmentSessionDetailModel> obj)
+        {
+            if (obj == null || obj.Count == 0 || obj.Any(x => x.SessionDetailId != 0))
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            var model = obj.Select(x => x.MapTo<HIMS.Data.Models.TPhysioTreatmentSessionDetail>()).ToList();
+
+            var detailIds = await _service.InsertDetailAsync(model, CurrentUserId, CurrentUserName);
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Details added successfully.", detailIds);
+        }
+
+        [HttpPut("Detail/{id:int}")]
+        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
+        [AllowAnonymous]
+        public async Task<ApiResponse> EditDetail(List<PhysioTreatmentSessionDetailModel> obj)
+        {
+            if (obj == null || obj.Count == 0 || obj.Any(x => x.SessionDetailId == 0))
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            var model = obj.Select(x => x.MapTo<HIMS.Data.Models.TPhysioTreatmentSessionDetail>()).ToList();
+
+            await _service.UpdateDetailAsync(model, CurrentUserId, CurrentUserName);
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Details updated successfully.");
+        }
+
+        [HttpPut("Cancel")]
+        //[Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Edit)]
+        [AllowAnonymous]
+        public async Task<ApiResponse> Cancel(PhysioTreatmentSessionCancelModel obj)
+        {
+            if (obj == null || obj.SessionId == 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            await _service.CancelAsync(obj.SessionId, obj.CancelReason, CurrentUserId, CurrentUserName);
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Session cancelled successfully.", obj.SessionId);
         }
     }
 }

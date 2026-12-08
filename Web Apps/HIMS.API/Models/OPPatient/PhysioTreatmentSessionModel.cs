@@ -4,6 +4,7 @@ using HIMS.API.Validator;
 
 namespace HIMS.API.Models.OPPatient
 {
+    // HEADER MODEL
     public class PhysioTreatmentSessionModel
     {
         public long SessionId { get; set; }
@@ -18,13 +19,13 @@ namespace HIMS.API.Models.OPPatient
         public string? PatientFeedback { get; set; }
         public string? Remarks { get; set; }
         public int UnitId { get; set; }
-
-        public List<PhysioTreatmentSessionDetailModel> TPhysioTreatmentSessionDetails { get; set; } = new();
     }
 
+    // DETAIL INSERT MODEL
     public class PhysioTreatmentSessionDetailModel
     {
         public long SessionDetailId { get; set; }
+        public long SessionId { get; set; }
         public long PlanDetailId { get; set; }
         public int ProcedureId { get; set; }
         public int Duration { get; set; }
@@ -34,30 +35,71 @@ namespace HIMS.API.Models.OPPatient
         public string? TherapistRemarks { get; set; }
     }
 
-    public class PhysioTreatmentSessionModelValidator : CommonDynamicValidator<PhysioTreatmentSessionModel>
+
+    // CANCEL MODEL
+    public class PhysioTreatmentSessionCancelModel
+    {
+        public long SessionId { get; set; }
+        public string? CancelReason { get; set; }
+    }
+
+    // HEADER VALIDATOR
+    public class PhysioTreatmentSessionModelValidator
+        : CommonDynamicValidator<PhysioTreatmentSessionModel>
     {
         public PhysioTreatmentSessionModelValidator()
         {
-            RuleFor(x => x.PlanId).GreaterThan(0).WithMessage("Treatment Plan is required");
-            RuleFor(x => x.PhysioId).GreaterThan(0).WithMessage("Physio registration is required");
-            RuleFor(x => x.SessionNo).GreaterThan(0).WithMessage("Session Number is required");
-            RuleFor(x => x.SessionDate).NotEmpty().WithMessage("Session Date is required");
-            RuleFor(x => x.TherapistId).GreaterThan(0).WithMessage("Therapist is required");
-            RuleFor(x => x.SessionStatus).NotNull().NotEmpty().WithMessage("Session Status is required");
-            RuleFor(x => x.UnitId).GreaterThan(0).WithMessage("Unit is required");
-            RuleFor(x => x.TPhysioTreatmentSessionDetails).NotEmpty().WithMessage("At least one session detail is required");
-            RuleFor(x => x.PainScoreBefore).InclusiveBetween((byte)0, (byte)10).When(x => x.PainScoreBefore.HasValue).WithMessage("Pain Score Before must be between 0 and 10");
-            RuleFor(x => x.PainScoreAfter).InclusiveBetween((byte)0, (byte)10).When(x => x.PainScoreAfter.HasValue).WithMessage("Pain Score After must be between 0 and 10");
+            RuleFor(x => x.PlanId)
+                .GreaterThan(0).WithMessage("Treatment Plan is required");
+
+            RuleFor(x => x.PhysioId)
+                .GreaterThan(0).WithMessage("Physio registration is required");
+
+            RuleFor(x => x.SessionNo)
+                .GreaterThan(0).WithMessage("Session Number is required");
+
+            RuleFor(x => x.SessionDate)
+                .NotEmpty().WithMessage("Session Date is required");
+
+            RuleFor(x => x.TherapistId)
+                .GreaterThan(0).WithMessage("Therapist is required");
+
+            RuleFor(x => x.SessionStatus)
+                .NotNull().NotEmpty().WithMessage("Session Status is required");
+
+            RuleFor(x => x.UnitId)
+                .GreaterThan(0).WithMessage("Unit is required");
+
+            RuleFor(x => x.PainScoreBefore)
+                .InclusiveBetween((byte)0, (byte)10)
+                .When(x => x.PainScoreBefore.HasValue)
+                .WithMessage("Pain Score Before must be between 0 and 10");
+
+            RuleFor(x => x.PainScoreAfter)
+                .InclusiveBetween((byte)0, (byte)10)
+                .When(x => x.PainScoreAfter.HasValue)
+                .WithMessage("Pain Score After must be between 0 and 10");
         }
     }
 
-    public class PhysioTreatmentSessionDetailModelValidator : CommonDynamicValidator<PhysioTreatmentSessionDetailModel>
+    // DETAIL INSERT VALIDATOR
+    public class PhysioTreatmentSessionDetailModelValidator
+        : CommonDynamicValidator<PhysioTreatmentSessionDetailModel>
     {
         public PhysioTreatmentSessionDetailModelValidator()
         {
-            RuleFor(x => x.PlanDetailId).GreaterThan(0).WithMessage("Treatment Plan Detail is required");
-            RuleFor(x => x.ProcedureId).GreaterThan(0).WithMessage("Procedure is required");
-            RuleFor(x => x.Duration).GreaterThan(0).WithMessage("Duration is required");
+            RuleFor(x => x.SessionId)
+                .GreaterThan(0).WithMessage("Treatment Session is required");
+
+            RuleFor(x => x.PlanDetailId)
+                .GreaterThan(0).WithMessage("Treatment Plan Detail is required");
+
+            RuleFor(x => x.ProcedureId)
+                .GreaterThan(0).WithMessage("Procedure is required");
+
+            RuleFor(x => x.Duration)
+                .GreaterThan(0).WithMessage("Duration is required");
         }
     }
+
 }

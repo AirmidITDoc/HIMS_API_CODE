@@ -22,6 +22,10 @@ namespace HIMS.Data.Models
         public string? PatientFeedback { get; set; }
         public string? Remarks { get; set; }
         public int UnitId { get; set; }
+        public byte? IsCancel { get; set; }
+        public long? IsCancelledBy { get; set; }
+        public DateTime? IsCancelledDateTime { get; set; }
+        public string? CancelReason { get; set; }
         public int CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }
