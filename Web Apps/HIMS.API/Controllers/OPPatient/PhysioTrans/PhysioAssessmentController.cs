@@ -4,9 +4,12 @@ using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
 using HIMS.API.Models.OPPatient;
 using HIMS.Core;
+using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
 using HIMS.Data;
+using HIMS.Data.DTO.OPPatient.PhysioTherapy;
 using HIMS.Data.Models;
+using HIMS.Services.OPPatient;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,10 +21,12 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
     public class PhysioAssessmentController : BaseController
     {
         private readonly IGenericService<TPhysioAssessment> _repository;
+        private readonly IPhysioAssessmentService _service;
 
-        public PhysioAssessmentController(IGenericService<TPhysioAssessment> repository)
+        public PhysioAssessmentController(IGenericService<TPhysioAssessment> repository, IPhysioAssessmentService service)
         {
             _repository = repository;
+            _service = service;
         }
 
         [HttpGet("{id?}")]
@@ -66,6 +71,15 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
             await _repository.Update(model, CurrentUserId, CurrentUserName, new[] { "CreatedBy", "CreatedDate" });
 
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.");
+        }
+
+        [HttpPost("PhysioAssessmentList")]
+        //[Permission(PageCode = "PhysioAssessment", Permission = PagePermission.View)]
+        [AllowAnonymous]
+        public async Task<IActionResult> PhysioAssessmentList(GridRequestModel objGrid)
+        {
+            IPagedList<PhysioAssessmentListDto> assessmentList = await _service.PhysioAssessmentListAsync(objGrid);
+            return Ok(assessmentList.ToGridResponse(objGrid, "Physio Assessment List "));
         }
     }
 }

@@ -69,6 +69,7 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<IMParameterDescriptiveMasterService, MParameterDescriptiveMasterService>();
             services.AddScoped<IPhysioTreatmentSessionService, PhysioTreatmentSessionService>();
             services.AddScoped<IPhysioRegistrationService, PhysioRegistrationService>();
+            services.AddScoped<IPhysioAssessmentService, PhysioAssessmentService>();
             services.AddScoped<IContext, HIMSDbContext>();
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IMenuService, MenuService>();
