@@ -12,7 +12,7 @@
         public DateTime BillDate { get; set; }
         public byte OPD_IPD_Type { get; set; }
         public string? PaidAmount { get; set; }
-        public long IsCancelled { get; set; }
+        public bool IsCancelled { get; set; }
         public string? PBillNo { get; set; }
         public long TransactionType { get; set; }
         public long AdvanceId { get; set; }
