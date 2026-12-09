@@ -22,7 +22,7 @@ namespace HIMS.API.Models.OTManagement
             RuleFor(x => x.Opipid).NotNull().NotEmpty().WithMessage("Opipid is required");
             RuleFor(x => x.CheckListDescriptionId).NotNull().NotEmpty().WithMessage("CheckListDescriptionId is required");
             RuleFor(x => x.CheckListDescription).NotNull().NotEmpty().WithMessage("CheckListDescription is required");
-            RuleFor(x => x.Opiptype).NotNull().NotEmpty().WithMessage("Opiptype is required");
+           
 
         }
     }
