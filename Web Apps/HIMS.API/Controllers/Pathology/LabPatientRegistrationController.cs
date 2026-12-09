@@ -84,9 +84,14 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
-            IPagedList<LabPatientRegistrationListDto> LabPatientRegistrationList = await _ILabPatientRegistrationService.GetListAsync(objGrid);
+            //  long UnitId = 1;
+            long UnitId = Context.UnitId;
+
+            IPagedList<LabPatientRegistrationListDto> LabPatientRegistrationList = await _ILabPatientRegistrationService.GetListAsync(objGrid, UnitId);
             return Ok(LabPatientRegistrationList.ToGridResponse(objGrid, "Lab Patient Registration List"));
         }
+
+       
 
         [HttpPost("LabSampleCollectionList")]
 
