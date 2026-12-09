@@ -103,6 +103,18 @@ namespace HIMS.API.Controllers.IPPatient
             var data = _OTService.SearchPatient(Keyword);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "OT Request List data", data);
         }
+
+        [HttpPost("OtReservationCalanderList")]
+
+        [Permission(PageCode = "OTReservation", Permission = PagePermission.View)]
+     
+        public async Task<IActionResult> ListotReservation(GridRequestModel objGrid)
+        {
+            IPagedList<OtListCalendarDto> OtReservationlList = await _OTService.OTreservationListAsync(objGrid);
+            return Ok(OtReservationlList.ToGridResponse(objGrid, "OtReservation List "));
+        }
+
+
         [HttpPost("Insert")]
 
         [Permission(PageCode = "OTReservation", Permission = PagePermission.Add)]
