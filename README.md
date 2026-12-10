@@ -1,6 +1,47 @@
 # HIMS_API_CODE
 HIMS New Version API Code 
 
+## Document management
+
+Deploy `Web Apps/HIMS.API/DbData/DocumentManagement_20261208_UploadMetadata.sql`
+and `DocumentManagement_20261208_RecentPatients.sql` through the normal database
+change process before enabling uploads and recent-patient selection. Legacy reads
+remain available without upload metadata; uploads and recent-patient endpoints
+return 503 when their respective migration is absent. The recent list is scoped to
+the authenticated user and limited to eight patients. Configure
+`DocumentStorageBasePath` on the API host and grant the API account access.
+Configure reverse-proxy and access logs to redact recent-patient URLs, which
+include a patient ID on PUT; application request-audit logging excludes them.
+Documents are soft-deleted; physical files are retained. TIFF preview returns 415
+and the original remains downloadable at `GET DocumentUpload/download?Id=...`
+with View permission and HTTP range support. Duplicate legacy saved names cannot
+be resolved safely by the old filename endpoint; use the ID-based endpoint.
+Category POST and PUT return the saved category in `data`. DELETE returns 409
+if any non-deleted child folder or document exists, including documents from
+other admissions; it never deletes physical files. API-created children, uploads,
+and moves synchronize with deletion through transactional category locks.
+Concurrent uploads share category validation locks; delete operations retain an
+exclusive category lock. Deploy
+`DocumentManagement_20261209_PerformanceIndexes.sql` through the normal schema
+process after reviewing target-database index/storage requirements. Deploy
+`DocumentManagement_20261209_ColorAudit.sql` for folder colors and structured
+document audit history. Upload, rename, move and delete audit records are
+written transactionally; uploads and document mutations return 503 until this
+migration is present. Move requests include the selected patient and admission,
+and the service rejects documents outside that scope.
+For search/upload responses `fileSize` is numeric bytes when parseable, otherwise
+null for legacy values; `uploadedBy` may be null before metadata migration.
+Patient `ageYear` is numeric when parseable, otherwise null. Stored legacy
+`fileKind` values are returned as-is. Image edits submitted as JPEG use the
+uploaded JPEG extension for the logical filename and download.
+
+Web login JWTs require a stable signing key. Production must configure
+`LoginV2:Keys` or one of the `HIMS_LOGIN_V2_*` private-key settings; ephemeral
+production keys are disabled. Local Development APIs persist an RSA key under
+`%LOCALAPPDATA%\AirmidTech\HIMS\login-v2-development.pem` (override with
+`HIMS_LOGIN_V2_DEVELOPMENT_KEY_PATH`) so API restarts do not invalidate active
+sessions. Keep this local key outside the repository and restrict file access.
+
 ## user accounts
 
 Deploy/restart the API together with the frontend Create User update.

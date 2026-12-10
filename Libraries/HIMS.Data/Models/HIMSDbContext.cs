@@ -53,6 +53,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<DoctorTypeMaster> DoctorTypeMasters { get; set; } = null!;
         public virtual DbSet<DocumentCategory> DocumentCategories { get; set; } = null!;
         public virtual DbSet<DocumentFile> DocumentFiles { get; set; } = null!;
+        public virtual DbSet<DocumentAuditLog> DocumentAuditLogs { get; set; } = null!;
         public virtual DbSet<DynamicExecuteSchedule> DynamicExecuteSchedules { get; set; } = null!;
         public virtual DbSet<DynamicExecuteScheduleLog> DynamicExecuteScheduleLogs { get; set; } = null!;
         public virtual DbSet<EmailConfiguration> EmailConfigurations { get; set; } = null!;
@@ -1966,13 +1967,16 @@ namespace HIMS.Data.Models
 
             modelBuilder.Entity<DocumentCategory>(entity =>
             {
+                entity.Property(e => e.IsDeleted).IsConcurrencyToken();
                 entity.Property(e => e.DocCategory).HasMaxLength(250);
 
                 entity.Property(e => e.Icon).HasMaxLength(50);
+                entity.Property(e => e.Color).HasMaxLength(20);
             });
 
             modelBuilder.Entity<DocumentFile>(entity =>
             {
+                entity.Property(e => e.IsDeleted).IsConcurrencyToken();
                 entity.HasIndex(e => new { e.AdmissionId, e.DocCatId, e.DocRunningNo }, "IX_DocumentFiles_AdmissionId_DocCatId_DocRunningNo");
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
@@ -1989,6 +1993,24 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.SavedFileName).HasMaxLength(250);
 
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
+
+                entity.Property(e => e.VisitNo).HasMaxLength(120);
+
+                entity.Property(e => e.OriginalFileName).HasMaxLength(250);
+
+                entity.Property(e => e.PhysicalStoragePath).HasMaxLength(1000);
+
+                entity.Property(e => e.DocumentType).HasMaxLength(100);
+
+                entity.Property(e => e.UploadedBy).HasMaxLength(150);
+
+                entity.Property(e => e.UploadDateTime).HasColumnType("datetime");
+
+                entity.Property(e => e.FileExtension).HasMaxLength(20);
+
+                entity.Property(e => e.ScanUploadSource).HasMaxLength(50);
+
                 entity.HasOne(d => d.Admission)
                     .WithMany(p => p.DocumentFiles)
                     .HasForeignKey(d => d.AdmissionId)
@@ -2000,6 +2022,18 @@ namespace HIMS.Data.Models
                     .HasForeignKey(d => d.DocCatId)
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK_DocumentFiles_DocumentCategories");
+            });
+            modelBuilder.Entity<DocumentAuditLog>(entity =>
+            {
+                entity.ToTable("DocumentAuditLog");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Action).HasMaxLength(30);
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
+                entity.Property(e => e.VisitNo).HasMaxLength(120);
+                entity.Property(e => e.FileName).HasMaxLength(250);
+                entity.Property(e => e.ActionByName).HasMaxLength(250);
+                entity.Property(e => e.ActionDate).HasColumnType("datetime2(3)");
+
             });
 
             modelBuilder.Entity<DynamicExecuteSchedule>(entity =>
