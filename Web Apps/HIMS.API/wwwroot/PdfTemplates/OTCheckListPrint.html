@@ -1,0 +1,110 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>OT Check List Report</title>
+</head>
+
+<body style="font-family:Arial,sans-serif;font-size:12px;color:#000;margin:0;padding:0;">
+
+    <div style="width:100%;margin:auto;">
+
+        {{NewHeader}}
+
+        <!-- REPORT TITLE -->
+        <div style="text-align:center;font-size:18px;font-weight:bold;padding:12px;border-top:1px solid #000;border-bottom:1px solid #000;margin:15px 0;">
+            OT CHECK LIST REPORT
+        </div>
+
+        <!-- PATIENT DETAILS -->
+        <div style="font-size:13px;font-weight:bold;background:#eeeeee;border:1px solid #000;padding:7px;margin-top:12px;">
+            PATIENT DETAILS
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;">
+            <tr>
+                <td style="border:1px solid #000;padding:8px;font-weight:bold;width:25%;">Patient Name</td>
+                <td style="border:1px solid #000;padding:8px;width:25%;">{{PatientName}}</td>
+                <td style="border:1px solid #000;padding:8px;font-weight:bold;width:25%;">Doctor Name</td>
+                <td style="border:1px solid #000;padding:8px;width:25%;">{{DoctorName}}</td>
+            </tr>
+
+            <tr>
+                <td style="border:1px solid #000;padding:8px;font-weight:bold;">Age / Gender</td>
+                <td style="border:1px solid #000;padding:8px;">{{AgeGender}}</td>
+                <td style="border:1px solid #000;padding:8px;font-weight:bold;">Admission Date</td>
+                <td style="border:1px solid #000;padding:8px;">{{AdmissionDate}}</td>
+            </tr>
+
+            <tr>
+                <td style="border:1px solid #000;padding:8px;font-weight:bold;">Admission Time</td>
+                <td style="border:1px solid #000;padding:8px;">{{AdmissionTime}}</td>
+                <td style="border:1px solid #000;padding:8px;font-weight:bold;">Address</td>
+                <td style="border:1px solid #000;padding:8px;">{{Address}}</td>
+            </tr>
+        </table>
+
+        <!-- OT CHECKLIST DETAILS -->
+        <div style="font-size:13px;font-weight:bold;background:#eeeeee;border:1px solid #000;padding:7px;margin-top:12px;">
+            OT CHECKLIST DETAILS
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;margin-top:0;">
+            <thead>
+                <tr>
+                    <th style="border:1px solid #000;padding:8px;background:#eeeeee;text-align:center;width:8%;">Sr. No.</th>
+                    <th style="border:1px solid #000;padding:8px;background:#eeeeee;text-align:left;width:42%;">Checklist Description</th>
+                    <th style="border:1px solid #000;padding:8px;background:#eeeeee;text-align:center;width:20%;">Status</th>
+                    <th style="border:1px solid #000;padding:8px;background:#eeeeee;text-align:left;width:30%;">Remark</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <!--ITEMS_SP1-->
+                <tr>
+                    <td style="border:1px solid #000;padding:8px;text-align:center;">
+                        {{SrNo}}
+                    </td>
+                    <td style="border:1px solid #000;padding:8px;">
+                        {{CheckListDescription}}
+                    </td>
+                    <td style="border:1px solid #000;padding:8px;text-align:center;font-weight:bold;">
+                        {{CheckListStatus}}
+                    </td>
+                    <td style="border:1px solid #000;padding:8px;">
+                        {{Remark}}
+                    </td>
+                </tr>
+                <!--/ITEMS_SP1-->
+            </tbody>
+        </table>
+
+        <!-- SIGNATURE SECTION -->
+        <table style="width:100%;border-collapse:collapse;margin-top:65px;">
+            <tr>
+                <td style="border:none;text-align:center;padding-top:35px;width:33%;">
+                    <div style="border-top:1px solid #000;padding-top:8px;width:75%;margin:auto;">
+                        Prepared By
+                    </div>
+                </td>
+
+                <td style="border:none;text-align:center;padding-top:35px;width:33%;">
+                    <div style="border-top:1px solid #000;padding-top:8px;width:75%;margin:auto;">
+                        Nurse / Staff Signature
+                    </div>
+                </td>
+
+                <td style="border:none;text-align:center;padding-top:35px;width:33%;">
+                    <div style="border-top:1px solid #000;padding-top:8px;width:75%;margin:auto;">
+                        Doctor Signature
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+    </div>
+
+</body>
+</html>
+```
