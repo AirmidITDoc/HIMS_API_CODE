@@ -38,7 +38,7 @@ namespace HIMS.Data.DTO.Administration
         public long? RefDocId { get; set; }
         public string? RefDoctorName { get; set; }
 
-        
+
 
 
     }
@@ -49,5 +49,35 @@ namespace HIMS.Data.DTO.Administration
         public string? Name { get; set; }
         public DateTime? DispatchOn { get; set; }
         public string? DispatchBy { get; set; }
+    }
+
+
+    public class ReportdispatchListDto
+    {
+        public long? DispatchId { get; set; }
+        public long? LabPatientId { get; set; }
+        public long? LabPatRegId { get; set; }
+        public string? LabRequestNo { get; set; }
+        public DateTime? RegDate { get; set; }
+        public DateTime? RegTime { get; set; }
+        public long? PrefixId { get; set; }
+        public string? PrefixName { get; set; }
+        public string? PatientName { get; set; }
+        public long? GenderId { get; set; }
+        public string? GenderName { get; set; }
+        public DateTime? DateofBirth { get; set; }
+        public string? MobileNo { get; set; }
+        public long? UnitId { get; set; }
+        public string? UnitName { get; set; }
+        public long? DispatchModeId { get; set; }
+        public long? RefDocId { get; set; }
+        public string? RefDocName { get; set; }
+        public string? Comments { get; set; }
+        public long? DispatchBy { get; set; }
+        public string? DispatchByName { get; set; }
+        public DateTime? DispatchOn { get; set; }
+        public int? CreatedBy { get; set; }
+        public DateTime? CreatedDate { get; set; }
+        public int? TestCount { get; set; }
     }
 }
