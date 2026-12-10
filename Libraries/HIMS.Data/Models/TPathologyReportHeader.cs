@@ -67,5 +67,7 @@ namespace HIMS.Data.Models
         public long? TestId { get; set; }
         public long? CategoryId { get; set; }
         public DateTime? SampleReceivedCancelDate { get; set; }
+        public string? TestServiceName { get; set; }
+        public string? TestCategoryName { get; set; }
     }
 }

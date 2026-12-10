@@ -17,6 +17,7 @@ namespace HIMS.Data.Models
         public int? SortOrder { get; set; }
         public bool IsActive { get; set; }
         public bool IsDeleted { get; set; }
+        public string? Color { get; set; }
 
         public virtual ICollection<DocumentFile> DocumentFiles { get; set; }
     }

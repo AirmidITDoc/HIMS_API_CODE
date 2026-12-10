@@ -19,6 +19,16 @@ namespace HIMS.Data.Models
         public string FileKind { get; set; } = null!;
         public string FileSize { get; set; } = null!;
         public int? DocRunningNo { get; set; }
+        public long? PatientId { get; set; }
+        public string? RegistrationNo { get; set; }
+        public string? VisitNo { get; set; }
+        public string? OriginalFileName { get; set; }
+        public string? PhysicalStoragePath { get; set; }
+        public string? DocumentType { get; set; }
+        public string? UploadedBy { get; set; }
+        public DateTime? UploadDateTime { get; set; }
+        public string? FileExtension { get; set; }
+        public string? ScanUploadSource { get; set; }
 
         public virtual Admission Admission { get; set; } = null!;
         public virtual DocumentCategory DocCat { get; set; } = null!;

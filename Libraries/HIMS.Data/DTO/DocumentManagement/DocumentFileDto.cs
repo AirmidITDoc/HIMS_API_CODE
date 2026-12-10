@@ -8,6 +8,6 @@ namespace HIMS.Data.Models
 {
     public partial class DocumentFile
     {
-        public string CategoryName {  get; set; }
+        public string CategoryName { get; set; } = string.Empty;
     }
 }

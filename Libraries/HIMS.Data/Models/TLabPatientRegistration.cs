@@ -47,5 +47,6 @@ namespace HIMS.Data.Models
         public DateTime? ModifiedDate { get; set; }
         public bool? IsSync { get; set; }
         public long? HomeCollectionId { get; set; }
+        public long? SlotId { get; set; }
     }
 }

@@ -52,6 +52,18 @@ namespace HIMS.API.Extensions
             }
             catch (Exception ex)
             {
+                if (context.Request.Path.Value?.Contains("/DocumentUpload/recent-patients", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    _logger.LogError("Recent-patient request failed.");
+                    if (!context.Response.HasStarted)
+                    {
+                        context.Response.Clear();
+                        context.Response.StatusCode = 500;
+                        context.Response.ContentType = "application/json";
+                        await context.Response.WriteAsync(JsonSerializer.Serialize(new { statusCode = 500, message = "Recent-patient request failed.", data = (object?)null }));
+                    }
+                    return;
+                }
                 _logger.LogError(ex, "Unhandled exception while processing {Method} {Path}.",
                     context.Request.Method, context.Request.Path.Value);
                 // --- 1. Read request body for logging ---

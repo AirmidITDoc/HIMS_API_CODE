@@ -23,7 +23,7 @@ namespace HIMS.API.Controllers.Mobile
         public async Task<IActionResult> GetSignupOptions()
         {
             var prefixes = await GetPrefixesAsync();
-            var genders = await GetGendersAsync();
+            var genders = await GetGendersAsync();;
             return Ok(new
             {
                 statusCode = 200,
@@ -33,6 +33,19 @@ namespace HIMS.API.Controllers.Mobile
                     prefixes,
                     genders
                 }
+            });
+        }
+        [HttpGet("dropdown/city")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetCitie()
+        {
+            var cities = await GetCitiesAsync();
+
+            return Ok(new
+            {
+                statusCode = 200,
+                message = "Cities retrieved successfully.",
+                data = cities
             });
         }
 
@@ -57,6 +70,17 @@ namespace HIMS.API.Controllers.Mobile
                 statusCode = 200,
                 message = "Patient genders retrieved successfully.",
                 data = await GetGendersAsync()
+            });
+        }
+        [HttpGet("cities")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetCities()
+        {
+            return Ok(new
+            {
+                statusCode = 200,
+                message = "Patient cities retrieved successfully.",
+                data = await GetCitiesAsync()
             });
         }
 
@@ -91,6 +115,22 @@ namespace HIMS.API.Controllers.Mobile
                 })
                 .ToListAsync();
             return genders.Cast<object>().ToList();
+        }
+        private async Task<List<object>> GetCitiesAsync()
+        {
+            var cities = await _db.MCityMasters
+                .AsNoTracking()
+                .Where(city => city.IsActive == true &&
+                               city.CityName != null)
+                .OrderBy(city => city.CityName)
+                .Select(city => new
+                {
+                    value = city.CityId,
+                    text = city.CityName
+                })
+                .ToListAsync();
+
+            return cities.Cast<object>().ToList();
         }
     }
 }

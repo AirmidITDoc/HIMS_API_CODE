@@ -36,9 +36,13 @@ namespace HIMS.Services.Pathlogy
         {
             return await DatabaseHelper.GetGridDataBySp<LabregBilldetailListDto>(model, "ps_Rtrv_LabRegisterBillDetail");
         }
-        public virtual async Task<IPagedList<LabResultListDto>> LabResultListAsync(GridRequestModel model)
+        public virtual async Task<IPagedList<LabResultListDto>> LabResultListAsync(GridRequestModel model, long UnitId)
         {
-            return await DatabaseHelper.GetGridDataBySp<LabResultListDto>(model, "ps_Rtrv_LabResultList");
+            var extraParams = new List<SqlParameter>
+            {
+                new SqlParameter("@UnitId", SqlDbType.BigInt) { Value = UnitId }
+            };
+            return await DatabaseHelper.GetGridDataBySp<LabResultListDto>(model, "ps_Rtrv_LabResultList", extraParams);
         }
         public virtual async Task<IPagedList<LabResultDetailsListDto>> LabResultDetailsListAsynch(GridRequestModel model)
         {
@@ -55,9 +59,13 @@ namespace HIMS.Services.Pathlogy
 
             return await DatabaseHelper.GetGridDataBySp<LabPatientRegistrationListDto>(model, "ps_LabPatientRegistrationList", extraParams);
         }
-        public virtual async Task<IPagedList<LabSampleCollectionListDto>> GetSamColListAsync(GridRequestModel model)
+        public virtual async Task<IPagedList<LabSampleCollectionListDto>> GetSamColListAsync(GridRequestModel model, long UnitId)
         {
-            return await DatabaseHelper.GetGridDataBySp<LabSampleCollectionListDto>(model, "ps_Rtrv_LabSamcollectionList");
+            var extraParams = new List<SqlParameter>
+            {
+                new SqlParameter("@UnitId", SqlDbType.BigInt) { Value = UnitId }
+            };
+            return await DatabaseHelper.GetGridDataBySp<LabSampleCollectionListDto>(model, "ps_Rtrv_LabSamcollectionList", extraParams);
         }
         public virtual async Task<IPagedList<LabSampleCollectionDetailListDto>> GetSamColListDetailAsync(GridRequestModel model)
         {
@@ -131,7 +139,7 @@ namespace HIMS.Services.Pathlogy
                 DatabaseHelper odal = new();
                 string[] rEntity = { "RegDate", "RegTime", "UnitId", "PrefixId", "FirstName", "MiddleName", "LastName", "GenderId", "MobileNo", "DateofBirth", "AgeYear", "AgeMonth", "AgeDay", "Address", "CityId",
                     "StateId", "CountryId", "PatientTypeId", "TariffId", "ClassId", "DepartmentId", "DoctorId", "RefDocId", "CreatedBy", "LabPatientId", "LabPatRegId", "AdharCardNo", "CompanyId", "SubCompanyId", "CampId",
-                    "PatientType","Comments","ReferByName","CompanyExecutiveId","LabAppointmentId","HomeCollectionId"};
+                    "PatientType","Comments","ReferByName","CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId"};
 
                 var lentity = ObjTLabPatientRegistration.ToDictionary();
                 foreach (var rProperty in lentity.Keys.ToList())
@@ -358,7 +366,7 @@ namespace HIMS.Services.Pathlogy
         "DateofBirth","AgeYear","AgeMonth","AgeDay","Address","CityId","StateId","CountryId","PatientTypeId",
         "TariffId","ClassId","DepartmentId","DoctorId","RefDocId","CreatedBy","LabPatientId","LabPatRegId",
         "AdharCardNo","CompanyId","SubCompanyId","CampId","PatientType","Comments","ReferByName",
-        "CompanyExecutiveId","LabAppointmentId","HomeCollectionId"
+        "CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId"
     };
 
             var BEntity = new HashSet<string>(StringComparer.Ordinal)

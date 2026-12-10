@@ -65,6 +65,7 @@ namespace HIMS.Services.Pathlogy
                 if (slot != null)
                 {
                     slot.AppointmentId = ObjTLabAppointment.LabAppId;
+                    slot.SlotStatus ="Booked";
                     slot.ModifiedBy = UserId;
                     slot.ModifiedDate = AppTime.Now;
 
@@ -137,6 +138,16 @@ namespace HIMS.Services.Pathlogy
                 objLabApp.IsCancelledDate = ObjTLabAppointments.IsCancelledDate;
                 _context.TLabAppointments.Update(objLabApp);
                 _context.Entry(objLabApp).State = EntityState.Modified;
+                // Release Doctor Appointment Slot
+                var slot = await _context.TDoctorAppointmentSlots.FirstOrDefaultAsync(x => x.AppointmentId == ObjTLabAppointments.LabAppId);
+
+                if (slot != null)
+                {
+                    slot.AppointmentId = 0;
+                    slot.SlotStatus = "Available";
+
+                    _context.TDoctorAppointmentSlots.Update(slot);
+                }
                 await _context.SaveChangesAsync();
 
                 scope.Complete();
