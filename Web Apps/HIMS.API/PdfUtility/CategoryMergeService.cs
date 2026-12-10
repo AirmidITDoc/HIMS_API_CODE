@@ -3,6 +3,7 @@ using PdfSharpCore;
 using PdfSharpCore.Drawing;
 using PdfSharpCore.Pdf;
 using PdfSharpCore.Pdf.IO;
+using HIMS.API.Utility;
 
 namespace HIMS.API.PdfUtility
 {
@@ -58,39 +59,40 @@ namespace HIMS.API.PdfUtility
                     try
                     {
                         var ext = Path.GetExtension(file.SavedFileName);
+                        var sourcePath = DocumentStorageHelper.ResolveStoredPath(file, FolderPath);
                         var firstPageIndex = output.PageCount;
 
                         if (ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
                         {
-                            AppendPdf(output, Path.Combine(FolderPath, file.SavedFileName), openSources);
+                            AppendPdf(output, sourcePath, openSources);
                         }
                         else if (OfficeExt.Contains(ext))
                         {
                             // copy to workDir with a safe unique name (avoids odd chars / name clashes)
                             var safeInput = Path.Combine(workDir, $"{file.Id}{ext.ToLowerInvariant()}");
-                            File.Copy(Path.Combine(FolderPath, file.SavedFileName), safeInput, true);
+                            File.Copy(sourcePath, safeInput, true);
                             var pdfPath = await _converter.ConvertToPdfAsync(safeInput, workDir, ct);
                             AppendPdf(output, pdfPath, openSources);
                         }
                         else if (ImageExt.Contains(ext))
                         {
-                            AppendImage(output, Path.Combine(FolderPath, file.SavedFileName));
+                            AppendImage(output, sourcePath);
                         }
                         else
                         {
-                            skipped.Add($"{Path.Combine(FolderPath, file.SavedFileName)} (unsupported type)");
+                            skipped.Add($"{file.SavedFileName} (unsupported type)");
                             continue;
                         }
 
                         // Bookmark per source file (nice navigation in the merged PDF)
                         if (output.PageCount > firstPageIndex)
-                            output.Outlines.Add(Path.Combine(FolderPath, file.SavedFileName), output.Pages[firstPageIndex], true);
+                            output.Outlines.Add(file.SavedFileName, output.Pages[firstPageIndex], true);
                     }
                     catch (OperationCanceledException) { throw; }
                     catch (Exception ex)
                     {
-                        _logger.LogWarning(ex, "Skipping {File} while merging category", Path.Combine(FolderPath, file.SavedFileName));
-                        skipped.Add($"{Path.Combine(FolderPath, file.SavedFileName)} ({ex.Message})");
+                        _logger.LogWarning(ex, "Skipping {File} while merging category", file.SavedFileName);
+                        skipped.Add($"{file.SavedFileName} ({ex.Message})");
                     }
                 }
 

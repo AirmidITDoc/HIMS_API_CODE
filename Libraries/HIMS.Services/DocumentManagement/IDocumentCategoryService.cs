@@ -13,5 +13,9 @@ namespace HIMS.Services.DocumentManagement
         Task<DocumentCategory> Update(DocumentCategory entity, int UserId, string Username, string[]? ignoreColumns = null);
         Task<bool> SoftDelete(DocumentCategory entity, int UserId, string Username);
         Task<List<DocumentCategoryDto>> GetTreeAsync(int Id);
+        Task<List<DocumentCategoryDto>> GetChildrenAsync(long parentId, long admissionId);
+        Task<CategoryDeleteResult> DeleteIfEmpty(long id, int userId, string userName);
     }
+
+    public enum CategoryDeleteResult { Deleted, NotFound, NotEmpty }
 }

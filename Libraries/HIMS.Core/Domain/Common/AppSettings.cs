@@ -21,6 +21,7 @@ namespace HIMS.Core.Domain.Common
         public string BaseUrl { get; set; }
         public string PdfFontPath { get; set; }
         public string StorageBaseUrl { get; set; }
+        public string DocumentStorageBasePath { get; set; }
         public string PdfTemplatePath { get; set; }
 
         public AuthenticationSettings AuthenticationSettings { get; set; }

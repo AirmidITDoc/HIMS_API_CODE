@@ -93,6 +93,7 @@
         public long? AbhaTranId { get; set; }
         public string Gender { get; set; }
         public string PhotoInitials { get; set; }
+        public DateTime? LastVisitDate { get; set; }
 
     }
 }

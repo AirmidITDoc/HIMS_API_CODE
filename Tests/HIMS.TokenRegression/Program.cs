@@ -25,6 +25,30 @@ Require(mobileSessionExpiry == DateTimeOffset.UnixEpoch.AddDays(
         LoginSessionPolicy.DefaultMobileSessionDays),
     "Mobile session expiry is not exactly 180 days from login.");
 
+string developmentKeyRoot = Path.Combine(Path.GetTempPath(), "hims-token-regression-" + Guid.NewGuid().ToString("N"));
+string developmentKeyPath = Path.Combine(developmentKeyRoot, "login-key.pem");
+var developmentConfiguration = new ConfigurationBuilder().AddInMemoryCollection(
+    new Dictionary<string, string?>
+    {
+        ["LoginV2:DevelopmentKeyPath"] = developmentKeyPath
+    }).Build();
+try
+{
+    string publicKey;
+    using (var firstProvider = new LoginV2KeyProvider(developmentConfiguration, true))
+        publicKey = firstProvider.Current.PublicKey;
+    using (var restartedProvider = new LoginV2KeyProvider(developmentConfiguration, true))
+        Require(restartedProvider.Current.PublicKey == publicKey,
+            "Development JWT signing key changed after provider restart.");
+    Require(File.Exists(developmentKeyPath),
+        "Development JWT signing key was not persisted outside the repository.");
+}
+finally
+{
+    if (Directory.Exists(developmentKeyRoot))
+        Directory.Delete(developmentKeyRoot, true);
+}
+
 configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
 {
     ["LoginV2:MobileSessionDays"] = "30"

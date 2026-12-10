@@ -27,7 +27,8 @@ namespace HIMS.API.Extensions
             }
 
             if (context.Request.Path.StartsWithSegments("/api") &&
-                context.Request.Path.Value?.Contains("/Login/", StringComparison.OrdinalIgnoreCase) == true)
+                (context.Request.Path.Value?.Contains("/Login/", StringComparison.OrdinalIgnoreCase) == true ||
+                 context.Request.Path.Value?.Contains("/DocumentUpload/recent-patients", StringComparison.OrdinalIgnoreCase) == true))
             {
                 await _next(context);
                 return;

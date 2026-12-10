@@ -80,13 +80,8 @@ namespace HIMS.API.Security
                     : _keys.Values.FirstOrDefault()!;
                 if (Current == null && allowEphemeralDevelopmentKey)
                 {
-                    const string developmentKid = "hims-development-ephemeral";
-                    Current = new LoginV2Key
-                    {
-                        Kid = developmentKid,
-                        Rsa = RSA.Create(2048)
-                    };
-                    _keys[developmentKid] = Current;
+                    Current = LoadOrCreateDevelopmentKey(configuration);
+                    _keys[Current.Kid] = Current;
                 }
                 IsConfigured = Current != null;
                 if (!IsConfigured)
@@ -96,14 +91,8 @@ namespace HIMS.API.Security
             {
                 if (allowEphemeralDevelopmentKey)
                 {
-                    const string developmentKid = "hims-local-fallback";
-                    var fallbackRsa = RSA.Create(2048);
-                    Current = new LoginV2Key
-                    {
-                        Kid = developmentKid,
-                        Rsa = fallbackRsa
-                    };
-                    _keys[developmentKid] = Current;
+                    Current = LoadOrCreateDevelopmentKey(configuration);
+                    _keys[Current.Kid] = Current;
                     IsConfigured = true;
                     ConfigurationError = null;
                 }
@@ -120,6 +109,54 @@ namespace HIMS.API.Security
         public LoginV2Key Current { get; } = null!;
         public IEnumerable<LoginV2Key> All => _keys.Values;
         public bool TryGet(string kid, out LoginV2Key key) => _keys.TryGetValue(kid, out key!);
+
+        private static LoginV2Key LoadOrCreateDevelopmentKey(IConfiguration configuration)
+        {
+            const string developmentKid = "hims-development-persisted";
+            string configuredPath = Environment.GetEnvironmentVariable("HIMS_LOGIN_V2_DEVELOPMENT_KEY_PATH") ??
+                configuration["LoginV2:DevelopmentKeyPath"] ?? string.Empty;
+            string keyPath = !string.IsNullOrWhiteSpace(configuredPath)
+                ? Path.GetFullPath(configuredPath)
+                : Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "AirmidTech", "HIMS", "login-v2-development.pem");
+            Directory.CreateDirectory(Path.GetDirectoryName(keyPath)!);
+            var rsa = RSA.Create();
+            try
+            {
+                if (File.Exists(keyPath))
+                {
+                    rsa.ImportFromPem(File.ReadAllText(keyPath));
+                }
+                else
+                {
+                    string base64 = Convert.ToBase64String(rsa.ExportPkcs8PrivateKey());
+                    string privatePem = "-----BEGIN PRIVATE KEY-----\n" +
+                        string.Join("\n", Enumerable.Range(0, (base64.Length + 63) / 64)
+                            .Select(index => base64.Substring(index * 64, Math.Min(64, base64.Length - index * 64)))) +
+                        "\n-----END PRIVATE KEY-----\n";
+                    try
+                    {
+                        using FileStream stream = new(keyPath, FileMode.CreateNew, FileAccess.Write,
+                            FileShare.None);
+                        using var writer = new StreamWriter(stream);
+                        writer.Write(privatePem);
+                    }
+                    catch (IOException) when (File.Exists(keyPath))
+                    {
+                        rsa.ImportFromPem(File.ReadAllText(keyPath));
+                    }
+                }
+                if (rsa.KeySize < 2048)
+                    throw new CryptographicException("The persisted development login key is too small.");
+                return new LoginV2Key { Kid = developmentKid, Rsa = rsa };
+            }
+            catch
+            {
+                rsa.Dispose();
+                throw;
+            }
+        }
 
         public void Dispose()
         {
