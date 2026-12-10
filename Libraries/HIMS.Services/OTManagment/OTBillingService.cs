@@ -32,124 +32,129 @@ namespace HIMS.Services.OTManagment
 
         public virtual async Task Insert(TOtBilling objOTBilling, int CurrentUserId, string CurrentUserName)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 DatabaseHelper odal = new();
-                odal.SetConnection(_context.Database.GetDbConnection()); // <-- Share same DbConnection
-                odal.SetTransaction(transaction.GetDbTransaction());     // <-- Share same DbTransaction
+                odal.SetConnection(_context.Database.GetDbConnection());
+                odal.SetTransaction(transaction.GetDbTransaction());
 
-                // 1️⃣ Insert Sales Header
-                string[] AEntity = { "Opipid", "Opiptype", "OtbillDate", "OtbillTime", "OtbookingId", "SurgeryAmount", "DiscPerc", "DiscAmount", 
-                    "EmgAmount", "HighRiskAmount", "SurgeryTotalAmount", "SurgeonId", "AnathesiaId", "CreatedBy"};
+                // 1) Header (stored procedure)
+                string[] AEntity = { "Opipid", "Opiptype", "OtbillDate", "OtbillTime", "OtbookingId",
+            "SurgeryAmount", "DiscPerc", "DiscAmount", "EmgAmount", "HighRiskAmount",
+            "SurgeryTotalAmount", "SurgeonId", "AnathesiaId", "CreatedBy" };
+
                 var entity = objOTBilling.ToDictionary();
-
                 foreach (var rProperty in entity.Keys.ToList())
                 {
                     if (!AEntity.Contains(rProperty))
                         entity.Remove(rProperty);
                 }
-                // Add Mode parameter
                 entity.Add("Mode", "INSERT");
 
-                string SalesId = odal.ExecuteNonQueryNew("ps_Insert_Update_OT_Billing", CommandType.StoredProcedure, "OTBillingId", entity);
-                objOTBilling.OtbillingId = Convert.ToInt32(SalesId);
-                await _context.LogProcedureExecution(entity, nameof(TOtBilling), objOTBilling.OtbillingId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
+                string billingId = odal.ExecuteNonQueryNew("ps_Insert_Update_OT_Billing",
+                    CommandType.StoredProcedure, "OTBillingId", entity);
+                objOTBilling.OtbillingId = Convert.ToInt64(billingId);
 
-                // 2️⃣ Insert Sales Details (EF)
+                await _context.LogProcedureExecution(entity, nameof(TOtBilling),
+                    objOTBilling.OtbillingId.ToInt(), Core.Domain.Logging.LogAction.Add,
+                    CurrentUserId, CurrentUserName);
+
+                // 2) Details (EF)
                 foreach (var item in objOTBilling.TOtBillingDetails)
                     item.OtbillingId = objOTBilling.OtbillingId;
 
                 _context.TOtBillingDetails.AddRange(objOTBilling.TOtBillingDetails);
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
 
-                await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
-                //Commit if all good
                 await transaction.CommitAsync();
             }
-            catch (Exception ex)
+            catch
             {
-                //Rollback on error
                 await transaction.RollbackAsync();
                 throw;
             }
         }
-
         public virtual async Task Update(TOtBilling objOTBilling, int CurrentUserId, string CurrentUserName)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
-
+            await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 DatabaseHelper odal = new();
-                odal.SetConnection(_context.Database.GetDbConnection()); // <-- Share same DbConnection
-                odal.SetTransaction(transaction.GetDbTransaction());     // <-- Share same DbTransaction
+                odal.SetConnection(_context.Database.GetDbConnection());
+                odal.SetTransaction(transaction.GetDbTransaction());
 
-                // 1️⃣ Insert Sales Header
-                string[] AEntity = { "Opipid", "Opiptype", "OtbillDate", "OtbillTime", "OtbookingId", "SurgeryAmount", "DiscPerc", "DiscAmount",
-                    "EmgAmount", "HighRiskAmount", "SurgeryTotalAmount", "SurgeonId", "AnathesiaId", "CreatedBy","OTBillingId"};
+                // 1) Header (stored procedure)
+                // "OtbillingId" (property cha nav, same casing) pahije. "OTBillingId" ne key remove hot hoti
+                string[] AEntity = { "OtbillingId", "Opipid", "Opiptype", "OtbillDate", "OtbillTime", "OtbookingId",
+            "SurgeryAmount", "DiscPerc", "DiscAmount", "EmgAmount", "HighRiskAmount",
+            "SurgeryTotalAmount", "SurgeonId", "AnathesiaId", "CreatedBy" };
+
                 var entity = objOTBilling.ToDictionary();
-
                 foreach (var rProperty in entity.Keys.ToList())
                 {
                     if (!AEntity.Contains(rProperty))
                         entity.Remove(rProperty);
                 }
-                // Add Mode parameter
                 entity.Add("Mode", "UPDATE");
 
                 odal.ExecuteNonQuery("ps_Insert_Update_OT_Billing", CommandType.StoredProcedure, entity);
-                await _context.LogProcedureExecution(entity, nameof(TOtBilling), objOTBilling.OtbillingId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
+                await _context.LogProcedureExecution(entity, nameof(TOtBilling),
+                    objOTBilling.OtbillingId.ToInt(), Core.Domain.Logging.LogAction.Edit,   // Add nahi, Edit
+                    CurrentUserId, CurrentUserName);
 
-                // 2️⃣ Udpate OT Billing Details (EF)
-
-                var existingDetails = await _context.TOtBillingDetails.Where(x => x.OtbillingId == objOTBilling.OtbillingId).ToListAsync();
+                // 2) Details (EF)
+                var existingDetails = await _context.TOtBillingDetails
+                    .Where(x => x.OtbillingId == objOTBilling.OtbillingId)
+                    .ToListAsync();
 
                 var incomingDetails = objOTBilling.TOtBillingDetails ?? new List<TOtBillingDetail>();
 
-                // Incoming detail IDs
-                var incomingIds = incomingDetails.Where(x => x.OtbillingDetId > 0).Select(x => x.OtbillingDetId).ToList();
+                var incomingIds = incomingDetails
+                    .Where(x => x.OtbillingDetId > 0)
+                    .Select(x => x.OtbillingDetId)
+                    .ToList();
 
-                // 1. DELETE removed details
+                // DELETE: je incoming madhe nahit
                 var deletedDetails = existingDetails.Where(x => !incomingIds.Contains(x.OtbillingDetId)).ToList();
-
                 _context.TOtBillingDetails.RemoveRange(deletedDetails);
 
-                // 2. INSERT / UPDATE
+                // INSERT / UPDATE
                 foreach (var item in incomingDetails)
                 {
                     item.OtbillingId = objOTBilling.OtbillingId;
+                    item.Otbilling = null; // header parat insert hou nye
 
                     if (item.OtbillingDetId > 0)
                     {
-                        // UPDATE existing record
                         var existing = existingDetails.FirstOrDefault(x => x.OtbillingDetId == item.OtbillingDetId);
+                        if (existing == null)
+                            throw new InvalidOperationException($"Billing detail {item.OtbillingDetId} not found.");
 
-                        if (existing != null)
-                        {
-                            _context.Entry(existing).CurrentValues.SetValues(item);
-                        }
+                        // junya Created values japa, nahitar overwrite hotil
+                        var createdBy = existing.CreatedBy;
+                        var createdDate = existing.CreatedDate;
+
+                        _context.Entry(existing).CurrentValues.SetValues(item);
+
+                        existing.CreatedBy = createdBy;
+                        existing.CreatedDate = createdDate;
                     }
                     else
                     {
-                        // INSERT new record
                         _context.TOtBillingDetails.Add(item);
                     }
                 }
-                await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
 
-                //Commit if all good
+                await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
                 await transaction.CommitAsync();
             }
-            catch (Exception ex)
+            catch
             {
-                //Rollback on error
                 await transaction.RollbackAsync();
                 throw;
             }
         }
-
 
     }
 }
