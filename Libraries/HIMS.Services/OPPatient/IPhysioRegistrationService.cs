@@ -11,5 +11,7 @@ namespace HIMS.Services.OPPatient
     public interface IPhysioRegistrationService
     {
         Task<IPagedList<PhysioRegistrationListDto>> PhysioRegistrationListAsync(GridRequestModel model);
+        List<PhysioAutoCompleteDto> SearchPhysioRegistration(string str);
+
     }
 }

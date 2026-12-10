@@ -155,7 +155,6 @@ namespace HIMS.Data.DTO.OTManagement
     {
         public long OtreservationId { get; set; }
         public byte OPIPType { get; set; }
-        public long? Opipid { get; set; }
         public long? OPIPID { get; set; }
         public long OtTableId { get; set; }
         public string OtTableName { get; set; }

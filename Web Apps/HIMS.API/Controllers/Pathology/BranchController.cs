@@ -29,7 +29,10 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> UnitBranchWiseRevenueSummaryList(GridRequestModel objGrid)
         {
-            IPagedList<UnitBranchWiseRevenueSummaryDto> UnitBranchWiseRevenueSummaryList = await _IBranchService.UnitBranchWiseRevenueSummaryListAsync(objGrid);
+            //  long UnitId = 1;
+            long UnitId = Context.UnitId;
+
+            IPagedList<UnitBranchWiseRevenueSummaryDto> UnitBranchWiseRevenueSummaryList = await _IBranchService.UnitBranchWiseRevenueSummaryListAsync(objGrid, UnitId);
             return Ok(UnitBranchWiseRevenueSummaryList.ToGridResponse(objGrid, "Unit Branch Wise Revenue Summary List"));
         }
 
@@ -39,7 +42,9 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> UnitBranchWiseTestSummaryList(GridRequestModel objGrid)
         {
-            IPagedList<UnitBranchWiseTestSummaryDto> UnitBranchWiseTestSummaryList = await _IBranchService.UnitBranchWiseTestSummaryListAsync(objGrid);
+            //  long UnitId = 1;
+            long UnitId = Context.UnitId;
+            IPagedList<UnitBranchWiseTestSummaryDto> UnitBranchWiseTestSummaryList = await _IBranchService.UnitBranchWiseTestSummaryListAsync(objGrid, UnitId);
             return Ok(UnitBranchWiseTestSummaryList.ToGridResponse(objGrid, "Unit Branch Wise Test Summary List"));
         }
         [HttpPost("UnitBranchWiseCategorySummary")]
@@ -47,7 +52,10 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> UnitBranchWiseCategorySummaryList(GridRequestModel objGrid)
         {
-            IPagedList<UnitCategoryTestSummaryDto> UnitBranchWiseCategorySummaryList = await _IBranchService.UnitBranchWiseCateGorySummaryListAsync(objGrid);
+
+            //  long UnitId = 1;
+            long UnitId = Context.UnitId;
+            IPagedList<UnitCategoryTestSummaryDto> UnitBranchWiseCategorySummaryList = await _IBranchService.UnitBranchWiseCateGorySummaryListAsync(objGrid, UnitId);
             return Ok(UnitBranchWiseCategorySummaryList.ToGridResponse(objGrid, "UnitBranchWiseCategorySummary List"));
         }
         [HttpPost("UnitBranchWiseDoctorSummary")]
@@ -55,7 +63,10 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> UnitBranchWiseDoctorSummaryList(GridRequestModel objGrid)
         {
-            IPagedList<UnitDoctorTestSummaryDto> UnitBranchWiseCategorySummaryList = await _IBranchService.UnitBranchWiseDoctorSummaryListAsync(objGrid);
+
+            //  long UnitId = 1;
+            long UnitId = Context.UnitId;
+            IPagedList<UnitDoctorTestSummaryDto> UnitBranchWiseCategorySummaryList = await _IBranchService.UnitBranchWiseDoctorSummaryListAsync(objGrid, UnitId);
             return Ok(UnitBranchWiseCategorySummaryList.ToGridResponse(objGrid, "UnitBranchWiseDoctorSummary List"));
         }
         [HttpPost("UnitBranchWiseCompanySummary")]
@@ -63,7 +74,10 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> UnitBranchWiseCompanySummaryList(GridRequestModel objGrid)
         {
-            IPagedList<UnitCompanyTestSummaryDto> UnitBranchWiseCompanySummaryList = await _IBranchService.UnitBranchWiseCompanySummaryListAsync(objGrid);
+
+            //  long UnitId = 1;
+            long UnitId = Context.UnitId;
+            IPagedList<UnitCompanyTestSummaryDto> UnitBranchWiseCompanySummaryList = await _IBranchService.UnitBranchWiseCompanySummaryListAsync(objGrid, UnitId);
             return Ok(UnitBranchWiseCompanySummaryList.ToGridResponse(objGrid, "UnitBranchWiseDoctorSummary List"));
         }
 
@@ -104,9 +118,14 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> DailyCollectionDetailList(GridRequestModel objGrid)
         {
-            IPagedList<DailyCollectionDetailList> DailyCollectionDetailList = await _IBranchService.DailyCollectionDetailList(objGrid);
+
+            //  long UnitId = 1;
+            long UnitId = Context.UnitId;
+
+            IPagedList<DailyCollectionDetailList> DailyCollectionDetailList = await _IBranchService.DailyCollectionDetailList(objGrid, UnitId);
             return Ok(DailyCollectionDetailList.ToGridResponse(objGrid, "Daily Collection Detail List"));
         }
+
 
 
 
