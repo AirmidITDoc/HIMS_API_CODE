@@ -1,16 +1,21 @@
 ﻿using FluentValidation;
 using HIMS.API.Validator;
-using HIMS.Data.Models;
 
 namespace HIMS.API.Models.OTManagement
 {
+    // Wrapper: frontend { "otbilling": { ... } } pathavto
+    public class OTBillingRequest
+    {
+        public OTBillingModel? Otbilling { get; set; }
+    }
+
     public class OTBillingModel
     {
         public long otbillingId { get; set; }
         public long Opipid { get; set; }
         public byte Opiptype { get; set; }
         public DateTime OtbillDate { get; set; }
-        public string OtbillTime { get; set; }
+        public string? OtbillTime { get; set; }
         public long OtbookingId { get; set; }
         public decimal SurgeryAmount { get; set; }
         public decimal? DiscPerc { get; set; }
@@ -21,19 +26,28 @@ namespace HIMS.API.Models.OTManagement
         public long? SurgeonId { get; set; }
         public long? AnathesiaId { get; set; }
         public int CreatedBy { get; set; }
-        public virtual ICollection<OTBillingDetailsModel> TOtBillingDetails { get; set; }
+        public ICollection<OTBillingDetailsModel>? TOtBillingDetails { get; set; } = new List<OTBillingDetailsModel>();
     }
+
     public class OTBillingModelValidator : CommonDynamicValidator<OTBillingModel>
     {
         public OTBillingModelValidator()
         {
+            RuleFor(x => x.Opipid).GreaterThan(0).WithMessage("Opipid is required");
+            RuleFor(x => x.Opiptype).InclusiveBetween((byte)0, (byte)1).WithMessage("OP IP Type is required");
+            RuleFor(x => x.OtbillDate).NotEmpty().WithMessage("OtbillDate is required");
+            RuleFor(x => x.OtbillTime).NotEmpty().WithMessage("OtbillTime is required");
+            RuleFor(x => x.OtbookingId).GreaterThan(0).WithMessage("OtbookingId is required");
+            RuleFor(x => x.TOtBillingDetails).NotEmpty().WithMessage("At least one billing detail is required");
+        }
+    }
 
-            RuleFor(x => x.Opipid).NotNull().NotEmpty().WithMessage("Opipid is required");
-            RuleFor(x => x.Opiptype).NotNull().NotEmpty().WithMessage("OP IP Type is required");
-            RuleFor(x => x.OtbillDate).NotNull().NotEmpty().WithMessage("OtbillDate is required");
-            RuleFor(x => x.OtbillTime).NotNull().NotEmpty().WithMessage("OtbillTime is required");
-            RuleFor(x => x.OtbookingId).NotNull().NotEmpty().WithMessage("OtbookingId is required");
-            RuleFor(x => x.CreatedBy).NotNull().NotEmpty().WithMessage("CreatedBy is required");
+    public class OTBillingRequestValidator : CommonDynamicValidator<OTBillingRequest>
+    {
+        public OTBillingRequestValidator()
+        {
+            RuleFor(x => x.Otbilling).NotNull().WithMessage("otbilling is required")
+                .SetValidator(new OTBillingModelValidator()!);
         }
     }
 }

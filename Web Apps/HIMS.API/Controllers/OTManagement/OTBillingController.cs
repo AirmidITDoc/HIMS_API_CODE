@@ -43,47 +43,85 @@ namespace HIMS.API.Controllers.OTManagement
 
         [HttpPost("Insert")]
         [Permission(PageCode = "OTBilling", Permission = PagePermission.Add)]
-        //[AllowAnonymous]
-        public async Task<ApiResponse> Insert(OTBillingModel obj)
+     //   [AllowAnonymous]
+        public async Task<ApiResponse> Insert([FromBody] OTBillingRequest request)
         {
+            var obj = request?.Otbilling;
+            if (obj == null)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "otbilling is required");
+
+            if (obj.otbillingId != 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            // 0 id la null kara, mhanje FK error yenar nahi
+            if (obj.AnathesiaId == 0) obj.AnathesiaId = null;
+            if (obj.SurgeonId == 0) obj.SurgeonId = null;
+            if (obj.TOtBillingDetails != null)
+                foreach (var d in obj.TOtBillingDetails)
+                    if (d.DoctorId == 0) d.DoctorId = null;
+
             TOtBilling model = obj.MapTo<TOtBilling>();
 
-            if (obj.otbillingId == 0)
-            {
-                model.CreatedBy = 1;
-                model.CreatedDate = AppTime.Now;
-                await _IOTBillingService.Insert(model, CurrentUserId, CurrentUserName);
-            }
-            else
-                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+            int userId = CurrentUserId > 0 ? CurrentUserId : obj.CreatedBy;
+            model.CreatedBy = userId;
+            model.CreatedDate = AppTime.Now;
+
+            if (model.TOtBillingDetails != null)
+                foreach (var d in model.TOtBillingDetails)
+                {
+                    d.CreatedBy = userId;
+                    d.CreatedDate = AppTime.Now;
+                }
+
+            await _IOTBillingService.Insert(model, CurrentUserId, CurrentUserName);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.");
         }
 
         [HttpPost("Update")]
         [Permission(PageCode = "OTBilling", Permission = PagePermission.Edit)]
-        public async Task<ApiResponse> Update(OTBillingModel obj)
+      //  [AllowAnonymous]
+        public async Task<ApiResponse> Update([FromBody] OTBillingRequest request)
         {
+            var obj = request?.Otbilling;
+            if (obj == null)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "otbilling is required");
+
+            if (obj.otbillingId == 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            // 0 che null kara, mhanje FK error yenar nahi
+            if (obj.AnathesiaId == 0) obj.AnathesiaId = null;
+            if (obj.SurgeonId == 0) obj.SurgeonId = null;
+            if (obj.TOtBillingDetails != null)
+                foreach (var d in obj.TOtBillingDetails)
+                    if (d.DoctorId == 0) d.DoctorId = null;
+
             TOtBilling model = obj.MapTo<TOtBilling>();
 
-            if (obj.otbillingId != 0)
-            {
-                model.ModifiedBy = 1;
-                model.ModifiedDate = AppTime.Now;
+            int userId = CurrentUserId > 0 ? CurrentUserId : obj.CreatedBy;
+            var now = AppTime.Now;
 
-                // Update detail audit fields
-                if (model.TOtBillingDetails != null)
+            model.CreatedBy = userId;      // proc ha value ModifiedBy madhe takto
+            model.ModifiedBy = userId;
+            model.ModifiedDate = now;
+
+            if (model.TOtBillingDetails != null)
+            {
+                foreach (var item in model.TOtBillingDetails)
                 {
-                    foreach (var item in model.TOtBillingDetails)
+                    item.ModifiedBy = userId;
+                    item.ModifiedDate = now;
+
+                    // navin row sathi Created fields
+                    if (item.OtbillingDetId == 0)
                     {
-                        item.ModifiedBy = 1;
-                        item.ModifiedDate = AppTime.Now;
+                        item.CreatedBy = userId;
+                        item.CreatedDate = now;
                     }
                 }
-
-                await _IOTBillingService.Update(model, CurrentUserId, CurrentUserName);
             }
-            else
-                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            await _IOTBillingService.Update(model, CurrentUserId, CurrentUserName);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.");
         }
     }
