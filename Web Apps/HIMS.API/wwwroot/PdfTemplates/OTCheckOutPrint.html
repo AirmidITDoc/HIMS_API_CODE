@@ -1,0 +1,203 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>OT Check-In Report</title>
+
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 15mm;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            color: #000;
+            margin: 0;
+            padding: 0;
+        }
+
+        .report-container {
+            width: 100%;
+            margin: auto;
+        }
+
+        .report-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 12px;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            margin: 15px 0;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: bold;
+            background: #eeeeee;
+            border: 1px solid #000;
+            padding: 7px;
+            margin-top: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        td, th {
+            border: 1px solid #000;
+            padding: 8px;
+            vertical-align: top;
+        }
+
+        .label {
+            font-weight: bold;
+            width: 25%;
+        }
+
+        .value {
+            width: 25%;
+        }
+
+        .remark {
+            height: 65px;
+        }
+
+        .signature-section {
+            margin-top: 65px;
+            width: 100%;
+        }
+
+            .signature-section td {
+                border: none;
+                text-align: center;
+                padding-top: 35px;
+            }
+
+        .signature-line {
+            border-top: 1px solid #000;
+            padding-top: 8px;
+            width: 75%;
+            margin: auto;
+        }
+
+        @media print {
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="report-container">
+
+        {{NewHeader}}
+
+        <div class="report-title">OT CHECK-IN / CHECK-OUT REPORT</div>
+
+        <!-- PATIENT DETAILS -->
+        <div class="section-title">PATIENT DETAILS</div>
+
+        <table>
+            <tr>
+                <td class="label">Patient Name</td>
+                <td class="value">{{PatientName}}</td>
+                <td class="label">IPD No.</td>
+                <td class="value">{{IPDNo}}</td>
+            </tr>
+
+            <tr>
+                <td class="label">Age / Gender</td>
+                <td class="value">{{AgeGender}}</td>
+                <td class="label">Doctor Name</td>
+                <td class="value">{{DoctorName}}</td>
+            </tr>
+
+            <tr>
+                <td class="label">Admission Date</td>
+                <td class="value">{{AdmissionDate}}</td>
+                <td class="label">Admission Time</td>
+                <td class="value">{{AdmissionTime}}</td>
+            </tr>
+
+            <tr>
+                <td class="label">Address</td>
+                <td colspan="3">{{Address}}</td>
+            </tr>
+        </table>
+
+        <!-- OT CHECK-IN DETAILS -->
+        <div class="section-title">OT CHECK-IN DETAILS</div>
+
+        <table>
+            <tr>
+                <td class="label">Check-In Date</td>
+                <td class="value">{{OTCheckInDate}}</td>
+                <td class="label">Check-In Time</td>
+                <td class="value">{{OTCheckInTime}}</td>
+            </tr>
+
+            <tr>
+                <td class="label">From Department</td>
+                <td class="value">{{FromDepartmentName}}</td>
+                <td class="label">To Department</td>
+                <td class="value">{{ToDepartmentName}}</td>
+            </tr>
+
+            <tr>
+                <td class="label">Mode of Transfer</td>
+                <td class="value">{{ModeOfTransfer}}</td>
+                <td class="label">Purpose of Movement</td>
+                <td class="value">{{PurPoseOfMovement}}</td>
+            </tr>
+
+            <tr>
+                <td class="label">Equipment Carried</td>
+                <td colspan="3">{{EquipmentCarried}}</td>
+            </tr>
+
+            <tr>
+                <td class="label">Remark</td>
+                <td colspan="3" class="remark">{{Remark}}</td>
+            </tr>
+        </table>
+
+        <!-- OT CHECK-OUT DETAILS -->
+        <div class="section-title">OT CHECK-OUT DETAILS</div>
+
+        <table>
+            <tr>
+                <td class="label">Check-Out Date</td>
+                <td class="value">{{OTCheckOutDate}}</td>
+                <td class="label">Check-Out Time</td>
+                <td class="value">{{OTCheckOutTime}}</td>
+            </tr>
+        </table>
+
+        <!-- SIGNATURE SECTION -->
+        <table class="signature-section">
+            <tr>
+                <td>
+                    <div class="signature-line">Prepared By</div>
+                </td>
+
+                <td>
+                    <div class="signature-line">Nurse / Staff Signature</div>
+                </td>
+
+                <td>
+                    <div class="signature-line">Authorised Signature</div>
+                </td>
+            </tr>
+        </table>
+
+    </div>
+</body>
+</html>
+```

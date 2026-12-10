@@ -262,7 +262,7 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<IDietPatientRequestService, DietPatientRequestService>();
 
             services.AddScoped<IDoctorAppointmentSlotsService, DoctorAppointmentSlotsService>();
-
+            services.AddScoped<IOTCheckListService, OTCheckListService>();
 
 
 

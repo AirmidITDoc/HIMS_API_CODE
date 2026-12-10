@@ -9,6 +9,8 @@ namespace HIMS.Services.OTManagment
     {
         Task<IPagedList<OTReservationListDto>> GetListOtReservationAsync(GridRequestModel objGrid);
         Task<IPagedList<ReservationSurgeryDetailListDto>> OTreservationGetListAsync(GridRequestModel objGrid);
+
+        Task<IPagedList<OtListCalendarDto>> OTreservationListAsync(GridRequestModel objGrid);
         Task<IPagedList<requestAttendentListDto>> OTGetListAsync(GridRequestModel objGrid);
         Task InsertAsync(TOtReservation OBJTOtbooking, int UserId, string Username);
         void InsertSP(TOtReservationHeader ObjTOtReservation, int UserId, string Username);

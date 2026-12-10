@@ -599,6 +599,7 @@ namespace HIMS.API.Controllers.Common
                 "ASA_Grade" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "ASA_Grade")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
 
                 "Airway_class" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "Airway_class")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+                "Anaesthesia_Clearance" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "Anaesthesia_Clearance")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
 
                 "ActivityLevel" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "ActivityLevel")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
                 "SmokingStatus" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "SmokingStatus")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),

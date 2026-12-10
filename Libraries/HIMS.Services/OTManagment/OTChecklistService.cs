@@ -1,0 +1,62 @@
+﻿using HIMS.Core.Infrastructure;
+using HIMS.Data.Models;
+using HIMS.Services.Utilities;
+using Microsoft.EntityFrameworkCore;
+using System.Threading.Tasks;
+using System.Transactions;
+
+namespace HIMS.Services.OTManagment
+{
+    public class OTCheckListService : IOTCheckListService
+    {
+        private readonly HIMSDbContext _context;
+
+        public OTCheckListService(HIMSDbContext context)
+        {
+            _context = context;
+        }
+
+        public virtual async Task InsertAsync(TOtCheckList objTOtCheckList, int userId, string username)
+        {
+            using var scope = new TransactionScope(
+                TransactionScopeOption.Required,
+                new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted },
+                TransactionScopeAsyncFlowOption.Enabled);
+
+            objTOtCheckList.CreatedBy = userId;
+            objTOtCheckList.CreatedDate = AppTime.Now;
+
+            _context.TOtCheckLists.Add(objTOtCheckList);
+            await _context.SaveChangesAsync();
+
+            scope.Complete();
+        }
+
+        public virtual async Task UpdateAsync(TOtCheckList objTOtCheckList, int userId, string username, string[]? ignoreColumns = null)
+        {
+            using var scope = new TransactionScope(
+                TransactionScopeOption.Required,
+                new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted },
+                TransactionScopeAsyncFlowOption.Enabled);
+
+            _context.Attach(objTOtCheckList);
+            var entry = _context.Entry(objTOtCheckList);
+            entry.State = EntityState.Modified;
+
+            if (ignoreColumns?.Length > 0)
+            {
+                foreach (var column in ignoreColumns)
+                {
+                    entry.Property(column).IsModified = false;
+                }
+            }
+
+            objTOtCheckList.ModifiedBy = userId;
+            objTOtCheckList.ModifiedDate = AppTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            scope.Complete();
+        }
+    }
+}
