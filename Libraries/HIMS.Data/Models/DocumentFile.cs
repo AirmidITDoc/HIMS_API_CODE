@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text.Json.Serialization;
 
 namespace HIMS.Data.Models
 {
@@ -24,7 +23,6 @@ namespace HIMS.Data.Models
         public string? RegistrationNo { get; set; }
         public string? VisitNo { get; set; }
         public string? OriginalFileName { get; set; }
-        [JsonIgnore]
         public string? PhysicalStoragePath { get; set; }
         public string? DocumentType { get; set; }
         public string? UploadedBy { get; set; }

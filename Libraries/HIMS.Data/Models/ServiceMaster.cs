@@ -48,6 +48,7 @@ namespace HIMS.Data.Models
         public bool? IsAllowZeroPrice { get; set; }
         public DateTime? EndDate { get; set; }
         public long? OfferDiscOnService { get; set; }
+        public bool? IsCoupon { get; set; }
 
         public virtual ICollection<ServiceDetail> ServiceDetails { get; set; }
     }

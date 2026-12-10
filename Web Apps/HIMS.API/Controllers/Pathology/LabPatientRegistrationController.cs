@@ -20,6 +20,7 @@ using HIMS.Services.Pathlogy;
 using Microsoft.AspNetCore.Mvc;
 using HIMS.API.Models.Pathology;
 using System.Net.Mime;
+using Microsoft.AspNetCore.Authorization;
 
 
 namespace HIMS.API.Controllers.Pathology
@@ -98,7 +99,10 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<IActionResult> LabSamColList(GridRequestModel objGrid)
         {
-            IPagedList<LabSampleCollectionListDto> LabSampleCollectionList = await _ILabPatientRegistrationService.GetSamColListAsync(objGrid);
+
+            //long UnitId = 1;
+            long UnitId = Context.UnitId;
+            IPagedList<LabSampleCollectionListDto> LabSampleCollectionList = await _ILabPatientRegistrationService.GetSamColListAsync(objGrid, UnitId);
             return Ok(LabSampleCollectionList.ToGridResponse(objGrid, "Lab sample Collection List"));
         }
 
@@ -121,11 +125,14 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("LabResultList")]
-
+        
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<IActionResult> LabResultList(GridRequestModel objGrid)
         {
-            IPagedList<LabResultListDto> LabResultList = await _ILabPatientRegistrationService.LabResultListAsync(objGrid);
+
+              //long UnitId = 1;
+            long UnitId = Context.UnitId;
+            IPagedList<LabResultListDto> LabResultList = await _ILabPatientRegistrationService.LabResultListAsync(objGrid, UnitId);
             return Ok(LabResultList.ToGridResponse(objGrid, " Lab Result List "));
         }
         [HttpPost("LabResultDetailsList")]
@@ -188,6 +195,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("PatientRegistrationcreditbill")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.Add)]
+        
         public async Task<ApiResponse> InsertSP(LabRegistrationModels obj)
         {
             TLabPatientRegistration model = obj.LabPatientRegistration.MapTo<TLabPatientRegistration>();
@@ -210,6 +218,7 @@ namespace HIMS.API.Controllers.Pathology
         }
         [HttpPost("PatientRegistrationPaidBill")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.Add)]
+       
         public async Task<ApiResponse> InsertPaidBill(LabRegistrationModels obj)
         {
             TLabPatientRegistration model = obj.LabPatientRegistration.MapTo<TLabPatientRegistration>();

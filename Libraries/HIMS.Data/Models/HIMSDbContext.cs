@@ -51,9 +51,10 @@ namespace HIMS.Data.Models
         public virtual DbSet<DoctorName> DoctorNames { get; set; } = null!;
         public virtual DbSet<DoctorShare> DoctorShares { get; set; } = null!;
         public virtual DbSet<DoctorTypeMaster> DoctorTypeMasters { get; set; } = null!;
+        public virtual DbSet<DocumentAuditLog> DocumentAuditLogs { get; set; } = null!;
         public virtual DbSet<DocumentCategory> DocumentCategories { get; set; } = null!;
         public virtual DbSet<DocumentFile> DocumentFiles { get; set; } = null!;
-        public virtual DbSet<DocumentAuditLog> DocumentAuditLogs { get; set; } = null!;
+        public virtual DbSet<DocumentRecentPatient> DocumentRecentPatients { get; set; } = null!;
         public virtual DbSet<DynamicExecuteSchedule> DynamicExecuteSchedules { get; set; } = null!;
         public virtual DbSet<DynamicExecuteScheduleLog> DynamicExecuteScheduleLogs { get; set; } = null!;
         public virtual DbSet<EmailConfiguration> EmailConfigurations { get; set; } = null!;
@@ -725,6 +726,9 @@ namespace HIMS.Data.Models
         public virtual DbSet<VisitDetail> VisitDetails { get; set; } = null!;
         public virtual DbSet<VwDoctormaster> VwDoctormasters { get; set; } = null!;
         public virtual DbSet<VwInpatientSalesAmount> VwInpatientSalesAmounts { get; set; } = null!;
+        public virtual DbSet<VwLabPatientRegistrationInfo> VwLabPatientRegistrationInfos { get; set; } = null!;
+        public virtual DbSet<VwLabPatientRegistrationInfo1> VwLabPatientRegistrationInfos1 { get; set; } = null!;
+        public virtual DbSet<VwLabPatientTLabPatientRegisteredmasterInfo> VwLabPatientTLabPatientRegisteredmasterInfos { get; set; } = null!;
         public virtual DbSet<VwPatientRegistrationInfo> VwPatientRegistrationInfos { get; set; } = null!;
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -820,6 +824,8 @@ namespace HIMS.Data.Models
                 entity.ToTable("Admission");
 
                 entity.HasIndex(e => new { e.DocNameId, e.IsDischarged, e.IsCancelled }, "Admis_Cond");
+
+                entity.HasIndex(e => new { e.RegId, e.AdmissionDate, e.AdmissionId }, "IX_Admissions_RegId_AdmissionDate");
 
                 entity.Property(e => e.AdmissionId).HasColumnName("AdmissionID");
 
@@ -1965,23 +1971,57 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
             });
 
+            modelBuilder.Entity<DocumentAuditLog>(entity =>
+            {
+                entity.ToTable("DocumentAuditLog");
+
+                entity.HasIndex(e => new { e.DocumentId, e.ActionDate, e.Id }, "IX_DocumentAuditLog_Document_Date");
+
+                entity.HasIndex(e => new { e.PatientId, e.AdmissionId, e.ActionDate, e.Id }, "IX_DocumentAuditLog_PatientVisit_Date");
+
+                entity.Property(e => e.Action).HasMaxLength(30);
+
+                entity.Property(e => e.ActionByName).HasMaxLength(250);
+
+                entity.Property(e => e.ActionDate).HasPrecision(3);
+
+                entity.Property(e => e.FileName).HasMaxLength(250);
+
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
+
+                entity.Property(e => e.VisitNo).HasMaxLength(120);
+            });
+
             modelBuilder.Entity<DocumentCategory>(entity =>
             {
-                entity.Property(e => e.IsDeleted).IsConcurrencyToken();
+                entity.HasIndex(e => new { e.ParentId, e.IsActive, e.IsDeleted, e.SortOrder, e.DocCategory }, "IX_DocumentCategories_Parent_Active_Deleted_Sort");
+
+                entity.Property(e => e.Color).HasMaxLength(20);
+
                 entity.Property(e => e.DocCategory).HasMaxLength(250);
 
                 entity.Property(e => e.Icon).HasMaxLength(50);
-                entity.Property(e => e.Color).HasMaxLength(20);
             });
 
             modelBuilder.Entity<DocumentFile>(entity =>
             {
-                entity.Property(e => e.IsDeleted).IsConcurrencyToken();
                 entity.HasIndex(e => new { e.AdmissionId, e.DocCatId, e.DocRunningNo }, "IX_DocumentFiles_AdmissionId_DocCatId_DocRunningNo");
+
+                entity.HasIndex(e => new { e.AdmissionId, e.DocCatId, e.IsDeleted, e.CreatedDate, e.Id }, "IX_DocumentFiles_Admission_Category_Deleted_Date");
+
+                entity.HasIndex(e => new { e.DocCatId, e.IsDeleted, e.AdmissionId, e.CreatedDate, e.Id }, "IX_DocumentFiles_Category_Deleted_Admission_Date");
+
+                entity.HasIndex(e => new { e.IsDeleted, e.CreatedDate, e.Id }, "IX_DocumentFiles_Deleted_Created");
+
+                entity.HasIndex(e => e.SavedFileName, "IX_DocumentFiles_SavedFileName");
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.DocNo).HasMaxLength(250);
+
+                entity.Property(e => e.DocumentType).HasMaxLength(100);
+
+                entity.Property(e => e.FileExtension).HasMaxLength(20);
 
                 entity.Property(e => e.FileKind).HasMaxLength(50);
 
@@ -1991,25 +2031,21 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.OrgFileName).HasMaxLength(250);
 
-                entity.Property(e => e.SavedFileName).HasMaxLength(250);
-
-                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
-
-                entity.Property(e => e.VisitNo).HasMaxLength(120);
-
                 entity.Property(e => e.OriginalFileName).HasMaxLength(250);
 
                 entity.Property(e => e.PhysicalStoragePath).HasMaxLength(1000);
 
-                entity.Property(e => e.DocumentType).HasMaxLength(100);
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
 
-                entity.Property(e => e.UploadedBy).HasMaxLength(150);
+                entity.Property(e => e.SavedFileName).HasMaxLength(250);
+
+                entity.Property(e => e.ScanUploadSource).HasMaxLength(50);
 
                 entity.Property(e => e.UploadDateTime).HasColumnType("datetime");
 
-                entity.Property(e => e.FileExtension).HasMaxLength(20);
+                entity.Property(e => e.UploadedBy).HasMaxLength(150);
 
-                entity.Property(e => e.ScanUploadSource).HasMaxLength(50);
+                entity.Property(e => e.VisitNo).HasMaxLength(120);
 
                 entity.HasOne(d => d.Admission)
                     .WithMany(p => p.DocumentFiles)
@@ -2023,17 +2059,12 @@ namespace HIMS.Data.Models
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK_DocumentFiles_DocumentCategories");
             });
-            modelBuilder.Entity<DocumentAuditLog>(entity =>
-            {
-                entity.ToTable("DocumentAuditLog");
-                entity.HasKey(e => e.Id);
-                entity.Property(e => e.Action).HasMaxLength(30);
-                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
-                entity.Property(e => e.VisitNo).HasMaxLength(120);
-                entity.Property(e => e.FileName).HasMaxLength(250);
-                entity.Property(e => e.ActionByName).HasMaxLength(250);
-                entity.Property(e => e.ActionDate).HasColumnType("datetime2(3)");
 
+            modelBuilder.Entity<DocumentRecentPatient>(entity =>
+            {
+                entity.HasKey(e => new { e.UserId, e.PatientId });
+
+                entity.HasIndex(e => new { e.UserId, e.SelectedAt, e.PatientId }, "IX_DocumentRecentPatients_User_Recent");
             });
 
             modelBuilder.Entity<DynamicExecuteSchedule>(entity =>
@@ -11239,6 +11270,10 @@ namespace HIMS.Data.Models
 
                 entity.ToTable("Registration");
 
+                entity.HasIndex(e => e.MobileNo, "IX_Registrations_MobileNo");
+
+                entity.HasIndex(e => e.RegNo, "IX_Registrations_RegNo");
+
                 entity.Property(e => e.AadharCardNo).HasMaxLength(25);
 
                 entity.Property(e => e.Address).HasMaxLength(200);
@@ -18297,6 +18332,8 @@ namespace HIMS.Data.Models
 
                 entity.ToTable("T_PathologyReportHeader");
 
+                entity.HasIndex(e => new { e.OpdIpdId, e.PathDate }, "IX_PathRptHdr_OPDIPD_PathDate");
+
                 entity.Property(e => e.PathReportId).HasColumnName("PathReportID");
 
                 entity.Property(e => e.AdmVisitDoctorId).HasDefaultValueSql("((0))");
@@ -18358,6 +18395,10 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.SampleReceivedCancelDate).HasColumnType("datetime");
 
                 entity.Property(e => e.SampleReceviedDateTime).HasColumnType("datetime");
+
+                entity.Property(e => e.TestCategoryName).HasMaxLength(100);
+
+                entity.Property(e => e.TestServiceName).HasMaxLength(255);
 
                 entity.Property(e => e.UnVerifyComment).HasMaxLength(255);
 
@@ -21517,6 +21558,135 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.NetAmount).HasColumnType("money");
 
                 entity.Property(e => e.OpIpId).HasColumnName("OP_IP_ID");
+            });
+
+            modelBuilder.Entity<VwLabPatientRegistrationInfo>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("VW_Lab_Patient_Registration_Info");
+
+                entity.Property(e => e.Address).HasMaxLength(255);
+
+                entity.Property(e => e.AgeDay).HasMaxLength(5);
+
+                entity.Property(e => e.AgeMonth).HasMaxLength(5);
+
+                entity.Property(e => e.AgeYear).HasMaxLength(5);
+
+                entity.Property(e => e.CreatedBy).HasMaxLength(100);
+
+                entity.Property(e => e.CreatedDate).HasMaxLength(10);
+
+                entity.Property(e => e.DateofBirth).HasMaxLength(10);
+
+                entity.Property(e => e.FirstName).HasMaxLength(100);
+
+                entity.Property(e => e.GenderName).HasMaxLength(100);
+
+                entity.Property(e => e.LabRequestNo).HasMaxLength(50);
+
+                entity.Property(e => e.LastName).HasMaxLength(100);
+
+                entity.Property(e => e.MiddleName).HasMaxLength(100);
+
+                entity.Property(e => e.MobileNo).HasMaxLength(11);
+
+                entity.Property(e => e.ModifiedBy).HasMaxLength(100);
+
+                entity.Property(e => e.ModifiedDate).HasMaxLength(10);
+
+                entity.Property(e => e.PatientName).HasMaxLength(403);
+
+                entity.Property(e => e.RegDate).HasMaxLength(10);
+
+                entity.Property(e => e.RegTime).HasMaxLength(7);
+            });
+
+            modelBuilder.Entity<VwLabPatientRegistrationInfo1>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("VW_LabPatient_Registration_Info");
+
+                entity.Property(e => e.Address).HasMaxLength(255);
+
+                entity.Property(e => e.AgeDay).HasMaxLength(5);
+
+                entity.Property(e => e.AgeMonth).HasMaxLength(5);
+
+                entity.Property(e => e.AgeYear).HasMaxLength(5);
+
+                entity.Property(e => e.CompanyName).HasMaxLength(500);
+
+                entity.Property(e => e.DateofBirth).HasMaxLength(10);
+
+                entity.Property(e => e.DepartmentName).HasMaxLength(50);
+
+                entity.Property(e => e.FirstName).HasMaxLength(100);
+
+                entity.Property(e => e.GenderName).HasMaxLength(100);
+
+                entity.Property(e => e.HospitalName).HasMaxLength(100);
+
+                entity.Property(e => e.LabRequestNo).HasMaxLength(100);
+
+                entity.Property(e => e.LastName).HasMaxLength(100);
+
+                entity.Property(e => e.MiddleName).HasMaxLength(100);
+
+                entity.Property(e => e.MobileNo).HasMaxLength(11);
+
+                entity.Property(e => e.PatientName).HasMaxLength(403);
+
+                entity.Property(e => e.RegDate).HasMaxLength(10);
+
+                entity.Property(e => e.RegNo).HasMaxLength(50);
+
+                entity.Property(e => e.RegTime).HasMaxLength(7);
+            });
+
+            modelBuilder.Entity<VwLabPatientTLabPatientRegisteredmasterInfo>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("VW_Lab_PATIENT_T_LabPatientRegisteredmaster_INFO");
+
+                entity.Property(e => e.Address).HasMaxLength(255);
+
+                entity.Property(e => e.AgeDay).HasMaxLength(5);
+
+                entity.Property(e => e.AgeMonth).HasMaxLength(5);
+
+                entity.Property(e => e.AgeYear).HasMaxLength(5);
+
+                entity.Property(e => e.CreatedBy).HasMaxLength(100);
+
+                entity.Property(e => e.CreatedDate).HasMaxLength(10);
+
+                entity.Property(e => e.DateofBirth).HasMaxLength(10);
+
+                entity.Property(e => e.FirstName).HasMaxLength(100);
+
+                entity.Property(e => e.GenderName).HasMaxLength(100);
+
+                entity.Property(e => e.LabRequestNo).HasMaxLength(50);
+
+                entity.Property(e => e.LastName).HasMaxLength(100);
+
+                entity.Property(e => e.MiddleName).HasMaxLength(100);
+
+                entity.Property(e => e.MobileNo).HasMaxLength(11);
+
+                entity.Property(e => e.ModifiedBy).HasMaxLength(100);
+
+                entity.Property(e => e.ModifiedDate).HasMaxLength(10);
+
+                entity.Property(e => e.PatientName).HasMaxLength(403);
+
+                entity.Property(e => e.RegDate).HasMaxLength(10);
+
+                entity.Property(e => e.RegTime).HasMaxLength(7);
             });
 
             modelBuilder.Entity<VwPatientRegistrationInfo>(entity =>

@@ -18,7 +18,7 @@ namespace HIMS.Services.Pathlogy
     {
         Task<IPagedList<LabPatientRegistrationListDto>> GetListAsync(GridRequestModel objGrid, long UnitId);
         Task<IPagedList<LabResultDetailsListDto>> LabResultDetailsListAsynch(GridRequestModel objGrid);
-        Task<IPagedList<LabSampleCollectionListDto>> GetSamColListAsync(GridRequestModel objGrid);
+        Task<IPagedList<LabSampleCollectionListDto>> GetSamColListAsync(GridRequestModel objGrid, long UnitId);
         Task<IPagedList<LabSampleCollectionDetailListDto>> GetSamColListDetailAsync(GridRequestModel objGrid);
         Task<IPagedList<LabregBilldetailListDto>> GetBillDetailListAsync(GridRequestModel objGrid);
         Task<IPagedList<LabResultPrintedListDto>> LabResultPrintedListAsync(GridRequestModel objGrid);
@@ -31,7 +31,7 @@ namespace HIMS.Services.Pathlogy
         Task<List<TLabPatientRegistration>> SearchLabRegistration(string str);
         Task<IPagedList<WhatsAppsendOutListDto>> GetLabPatientWhatsAppconfig(GridRequestModel objGrid);
         Task<IPagedList<EmailSendoutListDto>> GetLabPatientEmailSconfig(GridRequestModel objGrid);
-        Task<IPagedList<LabResultListDto>> LabResultListAsync(GridRequestModel objGrid);
+        Task<IPagedList<LabResultListDto>> LabResultListAsync(GridRequestModel objGrid, long UnitId);
         Task<IPagedList<LabResultDetailsListDto>> LabApprovalResultListAsync(GridRequestModel objGrid);
         Task<IPagedList<LabDiscountDetailListDto>> LabDiscountDetailListAsync(GridRequestModel model);
         Task<IPagedList<LabPaymentDetailListDto>> LabPaymentDetailListAsync(GridRequestModel objGrid);

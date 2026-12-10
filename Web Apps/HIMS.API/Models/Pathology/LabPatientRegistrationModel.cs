@@ -116,8 +116,7 @@ namespace HIMS.API.Models.Pathology
         public long? CompanyExecutiveId { get; set; }
         public long? LabAppointmentId { get; set; }
         public long? HomeCollectionId { get; set; }
-
-
+        public long? SlotId { get; set; }
 
     }
     public class OPBillIngLabModel
