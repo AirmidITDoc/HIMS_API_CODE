@@ -39,6 +39,13 @@ namespace HIMS.Services.IPPatient
         {
             return await DatabaseHelper.GetGridDataBySp<ReservationSurgeryDetailListDto>(model, "rtrv_reservationsurgeryList");
         }
+
+
+        public virtual async Task<IPagedList<OtListCalendarDto>> OTreservationListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<OtListCalendarDto>(model, "Rtrv_OT_ReservationCalendarList");
+        }
+
         public virtual async Task<List<ReservationDiagnosisListDto>> GetDiagnosisListAsync(string DescriptionType)
         {
             var query = _context.TOtReservationDiagnoses.AsQueryable();
@@ -348,9 +355,9 @@ namespace HIMS.Services.IPPatient
         //            .ToList();
         //    }
         public virtual async Task<List<OtCalendarDto>> GetAppoinments(
-      int OtTable,
-      DateTime FromDate,
-      DateTime ToDate)
+int OtTable,
+DateTime FromDate,
+DateTime ToDate)
         {
             var from = FromDate.Date;
             var to = ToDate.Date.AddDays(1);
@@ -394,30 +401,6 @@ namespace HIMS.Services.IPPatient
                     on v.DepartmentId equals departmentData.DepartmentId into departmentJoin
                 from department in departmentJoin.DefaultIfEmpty()
 
-                    // Material Consumption LEFT JOIN
-                join materialData in _context.TMaterialConsumptionHeaders
-                    on r.Opipid equals materialData.AdmId into materialJoin
-                from material in materialJoin.DefaultIfEmpty()
-
-                    // Anesthesia Record LEFT JOIN
-                join anesthesiaData in _context.TOtAnesthesiaRecords
-                    on r.OtreservationId equals anesthesiaData.OtreservationId into anesthesiaJoin
-                from anesthesia in anesthesiaJoin.DefaultIfEmpty()
-
-                    // Check In Out LEFT JOIN
-                join checkInData in _context.TOtReservationCheckInOuts
-                    on r.OtreservationId equals checkInData.OtreservationId into checkInJoin
-                from checkIn in checkInJoin.DefaultIfEmpty()
-
-                    // Anaesthesia Clearance LEFT JOIN
-                join clearanceData in _context.TOtAnaesthesiaClearances
-                    on r.Opipid equals clearanceData.Opipid into clearanceJoin
-                from clearance in clearanceJoin.DefaultIfEmpty()
-
-                    // CheckList LEFT JOIN
-                join checkListData in _context.TOtCheckLists
-                    on r.Opipid equals checkListData.Opipid into checkListJoin
-                from checkList in checkListJoin.DefaultIfEmpty()
 
                 select new OtCalendarDto
                 {
@@ -456,22 +439,6 @@ namespace HIMS.Services.IPPatient
                     BedName = "",
                     RoomName = "",
                     DoctorName = "",
-
-
-                    OTCheckListId = checkList != null
-                        ? checkList.OtcheckListId : null,
-
-                    OTCheckInId = checkIn != null
-                        ? checkIn.OtcheckInId : null,
-
-                    AnaesthesiaClearanceId = clearance != null
-                        ? clearance.AnaesthesiaClearanceId : null,
-
-                    MaterialConsumptionId = material != null
-                        ? material.MaterialConsumptionId : null,
-
-                    AnesthesiaId = anesthesia != null
-                        ? anesthesia.AnesthesiaId : null
                 }).ToListAsync();
 
 
@@ -496,32 +463,8 @@ namespace HIMS.Services.IPPatient
                 join ot in _context.MOttableMasters
                     on r.Ottable equals ot.OttableId
 
-                // Anesthesia Record LEFT JOIN
-                join anesthesiaData in _context.TOtAnesthesiaRecords
-                    on r.OtreservationId equals anesthesiaData.OtreservationId into anesthesiaJoin
-                from anesthesia in anesthesiaJoin.DefaultIfEmpty()
 
-                    // Material Consumption LEFT JOIN
-                join materialData in _context.TMaterialConsumptionHeaders
-                    on r.Opipid equals materialData.AdmId into materialJoin
-                from material in materialJoin.DefaultIfEmpty()
-
-                    // Anaesthesia Clearance LEFT JOIN
-                join clearanceData in _context.TOtAnaesthesiaClearances
-                    on r.Opipid equals clearanceData.Opipid into clearanceJoin
-                from clearance in clearanceJoin.DefaultIfEmpty()
-
-                    // Check In Out LEFT JOIN
-                join checkInData in _context.TOtReservationCheckInOuts
-                    on r.OtreservationId equals checkInData.OtreservationId into checkInJoin
-                from checkIn in checkInJoin.DefaultIfEmpty()
-
-                    // CheckList LEFT JOIN
-                join checkListData in _context.TOtCheckLists
-                    on r.Opipid equals checkListData.Opipid into checkListJoin
-                from checkList in checkListJoin.DefaultIfEmpty()
-
-                    // Doctor LEFT JOIN
+                // Doctor LEFT JOIN
                 join doctorData in _context.VwDoctormasters
                     on a.DocNameId equals doctorData.DoctorId into doctorJoin
                 from doctor in doctorJoin.DefaultIfEmpty()
@@ -584,20 +527,6 @@ namespace HIMS.Services.IPPatient
                     RoomName = room != null ? room.RoomName : null,
                     DoctorName = doctor != null ? doctor.DoctorName : null,
 
-                    OTCheckListId = checkList != null
-                        ? checkList.OtcheckListId : null,
-
-                    OTCheckInId = checkIn != null
-                        ? checkIn.OtcheckInId : null,
-
-                    AnaesthesiaClearanceId = clearance != null
-                        ? clearance.AnaesthesiaClearanceId : null,
-
-                    MaterialConsumptionId = material != null
-                        ? material.MaterialConsumptionId : null,
-
-                    AnesthesiaId = anesthesia != null
-                        ? anesthesia.AnesthesiaId : null
                 }).ToListAsync();
 
 

@@ -60,7 +60,7 @@ namespace HIMS.API.Extensions
 
             // Administrative assignments and business target IDs are protected by their
             // endpoint permissions, not by the administrator's active operational scope.
-            if (value is LoginManagerModel or ItemMasterModel or SupplierModel or MedicalPrescriptionModel)
+            if (value is LoginManagerModel or ItemMasterModel or SupplierModel or MedicalPrescriptionModel or PriscriptionReturnModel)
                 return true;
 
             if ((value is AssignItemToStoreModel itemStore && !approved.CanAccessStore(itemStore.StoreId ?? 0)) ||

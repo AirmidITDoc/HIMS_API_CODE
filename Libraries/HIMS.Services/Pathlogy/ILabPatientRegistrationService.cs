@@ -16,7 +16,7 @@ namespace HIMS.Services.Pathlogy
 {
     public partial interface ILabPatientRegistrationService
     {
-        Task<IPagedList<LabPatientRegistrationListDto>> GetListAsync(GridRequestModel objGrid);
+        Task<IPagedList<LabPatientRegistrationListDto>> GetListAsync(GridRequestModel objGrid, long UnitId);
         Task<IPagedList<LabResultDetailsListDto>> LabResultDetailsListAsynch(GridRequestModel objGrid);
         Task<IPagedList<LabSampleCollectionListDto>> GetSamColListAsync(GridRequestModel objGrid);
         Task<IPagedList<LabSampleCollectionDetailListDto>> GetSamColListDetailAsync(GridRequestModel objGrid);
