@@ -25,6 +25,9 @@ namespace HIMS.Data.DTO.OPPatient
         public string? TestInformationTemplate { get; set; }
         public string? ConsentDetail { get; set; }
         public string FormattedText { get { return this.ServiceName + " | Price : " + this.Price.ToString("F2"); } }
+        public DateTime? EndDate { get; set; }
+        public long? OfferDiscOnService { get; set; }
+        public bool? IsCoupon { get; set; }
 
     }
     public class UserCashCounterMasterDTO

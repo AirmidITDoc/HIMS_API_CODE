@@ -37,6 +37,9 @@
         public decimal? PackageConsumableAmount { get; set; }
         public bool? IsOtherService { get; set; }
         public bool? IsAllowZeroPrice { get; set; }
+        public DateTime? EndDate { get; set; }
+        public long? OfferDiscOnService { get; set; }
+        public bool? IsCoupon { get; set; }
 
     }
 
