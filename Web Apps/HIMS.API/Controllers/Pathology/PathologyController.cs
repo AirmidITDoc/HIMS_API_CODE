@@ -166,7 +166,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("PathologyTemplateSave")]
 
-        [Permission(PageCode = "Pathology", Permission = PagePermission.Add)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(PathologyTemplatesModel obj)
         {
             TPathologyReportTemplateDetail model = obj.PathologyReportTemplate.MapTo<TPathologyReportTemplateDetail>();
@@ -217,7 +217,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpGet("search-GetServicewiseTemplate")]
-        [Permission(PageCode = "Pathology", Permission = PagePermission.View)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.View)]
         public ApiResponse SearchGetServiceWisetemplate(int ServiceId)
         {
             var data = _IPathlogyService.GetServicewisetemplate(ServiceId);
