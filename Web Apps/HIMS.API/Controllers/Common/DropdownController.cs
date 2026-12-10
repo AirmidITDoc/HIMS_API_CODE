@@ -610,9 +610,17 @@ namespace HIMS.API.Controllers.Common
                 "LoginManager" => (await _LoginManager.GetAll(x => x.IsActive.Value)).ToList().ToDropDown(nameof(LoginManager.UserId), nameof(LoginManager.UserName)),
                 "MPhysioTherapy" => (await _MPhysioTherapy.GetAll(x => x.IsActive.Value)).ToList().ToDropDown(nameof(MPhysioTherapy.TherapyId), nameof(MPhysioTherapy.TherapyName)),
                 "MPhysioProcedure" => (await _MPhysioProcedure.GetAll(x => x.IsActive.Value)).ToList().ToDropDown(nameof(MPhysioProcedure.ProcedureId), nameof(MPhysioProcedure.ProcedureName)),
+                "PhysioRegistrationType" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioRegistration_Type")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+                "PhysioPriorities" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "Physio_Priorities")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+                "Physiostatus" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "Physio_status")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+                "PhysioAssessmentType" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioAssessment_Type")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+                "PhysioMobilityStatus" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioMobility_Status")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+                "PhysioMuscleStrength" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioMuscle_Strength")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+                "PhysioRangeOfMotion" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioRangeOfMotion")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
+
                 _ => new List<SelectListItem>()
             };
-            return Result.Select(x => new { x.Value, x.Text }).ToResponse("Get Data Successfully.");
+            return Result.Select(x => new { x.Value, x.Text }).ToResponse("Get Data Successfully."); 
         }
     }
 
