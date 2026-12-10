@@ -85,4 +85,21 @@ namespace HIMS.Data.DTO.Pathology
         public string? PhlebotomistName { get; set; }
         public long PhlebotomistId { get; set; }
     }
+
+    public class HomeCollectionDetListMobileDto
+    {
+        public long HomeCollectionId { get; set; }
+        public long? UnitId { get; set; }
+        public string? ServiceName { get; set; }
+        public long? PathReportID { get; set; }
+        public bool IsCompleted { get; set; }
+        public DateTime BillDate { get; set; }
+        public string PBillNo { get; set; }
+
+        public decimal NetAmount { get; set; }
+        public long IsPathology { get; set; }
+        
+        public long IsPackage { get; set; }
+    }
+
 }

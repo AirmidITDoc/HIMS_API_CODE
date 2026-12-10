@@ -37,6 +37,13 @@ namespace HIMS.Services.Pathlogy
             return await DatabaseHelper.GetGridDataBySp<homeCollectionDetListDto>(model, "ps_Rtrv_homeCollectionDetList");
 
         }
+
+
+        public virtual async Task<IPagedList<HomeCollectionDetListMobileDto>> GetListM(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<HomeCollectionDetListMobileDto>(model, "ps_Rtrv_homeCollectionDetListMobile");
+
+        }
         public virtual async Task<IPagedList<HomeCollectionPatientListDto>> HomeGetListAsync(GridRequestModel model)
         {
             return await DatabaseHelper.GetGridDataBySp<HomeCollectionPatientListDto>(model, "ps_HomeCollectionPatientList");

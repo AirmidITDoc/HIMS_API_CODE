@@ -13,6 +13,7 @@ using HIMS.Data.DTO.Inventory;
 using HIMS.Data.DTO.Pathology;
 using HIMS.Data.Models;
 using HIMS.Services.Pathlogy;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using static HIMS.API.Models.OTManagement.OtbookingModelValidator;
 
@@ -72,6 +73,18 @@ namespace HIMS.API.Controllers.Pathology
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             IPagedList<homeCollectionDetListDto> homeCollectionDetList = await _IHomeCollectionService.GetListAsync(objGrid);
+            return Ok(homeCollectionDetList.ToGridResponse(objGrid, "homeCollectionDet List"));
+        }
+
+
+
+        [HttpPost("homeCollectionDetListMobile")]
+        [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
+        //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
+     //   [AllowAnonymous]
+        public async Task<IActionResult> Lists(GridRequestModel objGrid)
+        {
+            IPagedList<HomeCollectionDetListMobileDto> homeCollectionDetList = await _IHomeCollectionService.GetListM(objGrid);
             return Ok(homeCollectionDetList.ToGridResponse(objGrid, "homeCollectionDet List"));
         }
 
