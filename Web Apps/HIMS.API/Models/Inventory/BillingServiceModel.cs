@@ -38,6 +38,9 @@ namespace HIMS.API.Models.Inventory
         public long? TariffId { get; set; }
         public bool? IsOtherService { get; set; }
         public bool? IsAllowZeroPrice { get; set; }
+        public DateTime? EndDate { get; set; }
+        public long? OfferDiscOnService { get; set; }
+        public bool? IsCoupon { get; set; }
 
         public List<TarrifModel> ServiceMaster { get; set; }
 
