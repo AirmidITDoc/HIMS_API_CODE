@@ -184,5 +184,6 @@ namespace HIMS.Data.DTO.OTManagement
         public long? AnaesthesiaClearanceId { get; set; }
         public long? MaterialConsumptionId { get; set; }
         public long? AnesthesiaId { get; set; }
+        public long? OTPostNotesId { get; set; }
     }
 }
