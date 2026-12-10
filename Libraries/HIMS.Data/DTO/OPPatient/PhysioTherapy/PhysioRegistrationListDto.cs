@@ -28,4 +28,13 @@ namespace HIMS.Data.DTO.OPPatient.PhysioTherapy
         public string RegistrationStatus { get; set; } = null!;
         public string? Remarks { get; set; }
     }
+    public class PhysioAutoCompleteDto
+    {
+        public long PhysioId { get; set; }
+        public long? OPIPID { get; set; }
+        public byte? OPIPType { get; set; }
+        public string PatientName { get; set; } = null!;
+        public long? AppointmentId { get; set; }
+        public string PhysioNo { get; set; } = null!;
+    }
 }

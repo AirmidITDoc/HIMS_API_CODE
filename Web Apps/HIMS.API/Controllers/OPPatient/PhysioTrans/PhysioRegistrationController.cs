@@ -85,5 +85,24 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
             IPagedList<PhysioRegistrationListDto> RegisrationList = await _service.PhysioRegistrationListAsync(objGrid);
             return Ok(RegisrationList.ToGridResponse(objGrid, "Physio Registration List "));
         }
+
+        [HttpGet("auto-complete")]
+        //[Permission(PageCode = "PhysioRegistration", Permission = PagePermission.View)]
+        [Permission]
+        public async Task<ApiResponse> GetPhysioAutoComplete(string Keyword)
+        {
+            var data = _service.SearchPhysioRegistration(Keyword);
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"Physio Registration Data.",data.Select(x => new
+                {
+                    Text = x.PhysioNo + " | " + x.PatientName,
+                    Value = x.PhysioId,
+                    PhysioId = x.PhysioId,
+                    OPIPID = x.OPIPID,
+                    OPIPType = x.OPIPType,
+                    PatientName = x.PatientName,
+                    AppointmentId = x.AppointmentId
+                }));
+        }
     }
 }
