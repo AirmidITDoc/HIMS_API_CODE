@@ -23,8 +23,7 @@ namespace HIMS.API.Controllers.Mobile
         public async Task<IActionResult> GetSignupOptions()
         {
             var prefixes = await GetPrefixesAsync();
-            var genders = await GetGendersAsync();
-            var cities = await GetCitiesAsync();
+            var genders = await GetGendersAsync();;
             return Ok(new
             {
                 statusCode = 200,
@@ -32,9 +31,21 @@ namespace HIMS.API.Controllers.Mobile
                 data = new
                 {
                     prefixes,
-                    genders,
-                    cities
+                    genders
                 }
+            });
+        }
+        [HttpGet("dropdown/city")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetCitie()
+        {
+            var cities = await GetCitiesAsync();
+
+            return Ok(new
+            {
+                statusCode = 200,
+                message = "Cities retrieved successfully.",
+                data = cities
             });
         }
 
@@ -114,8 +125,8 @@ namespace HIMS.API.Controllers.Mobile
                 .OrderBy(city => city.CityName)
                 .Select(city => new
                 {
-                    cityId = city.CityId,
-                    cityName = city.CityName
+                    value = city.CityId,
+                    text = city.CityName
                 })
                 .ToListAsync();
 
