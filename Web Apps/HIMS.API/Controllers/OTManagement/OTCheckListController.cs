@@ -9,6 +9,7 @@ using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
 using HIMS.Data;
 using HIMS.Data.Models;
+using HIMS.Services.OTManagment;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,12 +21,14 @@ namespace HIMS.API.Controllers.OTManagement
     public class OTCheckListController : BaseController
     {
         private readonly IGenericService<TOtCheckList> _repository;
+        private readonly IOTCheckListService _IOTCheckListService;
 
-        public OTCheckListController(IGenericService<TOtCheckList> repository)
+        public OTCheckListController(IGenericService<TOtCheckList> repository, IOTCheckListService iOTCheckListService)
         {
             _repository = repository;
+            _IOTCheckListService = iOTCheckListService;
         }
-       
+
         //List API
         [HttpPost]
         [Route("[action]")]
@@ -47,40 +50,52 @@ namespace HIMS.API.Controllers.OTManagement
         }
 
 
-        //Add API
+        
+
         [HttpPost]
         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Add)]
-        public async Task<ApiResponse> Post(OTCheckListModel obj)
+        
+        public async Task<ApiResponse> Post(List<OTCheckListModel> objList)
         {
-            TOtCheckList model = obj.MapTo<TOtCheckList>();
+            if (objList == null || objList.Count == 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "No data received");
 
-            if (obj.OtcheckListId == 0)
+            var addedIds = new List<long>();
+
+            foreach (var obj in objList)
             {
-                model.CreatedBy = CurrentUserId;
-                model.CreatedDate = AppTime.Now;
-                await _repository.Add(model, CurrentUserId, CurrentUserName);
+                if (obj.OtcheckListId != 0)
+                    return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Invalid params");
+
+                TOtCheckList model = obj.MapTo<TOtCheckList>();
+                await _IOTCheckListService.InsertAsync(model, CurrentUserId, CurrentUserName);
+                addedIds.Add(model.OtcheckListId);
             }
-            else
-                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  added successfully.",model.OtcheckListId);
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records added successfully.", addedIds);
         }
-        //Edit API
-        [HttpPut("{id:int}")]
+
+        [HttpPut]
         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Edit)]
-        public async Task<ApiResponse> Edit(OTCheckListModel obj)
+        
+        public async Task<ApiResponse> Edit(List<OTCheckListModel> objList)
         {
-            TOtCheckList model = obj.MapTo<TOtCheckList>();
-            if (obj.OtcheckListId == 0)
-                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-            else
+            if (objList == null || objList.Count == 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "No data received");
+
+            var updatedIds = new List<long>();
+
+            foreach (var obj in objList)
             {
-                model.ModifiedBy = CurrentUserId;
+                if (obj.OtcheckListId == 0)
+                    continue;
 
-                model.ModifiedDate = AppTime.Now;
-
-                await _repository.Update(model, CurrentUserId, CurrentUserName, new string[2] { "CreatedBy", "CreatedDate" });
+                TOtCheckList model = obj.MapTo<TOtCheckList>();
+                await _IOTCheckListService.UpdateAsync(model, CurrentUserId, CurrentUserName, new[] { "CreatedBy", "CreatedDate" });
+                updatedIds.Add(model.OtcheckListId);
             }
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  updated successfully.",model.OtcheckListId);
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records updated successfully.", updatedIds);
         }
     }
 }
