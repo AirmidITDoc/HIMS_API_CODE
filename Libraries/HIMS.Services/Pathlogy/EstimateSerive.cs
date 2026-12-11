@@ -91,44 +91,71 @@ namespace HIMS.Services.Pathlogy
                 scope.Complete();
             }      
         }
-        public virtual async Task UpdateAsync(TEstimateHeader ObjTEstimateHeader, int UserId, string Username, string[]? ignoreColumns = null)
+        public virtual async Task UpdateAsync(TEstimateHeader ObjTEstimateHeader, int CurrentUserId, string currentUserName, string[]? ignoreColumns = null)
         {
-            using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
+            using var scope = new TransactionScope(
+                TransactionScopeOption.Required,
+                new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted },
+                TransactionScopeAsyncFlowOption.Enabled);
 
+            long estimateId = ObjTEstimateHeader.EstimateId;
+            var now = AppTime.Now;
 
+           
+            var oldDetails = await _context.TEstimateDetails
+                .Where(x => x.EstimateId == estimateId)
+                .ToListAsync();
+            if (oldDetails.Count > 0)
+                _context.TEstimateDetails.RemoveRange(oldDetails);
+            await _context.SaveChangesAsync();
+
+    
+            _context.Attach(ObjTEstimateHeader);
+            var headerEntry = _context.Entry(ObjTEstimateHeader);
+            headerEntry.State = EntityState.Modified;
+
+            ObjTEstimateHeader.ModifiedBy = CurrentUserId;
+            ObjTEstimateHeader.ModifiedDate = now;
+
+         
+            var skip = new List<string>
+    {
+        nameof(TEstimateHeader.EstimateNo),
+        nameof(TEstimateHeader.CreatedBy),
+        nameof(TEstimateHeader.CreatedDate),
+        nameof(TEstimateHeader.IsCancelled),
+        nameof(TEstimateHeader.IsCancelledBy),
+        nameof(TEstimateHeader.IsCancelledDate),
+        nameof(TEstimateHeader.CancelledReason)
+    };
+            if (ignoreColumns?.Length > 0)
+                skip.AddRange(ignoreColumns);
+
+            foreach (var column in skip)
             {
-                long reservationId = ObjTEstimateHeader.EstimateId;
-
-                // Delete related details first
-                var lstAttend = await _context.TEstimateDetails
-                    .Where(x => x.EstimateId == reservationId)
-                    .ToListAsync();
-                if (lstAttend.Any())
-                    _context.TEstimateDetails.RemoveRange(lstAttend);
-
-                // Save deletion first
-                await _context.SaveChangesAsync();
-
-                // Then attach and update header
-                _context.Attach(ObjTEstimateHeader);
-                _context.Entry(ObjTEstimateHeader).State = EntityState.Modified;
-
-                _context.Entry(ObjTEstimateHeader).Property(x => x.CreatedBy).IsModified = false;
-                _context.Entry(ObjTEstimateHeader).Property(x => x.CreatedDate).IsModified = false;
-                _context.Entry(ObjTEstimateHeader).Property(x => x.EstimateNo).IsModified = false;
-
-                ObjTEstimateHeader.ModifiedBy = UserId;
-                ObjTEstimateHeader.ModifiedDate = AppTime.Now;
-
-                if (ignoreColumns?.Length > 0)
-                {
-                    foreach (var column in ignoreColumns)
-                        _context.Entry(ObjTEstimateHeader).Property(column).IsModified = false;
-                }
-
-                await _context.SaveChangesAsync();
-                scope.Complete();
+                var prop = headerEntry.Properties.FirstOrDefault(p => p.Metadata.Name == column);
+                if (prop != null)
+                    prop.IsModified = false;
             }
+
+        
+            var minSqlDate = new DateTime(1753, 1, 1);
+            foreach (var e in _context.ChangeTracker.Entries().ToList())
+            {
+                if (e.State != EntityState.Added) continue;
+
+                foreach (var p in e.Properties)
+                {
+                    if (p.Metadata.ClrType == typeof(DateTime) &&
+                        p.CurrentValue is DateTime dt && dt < minSqlDate)
+                    {
+                        p.CurrentValue = now;
+                    }
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            scope.Complete();
         }
         public virtual async Task Cancel(TEstimateHeader ObjTEstimateHeader, int UserId, string Username)
         {

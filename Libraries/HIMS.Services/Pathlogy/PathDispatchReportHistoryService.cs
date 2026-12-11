@@ -29,6 +29,12 @@ namespace HIMS.Services.Pathlogy
         {
             return await DatabaseHelper.GetGridDataBySp<TestDispatchModelDto>(model, "ps_Rtrv_dispatchTestList");
         }
+
+
+        public virtual async Task<IPagedList<ReportdispatchListDto>> PathDispattestlistasync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<ReportdispatchListDto>(model, "Rtrv_ReportdispatchList");
+        }
         public virtual async Task InsertAsync(TPathDispatchReportHistory ObjTPathDispatchReportHistory, int UserId, string Username)
         {
             using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);

@@ -98,31 +98,30 @@ namespace HIMS.API.Controllers.Pathology
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.", model.EstimateId);
         }
         [HttpPut("Edit/{id:int}")]
-        [Permission(PageCode = "EstimateList", Permission = PagePermission.Edit)]
-        public async Task<ApiResponse> Edit(EstimateModel obj)
+        [Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]
+        public async Task<ApiResponse> Edit( EstimateModel obj)
         {
-            TEstimateHeader model = obj.MapTo<TEstimateHeader>();
-            if (obj.EstimateId == 0)
+            if (obj.EstimateId == 0 )
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-            else
+
+            TEstimateHeader model = obj.MapTo<TEstimateHeader>();
+            var now = AppTime.Now;
+
+            foreach (var q in model.TEstimateDetails)
             {
-                foreach (var q in model.TEstimateDetails)
-                {
-                    if (q.EstimateDetId == 0)
-                    {
-                        q.CreatedBy = CurrentUserId;
-                        q.CreatedDate = AppTime.Now;
-                    }
-                    q.ModifiedBy = CurrentUserId;
-                    q.ModifiedDate = AppTime.Now;
-                    q.EstimateDetId = 0;
-                }
-
-                model.ModifiedDate = AppTime.Now;
-                model.ModifiedBy = CurrentUserId;
-                await _IEstimasteService.UpdateAsync(model, CurrentUserId, CurrentUserName, new string[2] { "CreatedBy", "CreatedDate" });
-
+                q.EstimateDetId = 0;
+                q.EstimateId = model.EstimateId;
+                q.CreatedBy = CurrentUserId;
+                q.CreatedDate = now;
+                q.ModifiedBy = CurrentUserId;
+                q.ModifiedDate = now;
             }
+
+            model.ModifiedBy = CurrentUserId;
+            model.ModifiedDate = now;
+
+            await _IEstimasteService.UpdateAsync(model, CurrentUserId, CurrentUserName);
+
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.", model.EstimateId);
         }
         [HttpPost("Cancel")]

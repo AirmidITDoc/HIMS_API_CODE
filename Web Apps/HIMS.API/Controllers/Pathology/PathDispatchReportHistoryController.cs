@@ -12,6 +12,7 @@ using HIMS.API.Models.Pathology;
 using Asp.Versioning;
 using HIMS.Services.Pathlogy;
 using HIMS.Data.DTO.Administration;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HIMS.API.Controllers.Pathology
 {
@@ -45,6 +46,19 @@ namespace HIMS.API.Controllers.Pathology
             return Ok(dispatchTestList.ToGridResponse(objGrid, "dispatchTest List"));
 
         }
+
+        [HttpPost("ReportdispatchList")]
+        [Permission(PageCode = "Pathology|ExternalInvestigation|LabReportDispatch", Permission = PagePermission.View)]
+     
+        public async Task<IActionResult> ReportdispatchList(GridRequestModel objGrid)
+        {
+            IPagedList<ReportdispatchListDto> ReportdispatchList = await _IPathDispatchReportHistoryService.PathDispattestlistasync(objGrid);
+            return Ok(ReportdispatchList.ToGridResponse(objGrid, "Reportdispatch List"));
+
+        }
+
+
+
 
 
         //List API Get By Id
