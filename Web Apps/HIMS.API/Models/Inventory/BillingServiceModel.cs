@@ -41,6 +41,7 @@ namespace HIMS.API.Models.Inventory
         public DateTime? EndDate { get; set; }
         public long? OfferDiscOnService { get; set; }
         public bool? IsCoupon { get; set; }
+        public DateTime? EffectiveDate { get; set; }
 
         public List<TarrifModel> ServiceMaster { get; set; }
 
