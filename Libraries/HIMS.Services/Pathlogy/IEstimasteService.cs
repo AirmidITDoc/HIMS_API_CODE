@@ -26,6 +26,9 @@ namespace HIMS.Services.Pathlogy
 
         Task Cancel(TEstimateHeader ObjTEstimateHeader, int UserId, string Username);
 
-        Task UpdateAsync(TEstimateHeader ObjTEstimateHeader, int UserId, string Username, string[]? references);
+      //  Task UpdateAsync(TEstimateHeader ObjTEstimateHeader, int UserId, string Username, string[]? references);
+     //   Task UpdateAsync(TEstimateHeader model, int CurrentUserId, string CurrentUserName, string[]? references);
+        Task UpdateAsync(TEstimateHeader model, int currentUserId, string currentUserName, string[]? ignoreColumns = null);
+        //        Task UpdateAsync(TEstimateHeader model, int currentUserId, string currentUserName);
     }
 }
