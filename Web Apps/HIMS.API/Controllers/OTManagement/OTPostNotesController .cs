@@ -71,8 +71,8 @@ namespace HIMS.API.Controllers.OTManagement
         }
         //Edit API
         [HttpPut("{id:int}")]
-       [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Edit)]
-    
+        [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Edit)]
+
         public async Task<ApiResponse> Edit(OTPostNotesModel obj)
         {
             TOtPostOpnote model = obj.MapTo<TOtPostOpnote>();
@@ -84,7 +84,7 @@ namespace HIMS.API.Controllers.OTManagement
               
                 model.ModifiedDate = AppTime.Now;
 
-                await _repository.Update(model, CurrentUserId, CurrentUserName, new string[2] { "CreatedBy", "CreatedDate" });
+                await _repository.Update(model, CurrentUserId, CurrentUserName, new string[2] { "Createdby", "CreatedDate" });
             }
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record  updated successfully.",model.OtpostNotesId);
         }
