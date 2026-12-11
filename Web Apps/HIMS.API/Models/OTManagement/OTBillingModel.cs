@@ -26,6 +26,7 @@ namespace HIMS.API.Models.OTManagement
         public long? SurgeonId { get; set; }
         public long? AnathesiaId { get; set; }
         public int CreatedBy { get; set; }
+        public long? ChargeId { get; set; }
         public ICollection<OTBillingDetailsModel>? TOtBillingDetails { get; set; } = new List<OTBillingDetailsModel>();
     }
 

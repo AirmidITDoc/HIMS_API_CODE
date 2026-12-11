@@ -11891,6 +11891,10 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.DoctorId).HasDefaultValueSql("((0))");
 
+                entity.Property(e => e.EffectiveDate)
+                    .HasColumnType("datetime")
+                    .HasColumnName("effectiveDate");
+
                 entity.Property(e => e.EmgAmt)
                     .HasColumnType("money")
                     .HasDefaultValueSql("((0))");
@@ -17387,6 +17391,10 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.DiscAmount).HasColumnType("money");
+
+                entity.Property(e => e.EmgAmount).HasColumnType("money");
+
+                entity.Property(e => e.HighRiskAmount).HasColumnType("money");
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 

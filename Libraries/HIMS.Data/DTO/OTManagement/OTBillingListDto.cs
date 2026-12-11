@@ -35,6 +35,9 @@ namespace HIMS.Data.DTO.OTManagement
         public decimal? NetAmount { get; set; }
         public long? DoctorId { get; set; }
         public string ServiceDoctorName { get; set; }
+        public long? SequenceNo { get; set; }
+        public long? ChargeId { get; set; }
+
 
     }
 }
