@@ -60,7 +60,7 @@ namespace HIMS.Services.Pathlogy
             {
                 new SqlParameter("@UnitId", SqlDbType.BigInt) { Value = UnitId }
             };
-            return await DatabaseHelper.GetGridDataBySp<UnitCompanyTestSummaryDto>(model, "ps_UnitBranchWise_CompanySummary");
+            return await DatabaseHelper.GetGridDataBySp<UnitCompanyTestSummaryDto>(model, "ps_UnitBranchWise_CompanySummary", extraParams);
         }
 
 
