@@ -48,7 +48,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("ReportdispatchList")]
-        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.View)]
+        [Permission(PageCode = "Pathology|ExternalInvestigation|LabReportDispatch", Permission = PagePermission.View)]
      
         public async Task<IActionResult> ReportdispatchList(GridRequestModel objGrid)
         {
