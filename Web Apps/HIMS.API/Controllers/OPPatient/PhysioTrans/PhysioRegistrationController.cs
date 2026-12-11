@@ -87,8 +87,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpGet("auto-complete")]
-        //[Permission(PageCode = "PhysioRegistration", Permission = PagePermission.View)]
-        [Permission]
+        [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetPhysioAutoComplete(string Keyword)
         {
             var data = _service.SearchPhysioRegistration(Keyword);
