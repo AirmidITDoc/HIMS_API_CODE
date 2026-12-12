@@ -26,8 +26,6 @@ namespace HIMS.API.Models.OTManagement
             RuleFor(x => x.Opipid).NotNull().NotEmpty().WithMessage("Opipid is required");
             RuleFor(x => x.OtpostNotesId).NotNull().NotEmpty().WithMessage("OtpostNotesId is required");
             RuleFor(x => x.OtbookingId).NotNull().NotEmpty().WithMessage("OtbookingId is required");
-            RuleFor(x => x.Otprocedure).NotNull().NotEmpty().WithMessage("Otprocedure is required");
-            RuleFor(x => x.Diagnosis).NotNull().NotEmpty().WithMessage("Diagnosis is required");
             RuleFor(x => x.Opiptype).NotNull().NotEmpty().WithMessage("Opiptype is required");
         }
     }

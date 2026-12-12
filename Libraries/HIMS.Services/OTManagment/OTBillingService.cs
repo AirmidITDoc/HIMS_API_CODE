@@ -42,7 +42,7 @@ namespace HIMS.Services.OTManagment
                 // 1) Header (stored procedure)
                 string[] AEntity = { "Opipid", "Opiptype", "OtbillDate", "OtbillTime", "OtbookingId",
             "SurgeryAmount", "DiscPerc", "DiscAmount", "EmgAmount", "HighRiskAmount",
-            "SurgeryTotalAmount", "SurgeonId", "AnathesiaId", "CreatedBy" };
+            "SurgeryTotalAmount", "SurgeonId", "AnathesiaId", "CreatedBy","ChargeId" };
 
                 var entity = objOTBilling.ToDictionary();
                 foreach (var rProperty in entity.Keys.ToList())
@@ -88,7 +88,7 @@ namespace HIMS.Services.OTManagment
                 // "OtbillingId" (property cha nav, same casing) pahije. "OTBillingId" ne key remove hot hoti
                 string[] AEntity = { "OtbillingId", "Opipid", "Opiptype", "OtbillDate", "OtbillTime", "OtbookingId",
             "SurgeryAmount", "DiscPerc", "DiscAmount", "EmgAmount", "HighRiskAmount",
-            "SurgeryTotalAmount", "SurgeonId", "AnathesiaId", "CreatedBy" };
+            "SurgeryTotalAmount", "SurgeonId", "AnathesiaId", "CreatedBy","ChargeId" };
 
                 var entity = objOTBilling.ToDictionary();
                 foreach (var rProperty in entity.Keys.ToList())

@@ -17392,6 +17392,10 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.DiscAmount).HasColumnType("money");
 
+                entity.Property(e => e.EmgAmount).HasColumnType("money");
+
+                entity.Property(e => e.HighRiskAmount).HasColumnType("money");
+
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.NetAmount).HasColumnType("money");
