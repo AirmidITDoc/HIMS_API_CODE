@@ -73,6 +73,7 @@ namespace HIMS.Data.DTO.Administration
         public long? RefDocId { get; set; }
         public string? RefDocName { get; set; }
         public string? Comments { get; set; }
+        public string? DispatchModeName { get; set; }
         public long? DispatchBy { get; set; }
         public string? DispatchByName { get; set; }
         public DateTime? DispatchOn { get; set; }
