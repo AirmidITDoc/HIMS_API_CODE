@@ -50,6 +50,10 @@ namespace HIMS.Data.DTO.Pathology
         public long? OutSourceModifiedby { get; set; }
         public DateTime? OutSourceModifiedDateTime { get; set; }
 
+        public DateTime? SampleCollectionTime { get; set; }
+        public long? SampleCollectedBy { get; set; }
+        public string? SampleCollectionByName { get; set; }
+
     }
     public class LabSampleCollectionDetailListDto
     {
