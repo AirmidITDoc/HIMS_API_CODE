@@ -22,11 +22,13 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
     {
         private readonly IGenericService<TPhysioAssessment> _repository;
         private readonly IPhysioAssessmentService _service;
+        private readonly Data.Models.HIMSDbContext _context;
 
-        public PhysioAssessmentController(IGenericService<TPhysioAssessment> repository, IPhysioAssessmentService service)
+        public PhysioAssessmentController(IGenericService<TPhysioAssessment> repository, IPhysioAssessmentService service, HIMSDbContext context)
         {
             _repository = repository;
             _service = service;
+            _context = context;
         }
 
         [HttpGet("{id?}")]
@@ -43,7 +45,6 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
 
         [HttpPost]
         [Permission(PageCode = "PhysioAssessment", Permission = PagePermission.Add)]
-        //[AllowAnonymous]
         public async Task<ApiResponse> Post(PhysioAssessmentModel obj)
         {
             if (obj.AssessmentId != 0)
@@ -52,6 +53,9 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
             TPhysioAssessment model = obj.MapTo<TPhysioAssessment>();
             model.CreatedBy = CurrentUserId;
             model.CreatedDate = AppTime.Now;
+            var numbers = await _context.TPhysioAssessments.Where(x => x.AssessmentNo != null && x.AssessmentNo.StartsWith("ASM-")).Select(x => x.AssessmentNo).ToListAsync();
+            int nextNo = numbers.Select(x => int.TryParse(x.Substring(4), out int n) ? n : 0).DefaultIfEmpty(0).Max() + 1;
+            model.AssessmentNo = "ASM-" + nextNo.ToString("D3");
             await _repository.Add(model, CurrentUserId, CurrentUserName);
 
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.");

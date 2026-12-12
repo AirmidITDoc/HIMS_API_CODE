@@ -27,5 +27,9 @@ namespace HIMS.Data.DTO.OPPatient.PhysioTherapy
         public int TherapistId { get; set; }
         public int UnitId { get; set; }
         public string? UserName { get; set; }
+        public long? Opipid { get; set; }
+        public byte? Opiptype { get; set; }
+        public string? PatientName { get; set; }
+        public string? RegNo { get; set; }
     }
 }

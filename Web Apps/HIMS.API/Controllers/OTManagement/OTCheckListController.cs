@@ -54,7 +54,7 @@ namespace HIMS.API.Controllers.OTManagement
 
         [HttpPost]
         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Add)]
-        
+        //[AllowAnonymous]
         public async Task<ApiResponse> Post(List<OTCheckListModel> objList)
         {
             if (objList == null || objList.Count == 0)
@@ -77,7 +77,7 @@ namespace HIMS.API.Controllers.OTManagement
 
         [HttpPut]
         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Edit)]
-        
+       // [AllowAnonymous]
         public async Task<ApiResponse> Edit(List<OTCheckListModel> objList)
         {
             if (objList == null || objList.Count == 0)

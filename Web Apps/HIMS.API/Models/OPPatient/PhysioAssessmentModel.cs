@@ -30,7 +30,6 @@ namespace HIMS.API.Models.OPPatient
         public PhysioAssessmentModelValidator()
         {
             RuleFor(x => x.PhysioId).GreaterThan(0).WithMessage("Physio registration is required");
-            RuleFor(x => x.AssessmentNo).NotNull().NotEmpty().WithMessage("Assessment No is required");
             RuleFor(x => x.AssessmentType).NotNull().NotEmpty().WithMessage("Assessment Type is required");
             RuleFor(x => x.AssessmentDate).NotEmpty().WithMessage("Assessment Date is required");
             RuleFor(x => x.PainScore).InclusiveBetween((byte)0, (byte)10).When(x => x.PainScore.HasValue).WithMessage("Pain score must be between 0 and 10");
