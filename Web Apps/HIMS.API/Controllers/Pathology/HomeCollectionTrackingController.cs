@@ -32,8 +32,7 @@ namespace HIMS.API.Controllers.Pathology
 
         }
         [HttpGet("{id?}")]
-        // [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        [AllowAnonymous]
+        [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<ApiResponse> Get(int id)
         {
             if (id == 0)
@@ -47,8 +46,7 @@ namespace HIMS.API.Controllers.Pathology
 
 
         [HttpPost("Insert")]
-        //    [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Add)]
-        [AllowAnonymous]
+        [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(HomeCollectionTrackingModel obj)
         {
             THomeCollectionTracking model = obj.MapTo<THomeCollectionTracking>();
@@ -67,8 +65,7 @@ namespace HIMS.API.Controllers.Pathology
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.", model.HctrackingId);
         }
         [HttpPut("Edit/{id:int}")]
-        //   [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Edit)]
-        [AllowAnonymous]
+        [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(HomeCollectionTrackingModel obj)
         {
             THomeCollectionTracking model = obj.MapTo<THomeCollectionTracking>();
