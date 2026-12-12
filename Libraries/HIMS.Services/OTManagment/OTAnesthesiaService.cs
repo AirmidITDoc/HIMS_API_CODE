@@ -1,4 +1,5 @@
-﻿using HIMS.Data.DTO.OTManagement;
+﻿using HIMS.Core.Infrastructure;
+using HIMS.Data.DTO.OTManagement;
 using HIMS.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -24,7 +25,16 @@ namespace HIMS.Services.OTManagment
             {
                 _context.TOtAnesthesiaRecords.Add(ObjTOtAnesthesiaRecord);
                 await _context.SaveChangesAsync();
+                var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == ObjTOtAnesthesiaRecord.Opipid && x.Opiptype == ObjTOtAnesthesiaRecord.Opiptype && x.WorkflowId == 8);
 
+                if (workflowAction != null)
+                {
+                    workflowAction.ActionStatus = "Completed";
+                    workflowAction.ModifiedBy = UserId;
+                    workflowAction.ModifiedDate = AppTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
                 scope.Complete();
             }
         }
@@ -75,7 +85,16 @@ namespace HIMS.Services.OTManagment
                 }
 
                 await _context.SaveChangesAsync();
+                var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == ObjTOtAnesthesiaRecord.Opipid && x.Opiptype == ObjTOtAnesthesiaRecord.Opiptype && x.WorkflowId == 8);
 
+                if (workflowAction != null)
+                {
+                    workflowAction.ActionStatus = "Completed";
+                    workflowAction.ModifiedBy = UserId;
+                    workflowAction.ModifiedDate = AppTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
                 scope.Complete();
             }
         }

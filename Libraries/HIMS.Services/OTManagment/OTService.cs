@@ -105,7 +105,7 @@ namespace HIMS.Services.IPPatient
                 _context.TOtReservationHeaders.Add(ObjTOtReservationHeader);
                 await _context.SaveChangesAsync(UserId, Username);       // fixed
 
-
+   
                 scope.Complete();
             }
         }
@@ -158,7 +158,7 @@ namespace HIMS.Services.IPPatient
                 }
 
                 await _context.SaveChangesAsync(UserId, Username);       // fixed
-
+       
                 scope.Complete();
             }
         }
@@ -561,7 +561,17 @@ DateTime ToDate)
 
                 _context.TOtReservationCheckInOuts.Add(objTOtReservationCheckInOut);
                 await _context.SaveChangesAsync();
+                // Update Patient Workflow Action
+                var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == objTOtReservationCheckInOut.Opipid && x.Opiptype == Convert.ToInt64(objTOtReservationCheckInOut.Opiptype) && x.WorkflowId == 2);
 
+                if (workflowAction != null)
+                {
+                    workflowAction.ActionStatus = "Completed";
+                    workflowAction.ModifiedBy = UserId;
+                    workflowAction.ModifiedDate = AppTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
                 scope.Complete();
             }
         }
@@ -594,6 +604,17 @@ DateTime ToDate)
               
 
                 await _context.SaveChangesAsync();
+                // Update Patient Workflow Action
+                var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == objTOtReservationCheckInOut.Opipid && x.Opiptype == Convert.ToInt64(objTOtReservationCheckInOut.Opiptype) && x.WorkflowId == 2);
+
+                if (workflowAction != null)
+                {
+                    workflowAction.ActionStatus = "Completed";
+                    workflowAction.ModifiedBy = UserId;
+                    workflowAction.ModifiedDate = AppTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
                 scope.Complete();
             }
         }
