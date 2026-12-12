@@ -177,7 +177,7 @@ namespace HIMS.Data.DTO.OTManagement
 
         public string BedName { get; set; }
         public string RoomName { get; set; }
-        public string DoctorName { get; set; }
+        public string ConsultantDoctorName { get; set; }
 
         public long? OTCheckListId { get; set; }
         public long? OTCheckInId { get; set; }
@@ -185,5 +185,33 @@ namespace HIMS.Data.DTO.OTManagement
         public long? MaterialConsumptionId { get; set; }
         public long? AnesthesiaId { get; set; }
         public long? OTPostNotesId { get; set; }
+
+
+        public  string? BloodGroup { get; set; }
+        public long? CategoryTypeId { get; set; }
+        public string? EstimateTime { get; set; }
+        public bool? IsCancelled { get; set; }
+        public long? DepartmentId { get; set; }
+        public long? CompanyId { get; set; }
+        public long? RegId { get; set; }
+        public long? SurgeryCategoryId { get; set; }
+        public long? SurgeryId { get; set; }
+        public string? SurgeryPart { get; set; }
+        public DateTime? SurgeryFromTime { get; set; }
+        public DateTime? SurgeryEndTime { get; set; }
+        public double? SurgeryDuration { get; set; }
+        public bool? IsPrimary { get; set; }
+        public long? SurgeonId { get; set; }
+        public string? SurgeonName { get; set; }
+        public long? AnesthetistId { get; set; }
+        public string? AnesthesiaName { get; set; }
+        public string? SurgeryType { get; set; }
+        public long? OTBillingId { get; set; }
+        public string? AnesthesiaType { get; set; }
+        public int? AnesthesiaTypeId { get; set; }
+        public long? BedId { get; set; }
+        public long? RoomId { get; set; }
+        public string? CategoryType { get; set; }
+
     }
 }
