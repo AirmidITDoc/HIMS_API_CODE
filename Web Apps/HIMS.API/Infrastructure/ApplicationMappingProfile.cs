@@ -110,6 +110,7 @@ namespace HIMS.API.Infrastructure
 
 
 
+
             CreateMap<TDeathCertificate, DeathCertificateModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TMrdtemplate, MRDTemplateModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 
@@ -589,6 +590,8 @@ namespace HIMS.API.Infrastructure
             CreateMap<TCurrentStock, CurrentStockMaterialModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<THomeCollectionRegistrationInfo, HomeCollectionModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<THomeCollectionServiceDetail, HomeCollectionServiceDetailModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<THomeCollectionTracking, HomeCollectionTrackingModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+
 
             CreateMap<TCurrentStock, IssueToDepartmentModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 

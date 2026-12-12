@@ -461,6 +461,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<TCardMemberDetGrp> TCardMemberDetGrps { get; set; } = null!;
         public virtual DbSet<TCardMemberHeader> TCardMemberHeaders { get; set; } = null!;
         public virtual DbSet<TCertificateInformation> TCertificateInformations { get; set; } = null!;
+        public virtual DbSet<TChargesServiceDetDet> TChargesServiceDetDets { get; set; } = null!;
         public virtual DbSet<TChrgComp> TChrgComps { get; set; } = null!;
         public virtual DbSet<TCompBl> TCompBls { get; set; } = null!;
         public virtual DbSet<TCompBlDt> TCompBlDts { get; set; } = null!;
@@ -522,6 +523,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<THomeCollectionPatientRegistartion> THomeCollectionPatientRegistartions { get; set; } = null!;
         public virtual DbSet<THomeCollectionRegistrationInfo> THomeCollectionRegistrationInfos { get; set; } = null!;
         public virtual DbSet<THomeCollectionServiceDetail> THomeCollectionServiceDetails { get; set; } = null!;
+        public virtual DbSet<THomeCollectionTracking> THomeCollectionTrackings { get; set; } = null!;
         public virtual DbSet<THomeDeliveryOrder> THomeDeliveryOrders { get; set; } = null!;
         public virtual DbSet<TImmunizatoinInfo> TImmunizatoinInfos { get; set; } = null!;
         public virtual DbSet<TIndentDetail> TIndentDetails { get; set; } = null!;
@@ -13053,6 +13055,26 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.VisitId).HasColumnName("VisitID");
             });
 
+            modelBuilder.Entity<TChargesServiceDetDet>(entity =>
+            {
+                entity.HasKey(e => e.ChargesDetId)
+                    .HasName("PK_T_ChargesServiceDets");
+
+                entity.ToTable("T_ChargesServiceDet_Dets");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.PatientCouponNo).HasMaxLength(20);
+
+                entity.Property(e => e.ServiceCouponNo).HasMaxLength(20);
+
+                entity.Property(e => e.ServiceName).HasMaxLength(255);
+
+                entity.Property(e => e.Status).HasMaxLength(20);
+            });
+
             modelBuilder.Entity<TChrgComp>(entity =>
             {
                 entity.HasNoKey();
@@ -15091,6 +15113,29 @@ namespace HIMS.Data.Models
                     .WithMany(p => p.THomeCollectionServiceDetails)
                     .HasForeignKey(d => d.HomeCollectionId)
                     .HasConstraintName("FK_T_HomeCollectionServiceDetails_T_HomeCollectionRegistrationInfo");
+            });
+
+            modelBuilder.Entity<THomeCollectionTracking>(entity =>
+            {
+                entity.HasKey(e => e.HctrackingId);
+
+                entity.ToTable("T_HomeCollectionTracking");
+
+                entity.Property(e => e.HctrackingId).HasColumnName("HCTrackingId");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Hcid).HasColumnName("HCId");
+
+                entity.Property(e => e.HctrackingNo)
+                    .HasMaxLength(30)
+                    .HasColumnName("HCTrackingNo");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Status).HasMaxLength(50);
+
+                entity.Property(e => e.TranDatetime).HasColumnType("datetime");
             });
 
             modelBuilder.Entity<THomeDeliveryOrder>(entity =>
