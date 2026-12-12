@@ -48,7 +48,19 @@ namespace HIMS.API.Controllers.Mobile
                 data = cities
             });
         }
+        [HttpGet("dropdown/State")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetState()
+        {
+            var cities = await GetStateAsync();
 
+            return Ok(new
+            {
+                statusCode = 200,
+                message = "Cities retrieved successfully.",
+                data = cities
+            });
+        }
         [HttpGet("prefixes")]
         [AllowAnonymous]
         public async Task<IActionResult> GetPrefixes()
@@ -129,6 +141,33 @@ namespace HIMS.API.Controllers.Mobile
                     text = city.CityName
                 })
                 .ToListAsync();
+
+            return cities.Cast<object>().ToList();
+        }
+
+
+        private async Task<List<object>> GetStateAsync()
+        {
+            var cities = await (
+                from city in _db.MCityMasters.AsNoTracking()
+                join state in _db.MStateMasters.AsNoTracking()
+                    on city.StateId equals state.StateId into stateGroup
+                from state in stateGroup.DefaultIfEmpty()
+
+                join country in _db.MCountryMasters.AsNoTracking()
+                    on state.CountryId equals country.CountryId into countryGroup
+                from country in countryGroup.DefaultIfEmpty()
+
+                select new
+                {
+                    value = city.CityId,
+                    text = city.CityName,
+                    StateName = state != null ? state.StateName : null,
+                    StateId = state != null ? state.StateId : (long?)null,
+                    CountryId = country != null ? country.CountryId : (long?)null,
+                    CountryName = country != null ? country.CountryName : null
+                }
+            ).ToListAsync();
 
             return cities.Cast<object>().ToList();
         }
