@@ -15087,6 +15087,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.Remark).HasMaxLength(255);
+
+                entity.Property(e => e.StatusLabel).HasMaxLength(100);
             });
 
             modelBuilder.Entity<THomeCollectionServiceDetail>(entity =>

@@ -213,5 +213,19 @@ namespace HIMS.Data.DTO.OTManagement
         public long? RoomId { get; set; }
         public string? CategoryType { get; set; }
 
+        public string? AdmissionDate { get; set; }
+        public string? AgeGender { get; set; }
+        public long? SubSpecialtyId { get; set; }
+        public string? SubSpecialtyName { get; set; }
+        public long? SpecialtyId { get; set; }
+        public string? SpecialtyName { get; set; }
+        public decimal? SurgeryAmount { get; set; }
+        public string? Grade_LevelId { get; set; }
+        public string? Grade_Level { get; set; }
+
+
+
+
+
     }
 }
