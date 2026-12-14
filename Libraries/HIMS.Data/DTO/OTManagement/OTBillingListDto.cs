@@ -41,5 +41,9 @@ namespace HIMS.Data.DTO.OTManagement
         public decimal? DetHighRiskAmount { get; set; }
         public string? SurgeryName { get; set; }
         public long SurgeryId { get; set; }
+
+        public long ServiceDoctorId { get; set; }
+        public decimal? TotalAmt { get; set; }
+
     }
 }
