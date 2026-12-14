@@ -86,7 +86,7 @@ namespace HIMS.API.Controllers.Mobile
             return Ok(new
             {
                 statusCode = 200,
-                message = "Cities retrieved successfully.",
+                message = "State retrieved successfully.",
                 data = cities
             });
         }
@@ -202,7 +202,7 @@ namespace HIMS.API.Controllers.Mobile
         }
 
         [HttpPost("MobileViewReportFromDB")]
-      
+        [AllowAnonymous]
         public async Task<IActionResult> ViewReportFromDB(ReportRequestModel model)
         {
             Tuple<byte[], string> byteFile = null;
@@ -260,6 +260,7 @@ namespace HIMS.API.Controllers.Mobile
 
 
         [HttpPost("MobileHomeCollectionTrackingInsert")]
+        [AllowAnonymous]
         public async Task<ApiResponse> Insert(HomeCollectionTrackingModel obj)
         {
             THomeCollectionTracking model = obj.MapTo<THomeCollectionTracking>();
@@ -278,6 +279,7 @@ namespace HIMS.API.Controllers.Mobile
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.", model.HctrackingId);
         }
         [HttpPut("MobileHomeCollectionTrackingEdit/{id:int}")]
+        [AllowAnonymous]
         public async Task<ApiResponse> Edit(HomeCollectionTrackingModel obj)
         {
             THomeCollectionTracking model = obj.MapTo<THomeCollectionTracking>();
@@ -305,7 +307,8 @@ namespace HIMS.API.Controllers.Mobile
 
 
         [HttpPost("MobileHomeCollectionRegistrationInsert")]
- 
+        [AllowAnonymous]
+
         public async Task<ApiResponse> Insert(HomeCollectionModel obj)
         {
             THomeCollectionRegistrationInfo model = obj.MapTo<THomeCollectionRegistrationInfo>();
@@ -329,7 +332,8 @@ namespace HIMS.API.Controllers.Mobile
         }
 
         [HttpPut("MobileHomeCollectionRegistrationEdit/{id:int}")]
-       
+        [AllowAnonymous]
+
         public async Task<ApiResponse> Edit(HomeCollectionModel obj)
         {
             THomeCollectionRegistrationInfo model = obj.MapTo<THomeCollectionRegistrationInfo>();
@@ -358,6 +362,7 @@ namespace HIMS.API.Controllers.Mobile
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.", model.HomeCollectionId);
         }
         [HttpPost("MobilePatientRegistrationPaidBill")]
+        [AllowAnonymous]
 
         public async Task<ApiResponse> InsertPaidBill(LabRegistrationModels obj)
         {
@@ -381,6 +386,7 @@ namespace HIMS.API.Controllers.Mobile
         }
 
         [HttpPost("MobilePatientRegistrationcreditbill")]
+        [AllowAnonymous]
 
         public async Task<ApiResponse> InsertSP(LabRegistrationModels obj)
         {
