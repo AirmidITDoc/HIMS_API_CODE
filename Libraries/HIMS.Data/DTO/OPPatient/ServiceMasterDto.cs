@@ -28,6 +28,7 @@ namespace HIMS.Data.DTO.OPPatient
         public DateTime? EndDate { get; set; }
         public long? OfferDiscOnService { get; set; }
         public bool? IsCoupon { get; set; }
+        public  long? QtyLimit { get; set; }
 
     }
     public class UserCashCounterMasterDTO
