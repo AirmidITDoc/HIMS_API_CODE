@@ -75,6 +75,8 @@ namespace HIMS.Data.DTO.Pathology
 
         public int? TotalServiceCount { get; set; }
         public decimal? TotalNetAmount { get; set; }
+        public long? HomeCollectionId { get; set; }
+
 
 
 

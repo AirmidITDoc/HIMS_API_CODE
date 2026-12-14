@@ -80,6 +80,22 @@ namespace HIMS.API.Controllers.Inventory
         }
 
 
-        
+        [HttpPost("UpdateEDMX")]
+        [Permission(PageCode = "MaterialConsumption", Permission = PagePermission.Edit)]
+        public async Task<ApiResponse> UpdateEDMX(MaterialConsumptionHeader obj)
+        {
+            if (obj.MaterialConsumption.MaterialConsumptionId == 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            TMaterialConsumptionHeader model = obj.MaterialConsumption.MapTo<TMaterialConsumptionHeader>();
+            List<TCurrentStock> ObjCurrentStock = obj.CurrentStockUpdate.MapTo<List<TCurrentStock>>();
+
+            model.ModifiedBy = CurrentUserId;
+            await _IMaterialConsumption.UpdateAsync(model, ObjCurrentStock, CurrentUserId, CurrentUserName);
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"Material Consumption updated successfully.", model.MaterialConsumptionId);
+        }
+
+
     }
 }

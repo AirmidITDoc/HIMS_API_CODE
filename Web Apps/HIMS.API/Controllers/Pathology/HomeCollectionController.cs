@@ -90,8 +90,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("homeCollectionPatientCountList")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-       // [Permission]
+      //  [AllowAnonymous]
         public async Task<IActionResult> PatientList(GridRequestModel objGrid)
         {
             IPagedList<HomeCollectionPatientListDto> homeCollectionPatientList = await _IHomeCollectionService.HomeGetListAsync(objGrid);
@@ -100,8 +99,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("HomeCollectionRegistrationInfoList")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-      //  [Permission]
+    //    [AllowAnonymous]
         public async Task<IActionResult> ListHomeCollection(GridRequestModel objGrid)
         {
             long UnitId = Context.UnitId;
