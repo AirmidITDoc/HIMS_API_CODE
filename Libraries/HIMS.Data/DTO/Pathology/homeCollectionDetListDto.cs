@@ -57,7 +57,9 @@ namespace HIMS.Data.DTO.Pathology
         public bool? IsCancel { get; set; }
         public long? IsCancelledBy { get; set; }
         public DateTime? IsCancelledDate { get; set; }
-        public long? Status { get; set; }
+        public long? StatusId { get; set; }
+        public string? StatusLabel { get; set; }
+
         public string? HospitalName { get; set; }
         public string? UserName { get; set; }
         public string? Phlebotomist { get; set; }

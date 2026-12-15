@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Transactions;
+using HIMS.Core.Infrastructure;
 using HIMS.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,11 +19,38 @@ namespace HIMS.Services.Pathlogy
         }
 
 
+        //public virtual async Task InsertAsync(THomeCollectionTracking ObjTHomeCollectionTracking, int UserId, string Username)
+        //{
+        //    using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
+        //    {
+        //        _context.THomeCollectionTrackings.Add(ObjTHomeCollectionTracking);
+        //        await _context.SaveChangesAsync();
+
+        //        scope.Complete();
+        //    }
+        //}
         public virtual async Task InsertAsync(THomeCollectionTracking ObjTHomeCollectionTracking, int UserId, string Username)
         {
-            using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
+            using var scope = new TransactionScope(TransactionScopeOption.Required,
+                new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+                TransactionScopeAsyncFlowOption.Enabled);
             {
+                // 1. Insert tracking row
                 _context.THomeCollectionTrackings.Add(ObjTHomeCollectionTracking);
+
+                // 2. Update status on the registration row
+                var reg = await _context.THomeCollectionRegistrationInfos
+                    .FirstOrDefaultAsync(x => x.HomeCollectionId == ObjTHomeCollectionTracking.Hcid);
+
+                if (reg != null)
+                {
+                    reg.StatusId = ObjTHomeCollectionTracking.StatusId;
+                    reg.StatusLabel = ObjTHomeCollectionTracking.Status;
+                    //reg.ModifiedBy = UserId;
+                    //reg.ModifiedDate = AppTime.Now;
+                }
+
+                // One SaveChanges writes both changes together
                 await _context.SaveChangesAsync();
 
                 scope.Complete();
