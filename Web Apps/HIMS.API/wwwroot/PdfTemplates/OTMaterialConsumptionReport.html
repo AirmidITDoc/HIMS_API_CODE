@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Consumption Report</title>
+</head>
+
+<body>
+
+    <div class="main-content-wrapper" #WorkorderTemplate>
+
+        <div class="invoice-box"
+             style="max-width:1000px;margin:0 auto;font-size:13px;line-height:24px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#000;">
+
+            <table style="width:100%;border-collapse:collapse;line-height:inherit;text-align:left;">
+
+                <!-- Hospital Header -->
+                <tr class="top-header-row">
+                    {{NewHeader}}
+                </tr>
+
+                <!-- Report Title -->
+                <tr>
+                    <td>
+                        <table style="width:100%;border-collapse:collapse;">
+                            <tr style="font-size:16px;">
+                                <td style="border-bottom:1px solid #000;padding:6px;">
+                                    <b>MATERIAL CONSUMPTION REPORT</b>
+                                </td>
+
+                                <td style="border-bottom:1px solid #000;padding:6px;text-align:right;">
+                                    <b>Print Date : {{CurrentDate}}</b>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Patient and Consumption Details -->
+                <tr>
+                    <td>
+                        <table style="width:100%;border-collapse:collapse;font-size:18px;margin-top:10px;">
+
+                            <tr>
+                                <td style="padding:4px;width:50%;">
+                                    <b>Patient Name :</b>
+                                    {{PatientName}}
+                                </td>
+
+                                <td style="padding:4px;width:50%;">
+                                    <b>UHID :</b>
+                                    {{RegNo}}
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td style="padding:4px;">
+                                    <b>From Store Name :</b>
+                                    {{StoreName}}
+                                </td>
+
+                                <td style="padding:4px;">
+                                    <b>Consumption Time :</b>
+                                    {{ConsumptionTime}}
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td style="padding:4px;">
+                                    <b>Consumption Date :</b>
+                                    {{ConsumptionDate}}
+                                </td>
+
+                                <td style="padding:4px;">
+                                    <b>Consumption No :</b>
+                                    {{ConsumptionNo}}
+                                </td>
+                            </tr>
+
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Separator -->
+                <tr>
+                    <td style="padding-top:10px;">
+                        <hr style="border:0;border-top:1px solid #000;">
+                    </td>
+                </tr>
+
+                <!-- Item Details -->
+                <tr>
+                    <td>
+                        <table style="width:100%;border-collapse:collapse;margin-top:10px;">
+
+                            <thead>
+                                <tr style="font-size:17px;font-weight:bold;">
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;width:7%;">
+                                        Sr.No
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;width:26%;">
+                                        Item Name
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;width:8%;">
+                                        Qty
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;width:14%;">
+                                        MRP / Unit
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;width:14%;">
+                                        Total MRP
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;width:15%;">
+                                        Landed Rate / Unit
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;width:16%;">
+                                        Total Landed Amount
+                                    </td>
+
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <!--ITEMS_SP1-->
+
+                                <tr style="font-size:16px;">
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;">
+                                        {{SrNo}}
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:left;padding:6px;">
+                                        {{ItemName}}
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:center;padding:6px;">
+                                        {{Qty}}
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:right;padding:6px;">
+                                        {{PerUnitMRPRate}}
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:right;padding:6px;">
+                                        {{MRPTotalAmount}}
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:right;padding:6px;">
+                                        {{PerUnitLandedRate}}
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:right;padding:6px;">
+                                        {{LandedTotalAmount}}
+                                    </td>
+
+                                </tr>
+
+                                <!--/ITEMS_SP1-->
+
+                            </tbody>
+
+                            <!-- Final Total Row -->
+                            <tfoot>
+
+                                <tr style="font-size:18px;font-weight:bold;">
+
+                                    <td colspan="3"
+                                        style="border:1px solid #000;padding:8px;text-align:right;">
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:center;padding:8px;">
+                                        TOTAL
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:right;padding:8px;">
+                                        {{T_TotalMrpAmount}}
+                                    </td>
+
+                                    <td style="border:1px solid #000;padding:8px;">
+                                    </td>
+
+                                    <td style="border:1px solid #000;text-align:right;padding:8px;">
+                                        {{T_TotalLandAmount}}
+                                    </td>
+
+                                </tr>
+
+                            </tfoot>
+
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <table style="width:100%;border-collapse:collapse;margin-top:25px;">
+
+                            <tr>
+
+                                <td style="padding:8px;text-align:left;vertical-align:top;">
+                                    <b>Remark :</b>
+                                    {{Remark}}
+                                </td>
+
+                                <td style="padding:8px;text-align:right;vertical-align:top;">
+                                    <b>{{UserName}}</b>
+                                    <br>
+                                    Authorized Signature
+                                </td>
+
+                            </tr>
+
+                            
+
+                        </table>
+                    </td>
+                </tr>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
