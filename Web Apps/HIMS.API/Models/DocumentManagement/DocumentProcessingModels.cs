@@ -1,0 +1,143 @@
+namespace HIMS.API.Models.DocumentManagement
+{
+    public sealed class BulkStickerSelection
+    {
+        public long PatientId { get; set; }
+        public long AdmissionId { get; set; }
+        public List<long> CategoryIds { get; set; } = new();
+    }
+
+    public sealed class BulkStickerRequest
+    {
+        public List<BulkStickerSelection> Requests { get; set; } = new();
+    }
+
+    public sealed class DocumentReassignmentRequest
+    {
+        public long PatientId { get; set; }
+        public long AdmissionId { get; set; }
+        public long CategoryId { get; set; }
+    }
+
+    public sealed class ProcessingBatchResponse
+    {
+        public long Id { get; set; }
+        public string BatchNumber { get; set; } = "";
+        public DateTime UploadDate { get; set; }
+        public int UploadedById { get; set; }
+        public string UploadedByName { get; set; } = "";
+        public string Source { get; set; } = "";
+        public string Status { get; set; } = "";
+        public int Progress { get; set; }
+        public int TotalFiles { get; set; }
+        public int ProcessedFiles { get; set; }
+        public int Successful { get; set; }
+        public int Failed { get; set; }
+        public DateTime? StartedAt { get; set; }
+        public DateTime? CompletedAt { get; set; }
+        public long? ProcessingMilliseconds { get; set; }
+        public string DuplicateAction { get; set; } = "";
+        public ProcessingSummaryResponse? Summary { get; set; }
+        public List<ProcessingItemResponse>? Documents { get; set; }
+    }
+
+    public class ProcessingItemResponse
+    {
+        public long Id { get; set; }
+        public string FileName { get; set; } = "";
+        public long FileSize { get; set; }
+        public string Status { get; set; } = "";
+        public string Identification { get; set; } = "";
+        public string? DocumentTrackingId { get; set; }
+        public string? BarcodeValue { get; set; }
+        public decimal? Confidence { get; set; }
+        public long? PatientId { get; set; }
+        public string? PatientName { get; set; }
+        public string? RegistrationNo { get; set; }
+        public string? VisitNo { get; set; }
+        public long? CategoryId { get; set; }
+        public string? Category { get; set; }
+        public string? ErrorMessage { get; set; }
+        public long? ProcessingMilliseconds { get; set; }
+    }
+
+    public sealed class ReviewDocumentResponse : ProcessingItemResponse
+    {
+        public long BatchId { get; set; }
+        public string BatchNumber { get; set; } = "";
+        public DateTime UploadDate { get; set; }
+        public string UploadedByName { get; set; } = "";
+        public string? PreviewUrl { get; set; }
+        public string? OcrText { get; set; }
+        public long? SuggestedPatientId { get; set; }
+        public string? SuggestedPatientName { get; set; }
+        public string? SuggestedUhid { get; set; }
+    }
+
+    public sealed class ProcessingSummaryResponse
+    {
+        public int TotalFiles { get; set; }
+        public int SuccessfullyProcessed { get; set; }
+        public int AutoClassified { get; set; }
+        public int OcrProcessed { get; set; }
+        public int Failed { get; set; }
+        public int ManualReviewRequired { get; set; }
+        public int DuplicateDocuments { get; set; }
+        public int InvalidBarcode { get; set; }
+        public int PatientsProcessed { get; set; }
+        public decimal BarcodeSuccessRate { get; set; }
+        public decimal OcrSuccessRate { get; set; }
+        public decimal FailurePercentage { get; set; }
+        public long AverageProcessingMilliseconds { get; set; }
+        public long TotalProcessingMilliseconds { get; set; }
+        public List<ProcessingCategorySummary> CategorySummary { get; set; } = new();
+        public List<ProcessingPatientSummary> PatientSummary { get; set; } = new();
+    }
+
+    public sealed class ProcessingCategorySummary
+    {
+        public string Category { get; set; } = "";
+        public int Count { get; set; }
+    }
+
+    public sealed class ProcessingPatientSummary
+    {
+        public long PatientId { get; set; }
+        public string PatientName { get; set; } = "";
+        public string Uhid { get; set; } = "";
+        public int Count { get; set; }
+    }
+
+    public sealed class ProcessingAuditResponse
+    {
+        public long Id { get; set; }
+        public string Action { get; set; } = "";
+        public string ActivityType { get; set; } = "";
+        public string? BatchNumber { get; set; }
+        public string? TrackingId { get; set; }
+        public string? PatientName { get; set; }
+        public string? Category { get; set; }
+        public string? FileName { get; set; }
+        public string Status { get; set; } = "";
+        public long UserId { get; set; }
+        public string UserName { get; set; } = "";
+        public DateTime Timestamp { get; set; }
+        public string? Details { get; set; }
+        public string? Source { get; set; }
+    }
+
+    public sealed class DocumentProcessingQuery
+    {
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+        public string? UploadedBy { get; set; }
+        public string? BatchNumber { get; set; }
+        public string? Patient { get; set; }
+        public string? User { get; set; }
+        public string? Category { get; set; }
+        public string? Status { get; set; }
+        public string? Source { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
+}

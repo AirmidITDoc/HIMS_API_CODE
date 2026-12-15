@@ -30,11 +30,12 @@ namespace HIMS.API.Models.Pathology
         public bool? IsCancel { get; set; }
         public long? IsCancelledBy { get; set; }
         public DateTime? IsCancelledDate { get; set; }
-        public long? Status { get; set; }
+        public long? StatusId { get; set; }
         public long? PatientType { get; set; }
         public long? AddressId { get; set; }
         public string? CollectionTimeFrom { get; set; }
         public string? CollectionTimeTo { get; set; }
+        public string? StatusLabel { get; set; }
 
         public List<HomeCollectionServiceDetailModel> THomeCollectionServiceDetails { get; set; }
 

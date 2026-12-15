@@ -222,6 +222,8 @@ namespace HIMS.Data.DTO.OTManagement
         public decimal? SurgeryAmount { get; set; }
         public string? Grade_LevelId { get; set; }
         public string? Grade_Level { get; set; }
+        public string? SurgeryDate { get; set; }
+
 
 
 
