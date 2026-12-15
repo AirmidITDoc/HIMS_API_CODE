@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using HIMS.Data.DTO.OPPatient;
+using HIMS.API.Utility;
 
 static void Require(bool condition, string message)
 {
@@ -223,12 +224,39 @@ try
     Require(!validator.Validate(invalidSelection).IsValid,
         "An upload with no patient/admission/registration/visit selection was accepted.");
 
+    var processingService = DispatchProxy.Create<IDocumentProcessingService, ProcessingServiceProxy>();
+    var processingController = new DocumentProcessingController(processingService, null!)
+    {
+        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+    };
+    var emptyQuery = new DocumentProcessingQuery();
+    var batches = await processingController.GetBatches(emptyQuery);
+    var reviews = await processingController.GetReviewQueue(emptyQuery);
+    var audits = await processingController.GetAudits(emptyQuery);
+    Require(batches.Value?.StatusCode == 200 &&
+            reviews.Value?.StatusCode == 200 &&
+            audits.Value?.StatusCode == 200,
+        "Empty processing page queries returned a bad request instead of normalized empty pages.");
+
     Console.WriteLine("PASS: document storage sanitization, naming collision, and input validation.");
 }
+
 finally
 {
     if (Directory.Exists(testRoot))
         Directory.Delete(testRoot, true);
+}
+
+public class ProcessingServiceProxy : DispatchProxy
+{
+    protected override object? Invoke(MethodInfo? method, object?[]? args) => method!.Name switch
+    {
+        "HasSchemaAsync" => Task.FromResult(true),
+        "GetBatchesAsync" => Task.FromResult((new List<ProcessingBatchResponse>(), 0)),
+        "GetReviewQueueAsync" => Task.FromResult((new List<ReviewDocumentResponse>(), 0)),
+        "GetAuditsAsync" => Task.FromResult((new List<ProcessingAuditResponse>(), 0)),
+        _ => throw new InvalidOperationException("Unexpected processing service call: " + method.Name)
+    };
 }
 
 public class UploadServiceProxy : DispatchProxy

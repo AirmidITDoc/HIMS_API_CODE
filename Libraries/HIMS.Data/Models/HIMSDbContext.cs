@@ -54,6 +54,9 @@ namespace HIMS.Data.Models
         public virtual DbSet<DocumentAuditLog> DocumentAuditLogs { get; set; } = null!;
         public virtual DbSet<DocumentCategory> DocumentCategories { get; set; } = null!;
         public virtual DbSet<DocumentFile> DocumentFiles { get; set; } = null!;
+        public virtual DbSet<DocumentProcessingBatch> DocumentProcessingBatches { get; set; } = null!;
+        public virtual DbSet<DocumentProcessingItem> DocumentProcessingItems { get; set; } = null!;
+        public virtual DbSet<DocumentSticker> DocumentStickers { get; set; } = null!;
         public virtual DbSet<DocumentRecentPatient> DocumentRecentPatients { get; set; } = null!;
         public virtual DbSet<DynamicExecuteSchedule> DynamicExecuteSchedules { get; set; } = null!;
         public virtual DbSet<DynamicExecuteScheduleLog> DynamicExecuteScheduleLogs { get; set; } = null!;
@@ -2001,6 +2004,61 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.DocCategory).HasMaxLength(250);
 
                 entity.Property(e => e.Icon).HasMaxLength(50);
+            });
+
+            modelBuilder.Entity<DocumentProcessingBatch>(entity =>
+            {
+                entity.ToTable("DocumentProcessingBatch");
+                entity.HasIndex(e => e.BatchNumber).IsUnique();
+                entity.Property(e => e.BatchNumber).HasMaxLength(50);
+                entity.Property(e => e.UploadedByName).HasMaxLength(250);
+                entity.Property(e => e.Source).HasMaxLength(20);
+                entity.Property(e => e.Status).HasMaxLength(30);
+                entity.Property(e => e.DuplicateAction).HasMaxLength(30);
+                entity.Property(e => e.UploadDate).HasPrecision(3);
+                entity.Property(e => e.StartedAt).HasPrecision(3);
+                entity.Property(e => e.CompletedAt).HasPrecision(3);
+            });
+
+            modelBuilder.Entity<DocumentProcessingItem>(entity =>
+            {
+                entity.ToTable("DocumentProcessingItem");
+                entity.HasIndex(e => new { e.BatchId, e.Status, e.Id });
+                entity.HasIndex(e => e.FileHash);
+                entity.HasIndex(e => e.DocumentTrackingId);
+                entity.Property(e => e.FileName).HasMaxLength(250);
+                entity.Property(e => e.FileHash).HasMaxLength(64);
+                entity.Property(e => e.Status).HasMaxLength(30);
+                entity.Property(e => e.Identification).HasMaxLength(20);
+                entity.Property(e => e.DocumentTrackingId).HasMaxLength(50);
+                entity.Property(e => e.BarcodeValue).HasMaxLength(200);
+                entity.Property(e => e.Confidence).HasColumnType("decimal(5,2)");
+                entity.Property(e => e.PatientName).HasMaxLength(250);
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
+                entity.Property(e => e.VisitNo).HasMaxLength(120);
+                entity.Property(e => e.Category).HasMaxLength(250);
+                entity.Property(e => e.PhysicalStoragePath).HasMaxLength(1000);
+                entity.Property(e => e.SuggestedPatientName).HasMaxLength(250);
+                entity.Property(e => e.SuggestedUhid).HasMaxLength(120);
+                entity.HasOne(e => e.Batch)
+                    .WithMany(e => e.Items)
+                    .HasForeignKey(e => e.BatchId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<DocumentSticker>(entity =>
+            {
+                entity.ToTable("DocumentSticker");
+                entity.HasIndex(e => e.DocumentTrackingId).IsUnique();
+                entity.HasIndex(e => new { e.PatientId, e.AdmissionId, e.CategoryId });
+                entity.Property(e => e.DocumentTrackingId).HasMaxLength(50);
+                entity.Property(e => e.PatientName).HasMaxLength(250);
+                entity.Property(e => e.Uhid).HasMaxLength(120);
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
+                entity.Property(e => e.VisitNo).HasMaxLength(120);
+                entity.Property(e => e.Category).HasMaxLength(250);
+                entity.Property(e => e.GeneratedByName).HasMaxLength(250);
+                entity.Property(e => e.GeneratedDate).HasPrecision(3);
             });
 
             modelBuilder.Entity<DocumentFile>(entity =>

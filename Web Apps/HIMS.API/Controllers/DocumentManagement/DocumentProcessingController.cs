@@ -1,0 +1,304 @@
+using Asp.Versioning;
+using ClosedXML.Excel;
+using HIMS.Api.Controllers;
+using HIMS.Api.Models.Common;
+using HIMS.API.Extensions;
+using HIMS.API.Models.Common;
+using HIMS.API.Models.DocumentManagement;
+using HIMS.API.Utility;
+using HIMS.Core;
+using HIMS.Core.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using PdfSharpCore.Drawing;
+using PdfSharpCore.Pdf;
+using System.Globalization;
+using System.Text;
+
+namespace HIMS.API.Controllers.DocumentManagement
+{
+    [Route("api/v{version:apiVersion}/[controller]")]
+    [ApiController]
+    [ApiVersion("1")]
+    public sealed class DocumentProcessingController : BaseController
+    {
+        private readonly IDocumentProcessingService _service;
+        private readonly IFileUtility _fileUtility;
+
+        public DocumentProcessingController(IDocumentProcessingService service, IFileUtility fileUtility)
+        {
+            _service = service;
+            _fileUtility = fileUtility;
+        }
+
+        [HttpPost("stickers")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Add)]
+        public async Task<ActionResult<ApiResponse>> CreateStickers([FromBody] BulkStickerRequest request)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            if (request == null || request.Requests.Count == 0)
+                return BadRequest(ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status400BadRequest, "At least one sticker selection is required."));
+            try
+            {
+                var stickers = await _service.CreateStickersAsync(request.Requests, CurrentUserId, CurrentUserName);
+                return ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status200OK, "Document tracking stickers generated.", stickers);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, ex.Message));
+            }
+        }
+
+        [HttpPost("batches")]
+        [RequestSizeLimit(1073741824)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 1073741824)]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Add)]
+        public async Task<ActionResult<ApiResponse>> UploadBatch(
+            [FromForm] List<IFormFile> files, [FromForm] string source, [FromForm] string duplicateAction)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            try
+            {
+                var batch = await _service.UploadBatchAsync(
+                    files ?? new List<IFormFile>(), source, duplicateAction, CurrentUserId, CurrentUserName);
+                return StatusCode(202, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status202Accepted, "Document batch queued.", batch));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, ex.Message));
+            }
+        }
+
+        [HttpGet("batches/{id:long}")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
+        public async Task<ActionResult<ApiResponse>> GetBatch(long id)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            var batch = await _service.GetBatchAsync(id);
+            return batch == null
+                ? NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Batch not found."))
+                : ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Batch retrieved.", batch);
+        }
+
+        [HttpGet("batches")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
+        public async Task<ActionResult<ApiResponse>> GetBatches([FromQuery] DocumentProcessingQuery query)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            var result = await _service.GetBatchesAsync(query);
+            return ApiResponseHelper.GenerateResponse(
+                ApiStatusCode.Status200OK, "Processing history retrieved.",
+                new { items = result.Items, totalCount = result.TotalCount });
+        }
+
+        [HttpGet("review-queue")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
+        public async Task<ActionResult<ApiResponse>> GetReviewQueue([FromQuery] DocumentProcessingQuery query)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            var result = await _service.GetReviewQueueAsync(query);
+            return ApiResponseHelper.GenerateResponse(
+                ApiStatusCode.Status200OK, "Review queue retrieved.",
+                new { items = result.Items, totalCount = result.TotalCount });
+        }
+
+        [HttpPatch("documents/{id:long}/assignment")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Edit)]
+        public async Task<ActionResult<ApiResponse>> Reassign(long id, [FromBody] DocumentReassignmentRequest request)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            try
+            {
+                var item = await _service.ReassignAsync(id, request, CurrentUserId, CurrentUserName);
+                return item == null
+                    ? NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."))
+                    : ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Document assigned.", item);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, ex.Message));
+            }
+        }
+
+        [HttpPost("documents/{id:long}/reprocess")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Edit)]
+        public async Task<ActionResult<ApiResponse>> Reprocess(long id)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            var item = await _service.ReprocessAsync(id, CurrentUserId, CurrentUserName);
+            return item == null
+                ? NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."))
+                : ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Document queued for reprocessing.", item);
+        }
+
+        [HttpDelete("documents/{id:long}")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Delete)]
+        public async Task<ActionResult<ApiResponse>> Delete(long id)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            return await _service.DeleteReviewDocumentAsync(id, CurrentUserId, CurrentUserName)
+                ? ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Review document deleted.")
+                : NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."));
+        }
+
+        [HttpGet("documents/{id:long}/preview")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
+        public async Task<IActionResult> Preview(long id)
+        {
+            var item = await _service.GetItemAsync(id);
+            if (item == null || string.IsNullOrWhiteSpace(item.PhysicalStoragePath) || !System.IO.File.Exists(item.PhysicalStoragePath))
+                return NotFound();
+            if (Path.GetExtension(item.PhysicalStoragePath).Equals(".tiff", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetExtension(item.PhysicalStoragePath).Equals(".tif", StringComparison.OrdinalIgnoreCase))
+                return StatusCode(415, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status415UnsupportedMediaType, "TIFF preview is not supported; download the original file."));
+            return PhysicalFile(
+                item.PhysicalStoragePath,
+                _fileUtility.GetMimeType(item.PhysicalStoragePath),
+                enableRangeProcessing: true);
+        }
+
+        [HttpGet("audit-logs")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
+        public async Task<ActionResult<ApiResponse>> GetAudits([FromQuery] DocumentProcessingQuery query)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            var result = await _service.GetAuditsAsync(query);
+            return ApiResponseHelper.GenerateResponse(
+                ApiStatusCode.Status200OK, "Processing audit logs retrieved.",
+                new { items = result.Items, totalCount = result.TotalCount });
+        }
+
+        [HttpGet("audit-logs/export")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Export)]
+        public async Task<IActionResult> ExportAudits([FromQuery] DocumentProcessingQuery query, string format = "xlsx")
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            query.Page = 1;
+            query.PageSize = 100;
+            var rows = new List<ProcessingAuditResponse>();
+            while (true)
+            {
+                var page = await _service.GetAuditsAsync(query);
+                rows.AddRange(page.Items);
+                if (rows.Count >= page.TotalCount || page.Items.Count == 0) break;
+                query.Page++;
+            }
+            return format.ToLowerInvariant() switch
+            {
+                "csv" => File(CsvBytes(rows), "text/csv", "document-processing-audit.csv"),
+                "xlsx" => File(ExcelBytes(rows), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "document-processing-audit.xlsx"),
+                "pdf" => File(PdfBytes(rows), "application/pdf", "document-processing-audit.pdf"),
+                _ => BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Export format is invalid."))
+            };
+        }
+
+        private static byte[] CsvBytes(List<ProcessingAuditResponse> rows)
+        {
+            var builder = new StringBuilder();
+            builder.AppendLine("Timestamp,Action,Status,BatchNumber,TrackingId,Patient,Category,FileName,User,Source,Details");
+            foreach (var row in rows)
+            {
+                string[] cells =
+                {
+                    row.Timestamp.ToString("O", CultureInfo.InvariantCulture), row.Action, row.Status,
+                    row.BatchNumber ?? "", row.TrackingId ?? "", row.PatientName ?? "", row.Category ?? "",
+                    row.FileName ?? "", row.UserName, row.Source ?? "", row.Details ?? ""
+                };
+                builder.AppendLine(string.Join(",", cells.Select(Csv)));
+            }
+            return new UTF8Encoding(true).GetBytes(builder.ToString());
+        }
+
+        private static string Csv(string value) =>
+            "\"" + (value ?? "").Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+
+        private static byte[] ExcelBytes(List<ProcessingAuditResponse> rows)
+        {
+            using var workbook = new XLWorkbook();
+            var sheet = workbook.Worksheets.Add("Audit Logs");
+            string[] headings = { "Timestamp", "Action", "Status", "Batch", "Tracking ID", "Patient", "Category", "File", "User", "Source", "Details" };
+            for (var index = 0; index < headings.Length; index++)
+                sheet.Cell(1, index + 1).Value = headings[index];
+            for (var row = 0; row < rows.Count; row++)
+            {
+                var item = rows[row];
+                sheet.Cell(row + 2, 1).Value = item.Timestamp;
+                sheet.Cell(row + 2, 2).Value = item.Action;
+                sheet.Cell(row + 2, 3).Value = item.Status;
+                sheet.Cell(row + 2, 4).Value = item.BatchNumber ?? "";
+                sheet.Cell(row + 2, 5).Value = item.TrackingId ?? "";
+                sheet.Cell(row + 2, 6).Value = item.PatientName ?? "";
+                sheet.Cell(row + 2, 7).Value = item.Category ?? "";
+                sheet.Cell(row + 2, 8).Value = item.FileName ?? "";
+                sheet.Cell(row + 2, 9).Value = item.UserName;
+                sheet.Cell(row + 2, 10).Value = item.Source ?? "";
+                sheet.Cell(row + 2, 11).Value = item.Details ?? "";
+            }
+            sheet.Range(1, 1, 1, headings.Length).Style.Font.Bold = true;
+            sheet.Columns().AdjustToContents(1, rows.Count + 1);
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            return stream.ToArray();
+        }
+
+        private static byte[] PdfBytes(List<ProcessingAuditResponse> rows)
+        {
+            using var document = new PdfDocument();
+            var page = document.AddPage();
+            page.Size = PdfSharpCore.PageSize.A4;
+            using var graphics = XGraphics.FromPdfPage(page);
+            var titleFont = new XFont("Arial", 14, XFontStyle.Bold);
+            var font = new XFont("Arial", 8);
+            graphics.DrawString("Document Processing Audit Logs", titleFont, XBrushes.Black, 30, 35);
+            var y = 58.0;
+            foreach (var row in rows)
+            {
+                if (y > page.Height - 35)
+                {
+                    page = document.AddPage();
+                    page.Size = PdfSharpCore.PageSize.A4;
+                    y = 30;
+                }
+                var line = $"{row.Timestamp:yyyy-MM-dd HH:mm:ss} | {row.Action} | {row.Status} | " +
+                    $"{row.BatchNumber ?? row.TrackingId ?? row.FileName ?? ""} | {row.UserName}";
+                using var textGraphics = page == document.Pages[0] ? null : graphics;
+                if (textGraphics == null)
+                {
+                    using var nextGraphics = XGraphics.FromPdfPage(page);
+                    nextGraphics.DrawString(line, font, XBrushes.Black,
+                        new XRect(30, y, page.Width - 60, 12), XStringFormats.TopLeft);
+                }
+                else
+                    graphics.DrawString(line, font, XBrushes.Black,
+                        new XRect(30, y, page.Width - 60, 12), XStringFormats.TopLeft);
+                y += 14;
+            }
+            using var stream = new MemoryStream();
+            document.Save(stream, false);
+            return stream.ToArray();
+        }
+    }
+}
