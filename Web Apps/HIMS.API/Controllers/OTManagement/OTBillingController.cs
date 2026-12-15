@@ -74,7 +74,7 @@ namespace HIMS.API.Controllers.OTManagement
                 }
 
             await _IOTBillingService.Insert(model, CurrentUserId, CurrentUserName);
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.",model.OtbillingId);
         }
 
         [HttpPost("Update")]
@@ -122,7 +122,7 @@ namespace HIMS.API.Controllers.OTManagement
             }
 
             await _IOTBillingService.Update(model, CurrentUserId, CurrentUserName);
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.",model.OtbillingId);
         }
     }
 }
