@@ -1,4 +1,7 @@
-﻿using HIMS.Data.DataProviders;
+﻿using HIMS.Core.Domain.Grid;
+using HIMS.Data.DataProviders;
+using HIMS.Data.DTO.Administration;
+using HIMS.Data.DTO.Pathology;
 using HIMS.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -18,6 +21,19 @@ namespace HIMS.Services.Pathlogy
         public CouponService(HIMSDbContext context)
         {
             _context = context;
+        }
+
+        public virtual async Task<IPagedList<CouponPatientListDto>> CouponPatientListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<CouponPatientListDto>(model, "ps_rtrv_CouponPatientList");
+        }
+        public virtual async Task<IPagedList<CouponDetailListDto>> CouponDetailListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<CouponDetailListDto>(model, "ps_rtrv_CouponDetailList");
+        }
+        public virtual async Task<IPagedList<CouponServiceDetailListDto>> CouponServiceDetailListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<CouponServiceDetailListDto>(model, "ps_rtrv_CouponServiceDetailList");
         }
         public virtual async Task Insert(long BillNo, long OPIPID)
         {
