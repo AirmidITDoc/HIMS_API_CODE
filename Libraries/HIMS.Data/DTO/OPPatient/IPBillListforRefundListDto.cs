@@ -16,7 +16,7 @@
         public long RegId { get; set; }
         public long VisitId { get; set; }
         public string BilDate { get; set; }
-        public long IsCancelled { get; set; }
+        public bool IsCancelled { get; set; }
 
     }
 }

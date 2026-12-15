@@ -104,55 +104,95 @@ namespace HIMS.Services.Inventory
                 throw;
             }
         }
+
+        public virtual async Task UpdateAsync(TMaterialConsumptionHeader ObjTMaterialConsumptionHeader,
+                                      List<TCurrentStock> ObjTCurrentStock,
+                                      int UserId, string Username)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                DatabaseHelper odal = new();
+                odal.SetConnection(_context.Database.GetDbConnection());
+                odal.SetTransaction(transaction.GetDbTransaction());
+
+                int headerId = Convert.ToInt32(ObjTMaterialConsumptionHeader.MaterialConsumptionId);
+
+                // 1. Old header (to keep original AddedBy) and old details
+                var oldHeader = await _context.TMaterialConsumptionHeaders
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.MaterialConsumptionId == headerId);
+                if (oldHeader == null)
+                    throw new Exception("Material Consumption Record Not Found.");
+
+                var oldDetails = await _context.TMaterialConsumptionDetails
+                    .Where(x => x.MaterialConsumptionId == headerId)
+                    .ToListAsync();
+
+            //    // 2. Reverse OLD stock deduction (negative IssueQty)
+            //    foreach (var old in oldDetails)
+            //    {
+            //        var rev = new Dictionary<string, object>
+            //{
+            //    { "ItemId",   old.ItemId },
+            //    { "IssueQty", -Convert.ToSingle(old.Qty) },        // <-- your qty column name
+            //    { "StoreID",  oldHeader.FromStoreId },
+            //    { "IstkId",   old.IstkId }                        // <-- your stock id column name
+            //};
+            //        odal.ExecuteNonQuery("ps_Upd_T_Curstk_MatC_1", CommandType.StoredProcedure, rev);
+            //    }
+
+                // 3. Update header via proc (pass only the proc's parameters)
+                var entity = new Dictionary<string, object>
+        {
+            { "MaterialConsumptionId", headerId },
+            { "ConsumptionNo",         ObjTMaterialConsumptionHeader.ConsumptionNo },
+            { "ConsumptionDate",       ObjTMaterialConsumptionHeader.ConsumptionDate },
+            { "ConsumptionTime",       ObjTMaterialConsumptionHeader.ConsumptionTime },
+            { "FromStoreId",           ObjTMaterialConsumptionHeader.FromStoreId },
+            { "LandedTotalAmount",     ObjTMaterialConsumptionHeader.LandedTotalAmount },
+            { "PurTotalAmount",        ObjTMaterialConsumptionHeader.PurTotalAmount },
+            { "MRPTotalAmount",        ObjTMaterialConsumptionHeader.MrptotalAmount },
+            { "Remark",                ObjTMaterialConsumptionHeader.Remark },
+            { "Addedby",               oldHeader.AddedBy },        // keep original creator
+            { "UpdatedBy",             UserId },
+            { "AdmId",                 ObjTMaterialConsumptionHeader.AdmId },
+            { "ModifiedBy",            UserId }
+        };
+                odal.ExecuteNonQuery("ps_Update_MaterialConsumption_1", CommandType.StoredProcedure, entity);
+                await _context.LogProcedureExecution(entity, nameof(TMaterialConsumptionHeader),
+                    headerId, Core.Domain.Logging.LogAction.Edit, UserId, Username);
+
+                // 4. Replace details
+                _context.TMaterialConsumptionDetails.RemoveRange(oldDetails);
+                foreach (var d in ObjTMaterialConsumptionHeader.TMaterialConsumptionDetails)
+                {
+                    d.MaterialConsumptionId = headerId;
+                }
+                _context.TMaterialConsumptionDetails.AddRange(ObjTMaterialConsumptionHeader.TMaterialConsumptionDetails);
+                await _context.SaveChangesAsync(UserId, Username);
+
+                // 5. Apply NEW stock deduction (same as Insert)
+                foreach (var item in ObjTCurrentStock)
+                {
+                    string[] CEntity = { "StockId", "OpeningBalance", "ReceivedQty", "BalanceQty", "UnitMrp", "PurchaseRate", "LandedRate", "VatPercentage", "BatchNo", "BatchExpDate", "PurUnitRate", "PurUnitRateWf", "Cgstper", "Sgstper", "Igstper", "BarCodeSeqNo", "GrnRetQty", "IssDeptQty" };
+                    var Centity = item.ToDictionary();
+                    foreach (var rProperty in CEntity)
+                        Centity.Remove(rProperty);
+
+                    odal.ExecuteNonQuery("ps_Upd_T_Currentstock_MatC_1", CommandType.StoredProcedure, Centity);
+                    await _context.LogProcedureExecution(Centity, nameof(TCurrentStock),
+                        item.StockId.ToInt(), Core.Domain.Logging.LogAction.Edit, UserId, Username);
+                }
+
+                await _context.SaveChangesAsync(UserId, Username);
+                await transaction.CommitAsync();
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
     }
 }
-
-
-
-//    public virtual async Task UpdateAsync(TMaterialConsumptionHeader ObjTMaterialConsumptionHeader, int UserId, string Username)
-//    {
-//        using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
-//        {
-//            // Update header & detail table records
-//            _context.TMaterialConsumptionHeaders.Update(ObjTMaterialConsumptionHeader);
-//            _context.Entry(ObjTMaterialConsumptionHeader).State = EntityState.Modified;
-//            await _context.SaveChangesAsync();
-
-//            scope.Complete();
-//        }
-//    }
-
-//public virtual async Task InsertAsync1(TMaterialConsumptionDetail ObjTMaterialConsumptionDetail, int UserId, string Username)
-//{
-//    using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
-//    {
-//        _context.TMaterialConsumptionDetails.Add(ObjTMaterialConsumptionDetail);
-//        await _context.SaveChangesAsync();
-
-//    public virtual async Task InsertAsync1(TMaterialConsumptionDetail ObjTMaterialConsumptionDetail, int UserId, string Username)
-//    {
-//        using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
-//        {
-//            _context.TMaterialConsumptionDetails.Add(ObjTMaterialConsumptionDetail);
-//            await _context.SaveChangesAsync();
-
-//            scope.Complete();
-//        }
-//    }
-
-//    public virtual async Task UpdateAsync1(TMaterialConsumptionDetail ObjTMaterialConsumptionDetail, int UserId, string Username)
-//    {
-//        using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
-//        {
-//            // Update header & detail table records
-//            _context.TMaterialConsumptionDetails.Update(ObjTMaterialConsumptionDetail);
-//            _context.Entry(ObjTMaterialConsumptionDetail).State = EntityState.Modified;
-//            await _context.SaveChangesAsync();
-
-//            scope.Complete();
-//        }
-//    }
-
-//}
-
-

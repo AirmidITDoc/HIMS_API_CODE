@@ -6,6 +6,7 @@
         public string? ServiceId { get; set; }
         public string? ServiceName { get; set; }
         public string? PackageServiceId { get; set; }
+        public int? QtyLimit { get; set; }
         public long? IsPathology { get; set; }
         public long? IsRadiology { get; set; }
         public double? Price { get; set; }

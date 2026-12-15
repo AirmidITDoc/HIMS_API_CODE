@@ -29,6 +29,17 @@ namespace HIMS.Services.OTManagment
             _context.TOtCheckLists.Add(objTOtCheckList);
             await _context.SaveChangesAsync();
 
+            // Update Patient Workflow Action
+            var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == objTOtCheckList.Opipid && x.Opiptype == objTOtCheckList.Opiptype && x.WorkflowId == 1);
+
+            if (workflowAction != null)
+            {
+                workflowAction.ActionStatus = "Completed";
+                workflowAction.ModifiedBy = userId;
+                workflowAction.ModifiedDate = AppTime.Now;
+
+                await _context.SaveChangesAsync();
+            }
             scope.Complete();
         }
 
@@ -55,7 +66,16 @@ namespace HIMS.Services.OTManagment
             objTOtCheckList.ModifiedDate = AppTime.Now;
 
             await _context.SaveChangesAsync();
+            var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == objTOtCheckList.Opipid && x.Opiptype == objTOtCheckList.Opiptype && x.WorkflowId == 1);
 
+            if (workflowAction != null)
+            {
+                workflowAction.ActionStatus = "Completed";
+                workflowAction.ModifiedBy = userId;
+                workflowAction.ModifiedDate = AppTime.Now;
+
+                await _context.SaveChangesAsync();
+            }
             scope.Complete();
         }
     }

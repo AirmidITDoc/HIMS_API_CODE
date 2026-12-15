@@ -43,10 +43,11 @@ namespace HIMS.Data.Models
         public bool? IsCancel { get; set; }
         public long? IsCancelledBy { get; set; }
         public DateTime? IsCancelledDate { get; set; }
-        public long? Status { get; set; }
+        public long? StatusId { get; set; }
         public long? AddressId { get; set; }
         public DateTime? CollectionTimeFrom { get; set; }
         public DateTime? CollectionTimeTo { get; set; }
+        public string? StatusLabel { get; set; }
 
         public virtual ICollection<THomeCollectionServiceDetail> THomeCollectionServiceDetails { get; set; }
     }

@@ -23,12 +23,14 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
     {
         private readonly IGenericService<TPhysioRegistration> _repository;
         private readonly IPhysioRegistrationService _service;
+        private readonly Data.Models.HIMSDbContext _context;
 
 
-        public PhysioRegistrationController(IGenericService<TPhysioRegistration> repository, IPhysioRegistrationService service)
+        public PhysioRegistrationController(IGenericService<TPhysioRegistration> repository, IPhysioRegistrationService service, HIMSDbContext context )
         {
             _repository = repository;
             _service = service;
+            _context = context;
         }
 
         [HttpGet("{id?}")]
@@ -45,7 +47,6 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
 
         [HttpPost]
         [Permission(PageCode = "PhysioRegistration", Permission = PagePermission.Add)]
-        //[AllowAnonymous]
         public async Task<ApiResponse> Post(PhysioRegistrationModel obj)
         {
             if (obj.PhysioId != 0)
@@ -54,6 +55,9 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
             TPhysioRegistration model = obj.MapTo<TPhysioRegistration>();
             model.CreatedBy = CurrentUserId;
             model.CreatedDate = AppTime.Now;
+            var numbers = await _context.TPhysioRegistrations.Where(x => x.PhysioNo != null && x.PhysioNo.StartsWith("PHY-")).Select(x => x.PhysioNo).ToListAsync();
+            int nextNo = numbers.Select(x => int.TryParse(x.Substring(4), out int n) ? n : 0).DefaultIfEmpty(0).Max() + 1;
+            model.PhysioNo = "PHY-" + nextNo.ToString("D3");
 
             await _repository.Add(model, CurrentUserId, CurrentUserName);
 

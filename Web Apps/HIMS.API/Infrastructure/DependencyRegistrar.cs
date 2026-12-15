@@ -79,6 +79,9 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<ICommonService, CommonService>();
             services.AddScoped<IGRNService, GRNService>();
             services.AddScoped<IBillTemplateService, BillTemplateService>();
+            services.AddScoped<IHomeCollectionTrackingService, HomeCollectionTrackingService>();
+            services.AddScoped<ICouponService, CouponService>();
+
 
 
             services.AddScoped<IReportService, ReportService>();

@@ -98,8 +98,9 @@ namespace HIMS.Services.Inventory
 
                 if (existing == null)
                     throw new Exception("Login record not found");
-
+                _context.ChangeTracker.Clear();
                 objLogin.AddedBy = existing.AddedBy;
+                objLogin.UserToken = existing.UserToken;
                 if (string.IsNullOrWhiteSpace(objLogin.Password))
                     objLogin.Password = existing.Password;
                 else if (!PasswordHash.IsHash(objLogin.Password))

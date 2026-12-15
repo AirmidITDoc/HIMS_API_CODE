@@ -3,12 +3,15 @@ using HIMS.Api.Controllers;
 using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
 using HIMS.API.Models.Inventory;
+using HIMS.API.Models.Pathology;
 using HIMS.Core;
 using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
+using HIMS.Data;
 using HIMS.Data.DTO.Inventory;
 using HIMS.Data.Models;
 using HIMS.Services.Inventory;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HIMS.API.Controllers.Inventory
@@ -19,9 +22,11 @@ namespace HIMS.API.Controllers.Inventory
     public class MaterialConsumptionController : BaseController
     {
         private readonly IMaterialConsumption _IMaterialConsumption;
-        public MaterialConsumptionController(IMaterialConsumption repository)
+        private readonly IGenericService<TMaterialConsumptionHeader> _repository;
+        public MaterialConsumptionController(IMaterialConsumption repository, IGenericService<TMaterialConsumptionHeader> repository1)
         {
             _IMaterialConsumption = repository;
+            _repository = repository1;
         }
         [HttpPost("MaterialConsumptionList")]
         [Permission(PageCode = "MaterialConsumption", Permission = PagePermission.View)]
@@ -42,6 +47,20 @@ namespace HIMS.API.Controllers.Inventory
         }
 
 
+        [HttpGet("{id?}")]
+         [Permission(PageCode = "MaterialConsumption", Permission = PagePermission.View)]
+     //   [AllowAnonymous]
+  
+        public async Task<ApiResponse> Get(int id)
+        {
+            if (id == 0)
+            {
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "No data found.");
+            }
+            var data = await _repository.GetById(x => x.AdmId  == id);
+            return data.ToSingleResponse<TMaterialConsumptionHeader, MaterialConsumptionHeaderModel>("TMaterialConsumptionHeader");
+        }
+
         [HttpPost("InsertEDMX")]
 
         [Permission(PageCode = "MaterialConsumption", Permission = PagePermission.Add)]
@@ -61,6 +80,22 @@ namespace HIMS.API.Controllers.Inventory
         }
 
 
-        
+        [HttpPut("UpdateEDMX")]
+        [Permission(PageCode = "MaterialConsumption", Permission = PagePermission.Edit)]
+        public async Task<ApiResponse> UpdateEDMX(MaterialConsumptionHeader obj)
+        {
+            if (obj.MaterialConsumption.MaterialConsumptionId == 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            TMaterialConsumptionHeader model = obj.MaterialConsumption.MapTo<TMaterialConsumptionHeader>();
+            List<TCurrentStock> ObjCurrentStock = obj.CurrentStockUpdate.MapTo<List<TCurrentStock>>();
+
+            model.ModifiedBy = CurrentUserId;
+            await _IMaterialConsumption.UpdateAsync(model, ObjCurrentStock, CurrentUserId, CurrentUserName);
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"Material Consumption updated successfully.", model.MaterialConsumptionId);
+        }
+
+
     }
 }
