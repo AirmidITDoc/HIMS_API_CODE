@@ -80,7 +80,7 @@ namespace HIMS.API.Controllers.Inventory
         }
 
 
-        [HttpPost("UpdateEDMX")]
+        [HttpPut("UpdateEDMX")]
         [Permission(PageCode = "MaterialConsumption", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> UpdateEDMX(MaterialConsumptionHeader obj)
         {

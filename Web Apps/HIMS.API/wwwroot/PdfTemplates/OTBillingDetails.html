@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>OT Billing</title>
+</head>
+
+<body style="font-family:Arial,sans-serif;font-size:12px;line-height:1.4;color:#000;margin:0;padding:10px;">
+
+    <div style="width:100%;margin:auto;">
+
+        <!-- Header -->
+        <div style="text-align:center;margin-bottom:10px;">
+            {{NewHeader}}
+        </div>
+
+        <!-- Title -->
+        <div style="text-align:center;font-size:17px;font-weight:bold;text-decoration:underline;margin:10px 0 14px 0;">
+            OT BILL
+        </div>
+
+        <!-- Patient / Bill info -->
+        <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:15px;border-top:1px solid #000;border-bottom:1px solid #000;">
+            <colgroup>
+                <col style="width:16%;">
+                <col style="width:36%;">
+                <col style="width:14%;">
+                <col style="width:34%;">
+            </colgroup>
+            <tr>
+                <td style="padding:6px 5px;vertical-align:top;white-space:nowrap;"><b>Patient Name</b></td>
+                <td style="padding:6px 5px;vertical-align:top;word-wrap:break-word;"><b>:</b>&nbsp; {{PatientName}}</td>
+                <td style="padding:6px 5px;vertical-align:top;white-space:nowrap;"><b>Bill No</b></td>
+                <td style="padding:6px 5px;vertical-align:top;"><b>:</b>&nbsp; {{OTBillingId}}</td>
+            </tr>
+            <tr>
+                <td style="padding:6px 5px;vertical-align:top;white-space:nowrap;"><b>Age / Gender</b></td>
+                <td style="padding:6px 5px;vertical-align:top;"><b>:</b>&nbsp; {{AgeGender}}</td>
+                <td style="padding:6px 5px;vertical-align:top;white-space:nowrap;"><b>Bill Date</b></td>
+                <td style="padding:6px 5px;vertical-align:top;"><b>:</b>&nbsp; {{OTBillDate}}</td>
+            </tr>
+            <tr>
+                <td style="padding:6px 5px;vertical-align:top;white-space:nowrap;"><b>IPD No</b></td>
+                <td style="padding:6px 5px;vertical-align:top;"><b>:</b>&nbsp; {{OPIPID}}</td>
+                <td style="padding:6px 5px;vertical-align:top;white-space:nowrap;"><b>Bill Time</b></td>
+                <td style="padding:6px 5px;vertical-align:top;"><b>:</b>&nbsp; {{OTBillTime}}</td>
+            </tr>
+        </table>
+
+        <!-- Items -->
+        <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+            <thead>
+                <tr style="background-color:#f2f2f2;">
+                    <th style="width:8%;border:1px solid #000;padding:7px 6px;text-align:center;vertical-align:middle;">Sr. No.</th>
+                    <th style="width:38%;border:1px solid #000;padding:7px 8px;text-align:left;vertical-align:middle;">Particulars</th>
+                    <!--<th style="width:14%;border:1px solid #000;padding:7px 8px;text-align:right;vertical-align:middle;">Surgery Amount</th>-->
+                    <th style="width:16%;border:1px solid #000;padding:7px 8px;text-align:right;vertical-align:middle;">Amount</th>
+                    <th style="width:16%;border:1px solid #000;padding:7px 8px;text-align:right;vertical-align:middle;">Discount</th>
+                    <th style="width:22%;border:1px solid #000;padding:7px 8px;text-align:right;vertical-align:middle;">Net Amount</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <!--ITEMS_SP1-->
+                <tr>
+                    <td style="border:1px solid #000;padding:6px;text-align:center;vertical-align:top;">
+                        {{SrNo}}
+                    </td>
+                    <td style="border:1px solid #000;padding:6px 8px;text-align:left;vertical-align:top;word-wrap:break-word;">
+                        {{Particulars}}
+                    </td>
+                    <!--<td style="border:1px solid #000;padding:6px 8px;text-align:right;vertical-align:top;white-space:nowrap;">
+                        {{SurgeryAmount}}
+                    </td>-->
+                    <td style="border:1px solid #000;padding:6px 8px;text-align:right;vertical-align:top;white-space:nowrap;">
+                        {{Amount}}
+                    </td>
+                    <td style="border:1px solid #000;padding:6px 8px;text-align:right;vertical-align:top;white-space:nowrap;">
+                        {{DiscAmount}}
+                    </td>
+                    <td style="border:1px solid #000;padding:6px 8px;text-align:right;vertical-align:top;white-space:nowrap;">
+                        {{NetAmount}}
+                    </td>
+                </tr>
+                <!--/ITEMS_SP1-->
+            </tbody>
+
+            <!--<tfoot>
+                <tr>
+                    <td colspan="3" style="border:1px solid #000;padding:7px 8px;text-align:right;font-weight:bold;">
+                        Total
+                    </td>
+                    <td style="border:1px solid #000;padding:7px 8px;text-align:right;font-weight:bold;">
+                        {{T_TotalAmount}}
+                    </td>
+                    <td style="border:1px solid #000;padding:7px 8px;text-align:right;font-weight:bold;">
+                        {{T_TotalDetailDiscount}}
+                    </td>
+                    <td style="border:1px solid #000;padding:7px 8px;text-align:right;font-weight:bold;">
+                        {{T_TotalNetAmount}}
+                    </td>
+                </tr>
+            </tfoot>-->
+        </table>
+
+        <!-- Summary: right edge lines up with the Net Amount column -->
+        <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;">
+            <colgroup>
+                <col style="width:78%;">
+                <col style="width:22%;">
+            </colgroup>
+            <tr>
+                <td style="padding:5px 8px;text-align:right;"><b>Discount :</b></td>
+                <td style="padding:5px 8px;text-align:right;white-space:nowrap;">{{TotalDiscAmount}}</td>
+            </tr>
+            <tr>
+                <td style="padding:5px 8px;text-align:right;"><b>Emergency Charges :</b></td>
+                <td style="padding:5px 8px;text-align:right;white-space:nowrap;">{{TotalEmgAmount}}</td>
+            </tr>
+            <tr>
+                <td style="padding:5px 8px;text-align:right;"><b>High Risk Charges :</b></td>
+                <td style="padding:5px 8px;text-align:right;white-space:nowrap;">{{TotalHighRiskAmount}}</td>
+            </tr>
+            <tr>
+                <td style="padding:8px;text-align:right;border-top:1px solid #000;border-bottom:1px solid #000;"><b>Grand Total :</b></td>
+                <td style="padding:8px;text-align:right;white-space:nowrap;border-top:1px solid #000;border-bottom:1px solid #000;"><b>{{SurgeryTotalAmount}}</b></td>
+            </tr>
+        </table>
+
+    </div>
+
+</body>
+</html>
