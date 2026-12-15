@@ -6,7 +6,6 @@ namespace HIMS.API.Models.Pathology
     public class HomeCollectionTrackingModel
     {
         public long HctrackingId { get; set; }
-        public string? HctrackingNo { get; set; }
         public long Hcid { get; set; }
         public long PatientId { get; set; }
         public long StatusId { get; set; }
