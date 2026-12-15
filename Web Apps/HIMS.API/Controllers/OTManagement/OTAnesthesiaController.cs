@@ -42,8 +42,8 @@ namespace HIMS.API.Controllers.OTManagement
             return Ok(OtAnesthesiaRecordList.ToGridResponse(objGrid, "OtAnesthesiaRecord List"));
         }
         [HttpGet("GetOtAnesthesiaPreOpdiagnosisList")]
-        //   [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)]
-        [AllowAnonymous]
+        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)]
+    //    [AllowAnonymous]
         public async Task<ApiResponse> GetOtInOperationDiagnosisList(string DescriptionType)
         {
             var result = await _IOTAnesthesiaService.OtAnesthesiaPreOpdiagnosisListAsync(DescriptionType);
@@ -53,8 +53,8 @@ namespace HIMS.API.Controllers.OTManagement
 
         
         [HttpGet("{id?}")]
-        //    [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)] 
-        [AllowAnonymous]
+        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)] 
+      //  [AllowAnonymous]
         public async Task<ApiResponse> Get(int id)
         {
             if (id == 0)
