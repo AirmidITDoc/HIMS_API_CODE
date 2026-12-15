@@ -562,16 +562,33 @@ DateTime ToDate)
                 _context.TOtReservationCheckInOuts.Add(objTOtReservationCheckInOut);
                 await _context.SaveChangesAsync();
                 // Update Patient Workflow Action
-                var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == objTOtReservationCheckInOut.Opipid && x.Opiptype == Convert.ToInt64(objTOtReservationCheckInOut.Opiptype) && x.WorkflowId == 2);
-
-                if (workflowAction != null)
+                if (objTOtReservationCheckInOut.CheckInOut == 1)
                 {
-                    workflowAction.ActionStatus = "Completed";
-                    workflowAction.ModifiedBy = UserId;
-                    workflowAction.ModifiedDate = AppTime.Now;
+                    var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == objTOtReservationCheckInOut.Opipid && x.Opiptype == Convert.ToInt64(objTOtReservationCheckInOut.Opiptype) && x.WorkflowId == 2);
 
-                    await _context.SaveChangesAsync();
+                    if (workflowAction != null)
+                    {
+                        workflowAction.ActionStatus = "Completed";
+                        workflowAction.ModifiedBy = UserId;
+                        workflowAction.ModifiedDate = AppTime.Now;
+
+                        await _context.SaveChangesAsync();
+                    }
                 }
+                else if (objTOtReservationCheckInOut.CheckInOut == 0)
+                {
+                    var workflowAction = await _context.TPatientWorkflowActions.FirstOrDefaultAsync(x => x.Opipid == objTOtReservationCheckInOut.Opipid && x.Opiptype == Convert.ToInt64(objTOtReservationCheckInOut.Opiptype) && x.WorkflowId == 9);
+
+                    if (workflowAction != null)
+                    {
+                        workflowAction.ActionStatus = "Completed";
+                        workflowAction.ModifiedBy = UserId;
+                        workflowAction.ModifiedDate = AppTime.Now;
+
+                        await _context.SaveChangesAsync();
+                    }
+                }
+
                 scope.Complete();
             }
         }
