@@ -27,6 +27,8 @@ namespace HIMS.Data.Models
         public long BatchId { get; set; }
         public string FileName { get; set; } = null!;
         public long FileSize { get; set; }
+        public int? SourcePageStart { get; set; }
+        public int? SourcePageEnd { get; set; }
         public string? FileHash { get; set; }
         public string Status { get; set; } = null!;
         public string Identification { get; set; } = null!;

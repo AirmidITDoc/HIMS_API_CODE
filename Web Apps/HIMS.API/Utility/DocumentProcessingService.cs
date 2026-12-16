@@ -4,6 +4,7 @@ using HIMS.Core.Infrastructure;
 using HIMS.Data.Models;
 using HIMS.Services.DocumentManagement;
 using Microsoft.EntityFrameworkCore;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -15,15 +16,22 @@ namespace HIMS.API.Utility
     {
         Task<bool> HasSchemaAsync();
         Task<List<DocumentSticker>> CreateStickersAsync(List<BulkStickerSelection> selections, int userId, string userName);
+        Task<(List<DocumentSticker> Items, int TotalCount)> GetStickersAsync(string? search, int page, int pageSize);
+        Task<List<DocumentSticker>> ReprintStickersAsync(List<string> trackingIds, int userId, string userName);
         Task<ProcessingBatchResponse> UploadBatchAsync(List<IFormFile> files, string source, string duplicateAction, int userId, string userName);
+        Task ProcessBatchAsync(long batchId, int userId, string userName);
+        Task ResumePendingBatchesAsync();
         Task<ProcessingBatchResponse?> GetBatchAsync(long id);
         Task<(List<ProcessingBatchResponse> Items, int TotalCount)> GetBatchesAsync(DocumentProcessingQuery query);
         Task<(List<ReviewDocumentResponse> Items, int TotalCount)> GetReviewQueueAsync(DocumentProcessingQuery query);
         Task<ReviewDocumentResponse?> ReassignAsync(long id, DocumentReassignmentRequest request, int userId, string userName);
         Task<ReviewDocumentResponse?> ReprocessAsync(long id, int userId, string userName);
+        Task<ReviewDocumentResponse?> ReplaceAsync(long id, IFormFile file, int userId, string userName);
+        Task<ReviewDocumentResponse?> MergeAsync(long id, long targetId, int userId, string userName);
         Task<bool> DeleteReviewDocumentAsync(long id, int userId, string userName);
         Task<DocumentProcessingItem?> GetItemAsync(long id);
         Task<(List<ProcessingAuditResponse> Items, int TotalCount)> GetAuditsAsync(DocumentProcessingQuery query);
+        Task<ProcessingDashboardResponse> GetDashboardAsync();
     }
 
     public sealed class DocumentProcessingService : IDocumentProcessingService
@@ -35,13 +43,28 @@ namespace HIMS.API.Utility
         private const long MaxFileSize = 100L * 1024 * 1024;
         private static readonly HashSet<string> ValidSources = new(StringComparer.OrdinalIgnoreCase) { "Upload", "Scan" };
         private static readonly HashSet<string> ValidDuplicateActions = new(StringComparer.OrdinalIgnoreCase) { "Skip", "Replace", "NewVersion" };
+        private static readonly ConcurrentDictionary<long, byte> ActiveBatches = new();
+        // Batches are processed one at a time so large uploads never compete for CPU and PDF rendering.
+        private static readonly SemaphoreSlim BatchGate = new(1, 1);
+
         private readonly HIMSDbContext _context;
         private readonly IDocumentUploadService _documents;
+        private readonly IDocumentRecognitionService _recognition;
+        private readonly IServiceScopeFactory _scopeFactory;
+        private readonly ILogger<DocumentProcessingService> _logger;
 
-        public DocumentProcessingService(HIMSDbContext context, IDocumentUploadService documents)
+        public DocumentProcessingService(
+            HIMSDbContext context,
+            IDocumentUploadService documents,
+            IDocumentRecognitionService recognition,
+            IServiceScopeFactory scopeFactory,
+            ILogger<DocumentProcessingService> logger)
         {
             _context = context;
             _documents = documents;
+            _recognition = recognition;
+            _scopeFactory = scopeFactory;
+            _logger = logger;
         }
 
         public async Task<bool> HasSchemaAsync()
@@ -100,11 +123,12 @@ namespace HIMS.API.Utility
                 foreach (var category in categories)
                 {
                     var trackingId = await NewTrackingIdAsync();
+                    var patientName = JoinName(patient.FirstName, patient.MiddleName, patient.LastName);
                     var sticker = new DocumentSticker
                     {
                         DocumentTrackingId = trackingId,
                         PatientId = patient.RegId,
-                        PatientName = JoinName(patient.FirstName, patient.MiddleName, patient.LastName),
+                        PatientName = patientName,
                         Uhid = patient.RegNo ?? "",
                         RegistrationNo = patient.RegNo ?? "",
                         AdmissionId = selection.AdmissionId,
@@ -128,29 +152,49 @@ namespace HIMS.API.Utility
                     };
                     created.Add(sticker);
                     _context.DocumentStickers.Add(sticker);
-                    _context.DocumentAuditLogs.Add(new DocumentAuditLog
-                    {
-                        AdmissionId = selection.AdmissionId,
-                        CategoryId = category.Id,
-                        PatientId = patient.RegId,
-                        RegistrationNo = patient.RegNo,
-                        VisitNo = visitNo,
-                        Action = "StickerGenerated",
-                        Details = JsonSerializer.Serialize(new
-                        {
-                            BatchAction = "StickerGeneration",
-                            TrackingId = trackingId,
-                            Category = category.DocCategory,
-                            Status = "Completed"
-                        }),
-                        ActionById = userId,
-                        ActionByName = userName,
-                        ActionDate = generatedAt
-                    });
+                    _context.DocumentAuditLogs.Add(StickerAudit(sticker, "StickerGenerated", userId, userName));
                 }
             }
             await _context.SaveChangesAsync();
             return created;
+        }
+
+        public async Task<(List<DocumentSticker> Items, int TotalCount)> GetStickersAsync(
+            string? search, int page, int pageSize)
+        {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+            var source = _context.DocumentStickers.AsNoTracking().AsQueryable();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                source = source.Where(item =>
+                    item.DocumentTrackingId.Contains(term) || item.PatientName.Contains(term) ||
+                    item.Uhid.Contains(term) || item.RegistrationNo.Contains(term) ||
+                    item.VisitNo.Contains(term) || item.Category.Contains(term));
+            }
+            var total = await source.CountAsync();
+            var items = await source.OrderByDescending(item => item.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return (items, total);
+        }
+
+        public async Task<List<DocumentSticker>> ReprintStickersAsync(
+            List<string> trackingIds, int userId, string userName)
+        {
+            var ids = (trackingIds ?? new List<string>())
+                .Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim().ToUpperInvariant())
+                .Distinct().ToList();
+            if (ids.Count == 0) throw new ArgumentException("At least one sticker is required for reprint.");
+            if (ids.Count > 500) throw new ArgumentException("A maximum of 500 stickers may be reprinted at once.");
+            var stickers = await _context.DocumentStickers.AsNoTracking()
+                .Where(item => ids.Contains(item.DocumentTrackingId)).ToListAsync();
+            if (stickers.Count != ids.Count)
+                throw new ArgumentException("One or more stickers could not be found.");
+            foreach (var sticker in stickers)
+                _context.DocumentAuditLogs.Add(StickerAudit(sticker, "StickerReprinted", userId, userName));
+            await _context.SaveChangesAsync();
+            return stickers.OrderBy(item => ids.IndexOf(item.DocumentTrackingId)).ToList();
         }
 
         public async Task<ProcessingBatchResponse> UploadBatchAsync(
@@ -160,8 +204,9 @@ namespace HIMS.API.Utility
             if (files.Count > 1000) throw new ArgumentException("A maximum of 1,000 files may be uploaded.");
             if (!ValidSources.Contains(source)) throw new ArgumentException("Source must be Upload or Scan.");
             if (!ValidDuplicateActions.Contains(duplicateAction)) throw new ArgumentException("DuplicateAction is invalid.");
+            foreach (var file in files) ValidateBulkFile(file);
+
             var startedAt = AppTime.Now;
-            var stopwatch = Stopwatch.StartNew();
             var batch = new DocumentProcessingBatch
             {
                 BatchNumber = $"BATCH-{startedAt:yyyyMMddHHmmss}-{RandomNumberGenerator.GetInt32(1000, 9999)}",
@@ -169,74 +214,42 @@ namespace HIMS.API.Utility
                 UploadedById = userId,
                 UploadedByName = userName,
                 Source = source,
-                Status = "Processing",
+                Status = "Queued",
                 TotalFiles = files.Count,
                 StartedAt = startedAt,
                 DuplicateAction = duplicateAction
             };
-            _context.DocumentProcessingBatches.Add(batch);
-            await _context.SaveChangesAsync();
             var root = Path.Combine(DocumentStorageHelper.GetDocumentStorageRoot(), "Processing", batch.BatchNumber, "Review");
             Directory.CreateDirectory(root);
             try
             {
                 foreach (var file in files)
                 {
-                    ValidateBulkFile(file);
                     var originalName = DocumentStorageHelper.ValidateOriginalFileName(Path.GetFileName(file.FileName));
                     var stagedPath = Path.Combine(root, $"{Guid.NewGuid():N}{Path.GetExtension(originalName).ToLowerInvariant()}");
                     string hash;
-                    await using (var destination = new FileStream(stagedPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920,
-                        FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.WriteThrough))
-                    {
-                        await file.CopyToAsync(destination);
-                    }
-                    await using (var stream = File.OpenRead(stagedPath))
                     using (var sha = SHA256.Create())
                     {
-                        hash = Convert.ToHexString(await sha.ComputeHashAsync(stream)).ToLowerInvariant();
+                        await using var destination = new FileStream(stagedPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920,
+                            FileOptions.Asynchronous | FileOptions.SequentialScan);
+                        await using var cryptoStream = new CryptoStream(destination, sha, CryptoStreamMode.Write);
+                        await file.CopyToAsync(cryptoStream);
+                        await cryptoStream.FlushFinalBlockAsync();
+                        hash = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
                     }
-                    var duplicate = await _context.DocumentProcessingItems.AsNoTracking()
-                        .AnyAsync(item => item.FileHash == hash && item.DocumentId != null && item.Id > 0);
-                    if (duplicate && duplicateAction.Equals("Skip", StringComparison.OrdinalIgnoreCase))
-                    {
-                        batch.Items.Add(new DocumentProcessingItem
-                        {
-                            FileName = originalName,
-                            FileSize = file.Length,
-                            FileHash = hash,
-                            Status = "Completed",
-                            Identification = "Manual",
-                            ErrorMessage = "Duplicate skipped.",
-                            ProcessingMilliseconds = 0,
-                            PhysicalStoragePath = stagedPath
-                        });
-                        batch.Successful++;
-                        continue;
-                    }
-
                     batch.Items.Add(new DocumentProcessingItem
                     {
+                        Batch = batch,
                         FileName = originalName,
                         FileSize = file.Length,
                         FileHash = hash,
-                        Status = "ReviewRequired",
+                        Status = "Queued",
                         Identification = "Pending",
-                        ErrorMessage = duplicate
-                            ? "Duplicate detected; manual review is required for the selected duplicate policy."
-                            : "Barcode/QR decoding and OCR workers are not configured for this deployment.",
                         PhysicalStoragePath = stagedPath,
                         ProcessingMilliseconds = 0
                     });
-                    batch.Failed++;
                 }
-                batch.ProcessedFiles = batch.TotalFiles;
-                batch.Progress = 100;
-                batch.Status = batch.Failed > 0 && batch.Successful == 0 ? "ReviewRequired"
-                    : batch.Failed > 0 ? "PartiallyCompleted" : "Completed";
-                batch.CompletedAt = AppTime.Now;
-                stopwatch.Stop();
-                batch.ProcessingMilliseconds = stopwatch.ElapsedMilliseconds;
+                _context.DocumentProcessingBatches.Add(batch);
                 _context.DocumentAuditLogs.Add(new DocumentAuditLog
                 {
                     Action = "BatchUploaded",
@@ -245,26 +258,284 @@ namespace HIMS.API.Utility
                     {
                         BatchNumber = batch.BatchNumber,
                         Source = batch.Source,
-                        FileCount = batch.TotalFiles,
-                        Status = batch.Status,
+                        TotalFiles = batch.TotalFiles,
+                        Status = "Queued",
                         DuplicateAction = batch.DuplicateAction
+                    }),
+                    ActionById = userId,
+                    ActionByName = userName,
+                    ActionDate = startedAt
+                });
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                if (batch.Id == 0 && Directory.Exists(root)) Directory.Delete(Path.GetDirectoryName(root)!, true);
+                throw;
+            }
+            StartBackgroundProcessing(batch.Id, userId, userName);
+            return ToBatchResponse(batch, false);
+        }
+
+        public async Task ResumePendingBatchesAsync()
+        {
+            if (!await HasSchemaAsync()) return;
+            var pending = await _context.DocumentProcessingBatches.AsNoTracking()
+                .Where(batch => batch.Status == "Queued" || batch.Status == "Processing")
+                .Select(batch => new { batch.Id, batch.UploadedById, batch.UploadedByName })
+                .ToListAsync();
+            foreach (var batch in pending)
+                StartBackgroundProcessing(batch.Id, batch.UploadedById, batch.UploadedByName);
+        }
+
+        private void StartBackgroundProcessing(long batchId, int userId, string userName)
+        {
+            if (!ActiveBatches.TryAdd(batchId, 0)) return;
+            _ = Task.Run(async () =>
+            {
+                await BatchGate.WaitAsync();
+                try
+                {
+                    using var scope = _scopeFactory.CreateScope();
+                    var service = scope.ServiceProvider.GetRequiredService<IDocumentProcessingService>();
+                    await service.ProcessBatchAsync(batchId, userId, userName);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Document batch {BatchId} processing failed.", batchId);
+                }
+                finally
+                {
+                    BatchGate.Release();
+                    ActiveBatches.TryRemove(batchId, out _);
+                }
+            });
+        }
+
+        public async Task ProcessBatchAsync(long batchId, int userId, string userName)
+        {
+            var batch = await _context.DocumentProcessingBatches
+                .Include(value => value.Items)
+                .FirstOrDefaultAsync(value => value.Id == batchId);
+            if (batch == null || batch.Status is not ("Queued" or "Processing")) return;
+
+            var queued = batch.Items.Where(item => item.Status == "Queued").OrderBy(item => item.Id).ToList();
+            batch.Status = "Processing";
+            batch.ProcessedFiles = Math.Max(0, batch.TotalFiles - queued.Count);
+            await _context.SaveChangesAsync();
+            var root = Path.Combine(DocumentStorageHelper.GetDocumentStorageRoot(), "Processing", batch.BatchNumber, "Review");
+            Directory.CreateDirectory(root);
+
+            ImageGroup? group = null;
+            try
+            {
+                foreach (var item in queued)
+                {
+                    try
+                    {
+                        group = await ProcessQueuedItemAsync(batch, item, group, root, userId, userName);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Document {FileName} in batch {BatchNumber} failed.", item.FileName, batch.BatchNumber);
+                        item.Status = "Failed";
+                        item.ErrorMessage = $"The file could not be processed: {ex.Message}";
+                    }
+                    batch.ProcessedFiles++;
+                    batch.Progress = Math.Min(99, batch.ProcessedFiles * 100 / Math.Max(1, batch.TotalFiles));
+                    RefreshCounts(batch);
+                    await _context.SaveChangesAsync();
+                }
+                await FlushImageGroupAsync(batch, group, root, userId, userName);
+                await _context.SaveChangesAsync();
+                SuggestNeighbourMatches(batch);
+                batch.ProcessedFiles = batch.TotalFiles;
+                batch.Progress = 100;
+                RefreshCounts(batch);
+                batch.Status = DetermineBatchStatus(batch);
+                batch.CompletedAt = AppTime.Now;
+                batch.ProcessingMilliseconds = (long)(batch.CompletedAt.Value - (batch.StartedAt ?? batch.UploadDate)).TotalMilliseconds;
+                var summary = ToSummary(batch, ActiveItems(batch));
+                _context.DocumentAuditLogs.Add(new DocumentAuditLog
+                {
+                    Action = "BatchProcessed",
+                    FileName = batch.BatchNumber,
+                    Details = JsonSerializer.Serialize(new
+                    {
+                        BatchNumber = batch.BatchNumber,
+                        Source = batch.Source,
+                        TotalFiles = summary.TotalFiles,
+                        TotalPages = summary.TotalPages,
+                        Documents = summary.DocumentsCreated,
+                        Status = batch.Status,
+                        ProcessingMs = batch.ProcessingMilliseconds
                     }),
                     ActionById = userId,
                     ActionByName = userName,
                     ActionDate = AppTime.Now
                 });
                 await _context.SaveChangesAsync();
-                return ToBatchResponse(batch, false);
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Document batch {BatchNumber} could not be finalised.", batch.BatchNumber);
                 batch.Status = "Failed";
                 batch.CompletedAt = AppTime.Now;
-                batch.ProcessingMilliseconds = stopwatch.ElapsedMilliseconds;
-                batch.Failed = Math.Max(batch.Failed, batch.TotalFiles - batch.ProcessedFiles);
                 await _context.SaveChangesAsync();
-                throw new InvalidOperationException("The processing batch could not be stored. " + ex.Message, ex);
+                throw;
             }
+        }
+
+        private async Task<ImageGroup?> ProcessQueuedItemAsync(
+            DocumentProcessingBatch batch, DocumentProcessingItem item, ImageGroup? group,
+            string root, int userId, string userName)
+        {
+            var path = item.PhysicalStoragePath;
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            {
+                item.Status = "Failed";
+                item.ErrorMessage = "The uploaded source file is unavailable.";
+                return group;
+            }
+
+            var duplicate = !string.IsNullOrEmpty(item.FileHash) && await _context.DocumentProcessingItems.AsNoTracking()
+                .AnyAsync(value => value.FileHash == item.FileHash && value.DocumentId != null && value.Id != item.Id);
+            if (duplicate && batch.DuplicateAction.Equals("Skip", StringComparison.OrdinalIgnoreCase))
+            {
+                item.Status = "Duplicate";
+                item.Identification = "Manual";
+                item.ErrorMessage = "Duplicate skipped.";
+                item.PhysicalStoragePath = null;
+                DeleteStagedFile(path);
+                AddClassificationAudit(item, "DocumentDuplicateSkipped", userId, userName);
+                return group;
+            }
+            if (duplicate) item.ErrorMessage = "Duplicate detected; the selected duplicate policy was applied.";
+
+            if (Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                await FlushImageGroupAsync(batch, group, root, userId, userName);
+                await ProcessPdfAsync(batch, item, root, userId, userName);
+                return null;
+            }
+
+            var stopwatch = Stopwatch.StartNew();
+            var recognition = await _recognition.RecognizeAsync(path);
+            item.ProcessingMilliseconds = stopwatch.ElapsedMilliseconds;
+            if (recognition.Identification != "Pending")
+            {
+                await FlushImageGroupAsync(batch, group, root, userId, userName);
+                return new ImageGroup(item, recognition);
+            }
+            if (group != null && !IsUnreadableFile(recognition.ErrorMessage))
+            {
+                group.Members.Add(item);
+                return group;
+            }
+            item.SourcePageStart = 1;
+            item.SourcePageEnd = 1;
+            await ProcessRecognitionAsync(item, recognition, batch.Source, userId, userName);
+            return group;
+        }
+
+        // Consecutive images without their own sticker belong to the preceding sticker image.
+        private async Task FlushImageGroupAsync(
+            DocumentProcessingBatch batch, ImageGroup? group, string root, int userId, string userName)
+        {
+            if (group == null) return;
+            var head = group.Members[0];
+            if (group.Members.Count == 1)
+            {
+                head.SourcePageStart = 1;
+                head.SourcePageEnd = 1;
+                await ProcessRecognitionAsync(head, group.Recognition, batch.Source, userId, userName);
+                return;
+            }
+            var oldHeadPath = head.PhysicalStoragePath!;
+            try
+            {
+                var mergedPath = Path.Combine(root, $"{Guid.NewGuid():N}_group.pdf");
+                DocumentRecognitionService.MergeToPdf(group.Members.Select(member => member.PhysicalStoragePath!), mergedPath);
+                head.FileName = Path.GetFileNameWithoutExtension(head.FileName) + "_group.pdf";
+                head.PhysicalStoragePath = mergedPath;
+                head.FileSize = new FileInfo(mergedPath).Length;
+                head.FileHash = await ComputeFileHashAsync(mergedPath);
+                head.SourcePageStart = 1;
+                head.SourcePageEnd = group.Members.Count;
+                foreach (var member in group.Members.Skip(1))
+                {
+                    DeleteStagedFile(member.PhysicalStoragePath);
+                    batch.Items.Remove(member);
+                    _context.DocumentProcessingItems.Remove(member);
+                }
+                DeleteStagedFile(oldHeadPath);
+            }
+            catch (Exception ex)
+            {
+                foreach (var member in group.Members)
+                {
+                    member.Status = "Failed";
+                    member.ErrorMessage = $"The scanned pages could not be combined: {ex.Message}";
+                }
+                return;
+            }
+            await ProcessRecognitionAsync(head, group.Recognition, batch.Source, userId, userName);
+        }
+
+        private async Task<List<DocumentProcessingItem>> ProcessPdfAsync(
+            DocumentProcessingBatch batch, DocumentProcessingItem item, string root, int userId, string userName)
+        {
+            var stagedPath = item.PhysicalStoragePath!;
+            var stopwatch = Stopwatch.StartNew();
+            var recognition = await _recognition.RecognizeAsync(stagedPath);
+            stopwatch.Stop();
+            var segments = recognition.Segments ?? Array.Empty<DocumentRecognitionSegment>();
+            if (segments.Count <= 1)
+            {
+                item.ProcessingMilliseconds = stopwatch.ElapsedMilliseconds;
+                if (segments.Count == 1 && !item.SourcePageStart.HasValue)
+                {
+                    item.SourcePageStart = 1;
+                    item.SourcePageEnd = recognition.PageCount;
+                }
+                await ProcessRecognitionAsync(item, recognition, batch.Source, userId, userName);
+                return new List<DocumentProcessingItem> { item };
+            }
+
+            var originalName = item.FileName;
+            var created = new List<DocumentProcessingItem>();
+            for (var index = 0; index < segments.Count; index++)
+            {
+                var segment = segments[index];
+                var segmentPath = DocumentRecognitionService.SplitPdfSegment(
+                    stagedPath, segment.StartPage, segment.EndPage,
+                    Path.Combine(root, $"{Guid.NewGuid():N}_{index + 1:D2}.pdf"));
+                var segmentItem = new DocumentProcessingItem
+                {
+                    Batch = batch,
+                    FileName = $"{Path.GetFileNameWithoutExtension(originalName)}_part{index + 1:D2}.pdf",
+                    FileSize = new FileInfo(segmentPath).Length,
+                    FileHash = await ComputeFileHashAsync(segmentPath),
+                    Status = "ReviewRequired",
+                    Identification = segment.Identification,
+                    PhysicalStoragePath = segmentPath,
+                    ProcessingMilliseconds = stopwatch.ElapsedMilliseconds / segments.Count,
+                    SourcePageStart = segment.StartPage,
+                    SourcePageEnd = segment.EndPage
+                };
+                batch.Items.Add(segmentItem);
+                await ProcessRecognitionAsync(
+                    segmentItem,
+                    new DocumentRecognitionResult(
+                        segment.Identification, segment.BarcodeValue, segment.Confidence, segment.ErrorMessage,
+                        null, segment.EndPage - segment.StartPage + 1),
+                    batch.Source, userId, userName);
+                created.Add(segmentItem);
+            }
+            batch.Items.Remove(item);
+            _context.DocumentProcessingItems.Remove(item);
+            DeleteStagedFile(stagedPath);
+            return created;
         }
 
         public async Task<ProcessingBatchResponse?> GetBatchAsync(long id)
@@ -272,7 +543,11 @@ namespace HIMS.API.Utility
             var batch = await _context.DocumentProcessingBatches.AsNoTracking()
                 .Include(item => item.Items)
                 .FirstOrDefaultAsync(item => item.Id == id);
-            return batch == null ? null : ToBatchResponse(batch, true);
+            if (batch == null) return null;
+            // Resume work that was interrupted by an application restart.
+            if (batch.Status is "Queued" or "Processing")
+                StartBackgroundProcessing(batch.Id, batch.UploadedById, batch.UploadedByName);
+            return ToBatchResponse(batch, true);
         }
 
         public async Task<(List<ProcessingBatchResponse> Items, int TotalCount)> GetBatchesAsync(DocumentProcessingQuery query)
@@ -303,7 +578,8 @@ namespace HIMS.API.Utility
                 (item.PatientName ?? "").Contains(query.Patient) ||
                 (item.RegistrationNo ?? "").Contains(query.Patient) ||
                 (item.SuggestedPatientName ?? "").Contains(query.Patient) ||
-                (item.SuggestedUhid ?? "").Contains(query.Patient));
+                (item.SuggestedUhid ?? "").Contains(query.Patient) ||
+                (item.DocumentTrackingId ?? "").Contains(query.Patient));
             if (!string.IsNullOrWhiteSpace(query.Status)) source = source.Where(item => item.Status == query.Status);
             var total = await source.CountAsync();
             var items = await source.OrderByDescending(item => item.Id)
@@ -315,6 +591,7 @@ namespace HIMS.API.Utility
             long id, DocumentReassignmentRequest request, int userId, string userName)
         {
             var item = await _context.DocumentProcessingItems.Include(value => value.Batch)
+                .ThenInclude(value => value.Items)
                 .FirstOrDefaultAsync(value => value.Id == id);
             if (item == null) return null;
             if (item.DocumentId.HasValue) throw new ArgumentException("This document has already been processed.");
@@ -350,6 +627,9 @@ namespace HIMS.API.Utility
                 IsActive = true
             };
             await _documents.Add(new List<DocumentFile> { document }, userId, userName);
+            var previousPatient = item.PatientName;
+            var previousCategory = item.Category;
+            var stagedPath = item.PhysicalStoragePath;
             item.DocumentId = document.Id;
             item.PatientId = request.PatientId;
             item.PatientName = selection.PatientName;
@@ -361,38 +641,106 @@ namespace HIMS.API.Utility
             item.Status = "Completed";
             item.Identification = "Manual";
             item.ErrorMessage = null;
-            AddClassificationAudit(item, "DocumentAssigned", userId, userName);
+            item.PhysicalStoragePath = stored.PhysicalPath;
+            AddClassificationAudit(item, "DocumentAssigned", userId, userName,
+                new { PreviousPatient = previousPatient, PreviousCategory = previousCategory });
             UpdateBatchCounts(item.Batch);
             await _context.SaveChangesAsync();
-            DeleteStagedFile(item.PhysicalStoragePath);
+            DeleteStagedFile(stagedPath);
             return ToReviewResponse(item);
         }
 
         public async Task<ReviewDocumentResponse?> ReprocessAsync(long id, int userId, string userName)
         {
-            var item = await _context.DocumentProcessingItems.Include(value => value.Batch)
-                .FirstOrDefaultAsync(value => value.Id == id);
+            var item = await LoadReviewItemAsync(id);
             if (item == null) return null;
-            item.Status = "ReviewRequired";
-            item.Identification = "Pending";
-            item.ErrorMessage = "Queued for reprocessing. Barcode/OCR worker attachment is required.";
-            AddClassificationAudit(item, "DocumentReprocessQueued", userId, userName);
+            if (item.DocumentId.HasValue) throw new ArgumentException("This document has already been processed.");
+            var result = await RecognizeAgainAsync(item, userId, userName);
+            AddClassificationAudit(result, "DocumentReprocessQueued", userId, userName);
             UpdateBatchCounts(item.Batch);
             await _context.SaveChangesAsync();
-            return ToReviewResponse(item);
+            return ToReviewResponse(result);
+        }
+
+        public async Task<ReviewDocumentResponse?> ReplaceAsync(long id, IFormFile file, int userId, string userName)
+        {
+            var item = await LoadReviewItemAsync(id);
+            if (item == null) return null;
+            if (item.DocumentId.HasValue) throw new ArgumentException("A processed document cannot be replaced.");
+            if (file == null) throw new ArgumentException("A replacement file is required.");
+            ValidateBulkFile(file);
+            var originalName = DocumentStorageHelper.ValidateOriginalFileName(Path.GetFileName(file.FileName));
+            var root = Path.Combine(DocumentStorageHelper.GetDocumentStorageRoot(), "Processing", item.Batch.BatchNumber, "Review");
+            Directory.CreateDirectory(root);
+            var newPath = Path.Combine(root, $"{Guid.NewGuid():N}{Path.GetExtension(originalName).ToLowerInvariant()}");
+            await using (var destination = new FileStream(newPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                await file.CopyToAsync(destination);
+            var previousPath = item.PhysicalStoragePath;
+            item.FileName = originalName;
+            item.FileSize = file.Length;
+            item.FileHash = await ComputeFileHashAsync(newPath);
+            item.PhysicalStoragePath = newPath;
+            item.SourcePageStart = null;
+            item.SourcePageEnd = null;
+            DeleteStagedFile(previousPath);
+            AddClassificationAudit(item, "DocumentReplaced", userId, userName);
+            var replaced = await RecognizeAgainAsync(item, userId, userName, resetPages: true);
+            UpdateBatchCounts(item.Batch);
+            await _context.SaveChangesAsync();
+            return ToReviewResponse(replaced);
+        }
+
+        public async Task<ReviewDocumentResponse?> MergeAsync(long id, long targetId, int userId, string userName)
+        {
+            if (id == targetId) throw new ArgumentException("A document cannot be merged into itself.");
+            var source = await LoadReviewItemAsync(id);
+            var target = await LoadReviewItemAsync(targetId);
+            if (source == null || target == null) return null;
+            if (source.DocumentId.HasValue || target.DocumentId.HasValue)
+                throw new ArgumentException("Only documents awaiting review can be merged.");
+            if (!StagedFileExists(source) || !StagedFileExists(target))
+                throw new InvalidOperationException("One of the documents is no longer available.");
+
+            var sourcePath = source.PhysicalStoragePath!;
+            var targetPath = target.PhysicalStoragePath!;
+            var mergedPath = Path.Combine(Path.GetDirectoryName(targetPath)!, $"{Guid.NewGuid():N}_merged.pdf");
+            DocumentRecognitionService.MergeToPdf(new[] { targetPath, sourcePath }, mergedPath);
+            var pages = PageCount(target) + PageCount(source);
+            var mergedFrom = source.FileName;
+            target.FileName = Path.GetFileNameWithoutExtension(target.FileName) + "_merged.pdf";
+            target.PhysicalStoragePath = mergedPath;
+            target.FileSize = new FileInfo(mergedPath).Length;
+            target.FileHash = await ComputeFileHashAsync(mergedPath);
+            target.SourcePageStart = 1;
+            target.SourcePageEnd = pages;
+            AddClassificationAudit(source, "DocumentMerged", userId, userName, new { MergedInto = target.Id });
+            source.Status = "Deleted";
+            source.ErrorMessage = $"Merged into document {target.Id}.";
+            source.PhysicalStoragePath = null;
+            DeleteStagedFile(sourcePath);
+            DeleteStagedFile(targetPath);
+            AddClassificationAudit(target, "DocumentMerged", userId, userName, new { MergedFrom = mergedFrom });
+            var merged = await RecognizeAgainAsync(target, userId, userName);
+            UpdateBatchCounts(source.Batch);
+            if (target.BatchId != source.BatchId) UpdateBatchCounts(target.Batch);
+            await _context.SaveChangesAsync();
+            return ToReviewResponse(merged);
         }
 
         public async Task<bool> DeleteReviewDocumentAsync(long id, int userId, string userName)
         {
-            var item = await _context.DocumentProcessingItems.Include(value => value.Batch)
-                .FirstOrDefaultAsync(value => value.Id == id);
+            var item = await LoadReviewItemAsync(id);
             if (item == null) return false;
+            if (item.DocumentId.HasValue || item.Status == "Completed")
+                throw new ArgumentException("A completed document cannot be deleted from the review queue.");
+            var stagedPath = item.PhysicalStoragePath;
             AddClassificationAudit(item, "DocumentProcessingDeleted", userId, userName);
-            item.Status = "Failed";
+            item.Status = "Deleted";
             item.ErrorMessage = "Deleted from the review queue.";
+            item.PhysicalStoragePath = null;
             UpdateBatchCounts(item.Batch);
             await _context.SaveChangesAsync();
-            DeleteStagedFile(item.PhysicalStoragePath);
+            DeleteStagedFile(stagedPath);
             return true;
         }
 
@@ -404,20 +752,115 @@ namespace HIMS.API.Utility
             NormalizeQuery(query);
             var actions = new[]
             {
-                "StickerGenerated", "BatchUploaded", "OCRProcessed", "DocumentAssigned",
-                "DocumentReprocessQueued", "DocumentProcessingDeleted"
+                "StickerGenerated", "StickerReprinted", "BatchUploaded", "BatchProcessed", "DocumentAssigned",
+                "DocumentClassified", "DocumentReviewRequired", "DocumentDuplicateSkipped",
+                "DocumentReprocessQueued", "DocumentReprocessFailed", "DocumentReplaced", "DocumentMerged",
+                "DocumentProcessingDeleted"
             };
             var source = _context.DocumentAuditLogs.AsNoTracking().Where(item => actions.Contains(item.Action));
             if (query.FromDate.HasValue) source = source.Where(item => item.ActionDate >= query.FromDate.Value);
             if (query.ToDate.HasValue) source = source.Where(item => item.ActionDate < query.ToDate.Value.AddDays(1));
             if (!string.IsNullOrWhiteSpace(query.User)) source = source.Where(item => (item.ActionByName ?? "").Contains(query.User));
-            if (!string.IsNullOrWhiteSpace(query.BatchNumber)) source = source.Where(item => (item.FileName ?? "").Contains(query.BatchNumber));
+            if (!string.IsNullOrWhiteSpace(query.BatchNumber))
+                source = source.Where(item => (item.FileName ?? "").Contains(query.BatchNumber) ||
+                    (item.Details ?? "").Contains(query.BatchNumber));
             if (!string.IsNullOrWhiteSpace(query.Patient))
-                source = source.Where(item => (item.RegistrationNo ?? "").Contains(query.Patient));
+                source = source.Where(item => (item.RegistrationNo ?? "").Contains(query.Patient) ||
+                    (item.Details ?? "").Contains(query.Patient));
             var total = await source.CountAsync();
             var items = await source.OrderByDescending(item => item.ActionDate).ThenByDescending(item => item.Id)
                 .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync();
             return (items.Select(item => ToAuditResponse(item)).ToList(), total);
+        }
+
+        public async Task<ProcessingDashboardResponse> GetDashboardAsync()
+        {
+            var today = AppTime.Now.Date;
+            var tomorrow = today.AddDays(1);
+            var totals = await _context.DocumentProcessingItems.AsNoTracking()
+                .Where(item => item.Status == "Completed" || item.Status == "ReviewRequired" || item.Status == "Failed")
+                .GroupBy(item => 1)
+                .Select(group => new
+                {
+                    Completed = group.Count(item => item.Status == "Completed"),
+                    Review = group.Count(item => item.Status == "ReviewRequired"),
+                    Failed = group.Count(item => item.Status == "Failed"),
+                    Qr = group.Count(item => item.Identification == "Qr"),
+                    Barcode = group.Count(item => item.Identification == "Barcode")
+                }).FirstOrDefaultAsync();
+            var todaysUploads = await _context.DocumentProcessingBatches.AsNoTracking()
+                .CountAsync(item => item.UploadDate >= today && item.UploadDate < tomorrow);
+            var todaysDocuments = await _context.DocumentProcessingItems.AsNoTracking()
+                .CountAsync(item => item.Status == "Completed" && item.Batch.UploadDate >= today && item.Batch.UploadDate < tomorrow);
+            var stickersToday = await _context.DocumentStickers.AsNoTracking()
+                .CountAsync(item => item.GeneratedDate >= today && item.GeneratedDate < tomorrow);
+            var pendingItems = await _context.DocumentProcessingItems.AsNoTracking()
+                .Where(item => item.Status == "ReviewRequired" || item.Status == "Failed")
+                .OrderByDescending(item => item.Id).Take(5000)
+                .Select(item => new DocumentProcessingItem
+                {
+                    FileName = item.FileName, Status = item.Status, ErrorMessage = item.ErrorMessage,
+                    DocumentTrackingId = item.DocumentTrackingId
+                }).ToListAsync();
+            var processed = (totals?.Completed ?? 0) + (totals?.Review ?? 0) + (totals?.Failed ?? 0);
+            return new ProcessingDashboardResponse
+            {
+                TodaysUploads = todaysUploads,
+                TodaysDocuments = todaysDocuments,
+                StickersGeneratedToday = stickersToday,
+                PendingReview = (totals?.Review ?? 0) + (totals?.Failed ?? 0),
+                TotalDocumentsProcessed = totals?.Completed ?? 0,
+                TotalQrDetected = totals?.Qr ?? 0,
+                TotalBarcodeDetected = totals?.Barcode ?? 0,
+                SuccessRate = processed == 0 ? 0 : Math.Round(100m * (totals?.Completed ?? 0) / processed, 2),
+                FailureRate = processed == 0 ? 0 : Math.Round(100m * ((totals?.Review ?? 0) + (totals?.Failed ?? 0)) / processed, 2),
+                FailureReasons = pendingItems.GroupBy(FailureType)
+                    .Select(group => new ProcessingCategorySummary { Category = group.Key ?? "Manual Review", Count = group.Count() })
+                    .OrderByDescending(group => group.Count).ToList()
+            };
+        }
+
+        private Task<DocumentProcessingItem?> LoadReviewItemAsync(long id) =>
+            _context.DocumentProcessingItems
+                .Include(value => value.Batch)
+                .ThenInclude(value => value.Items)
+                .FirstOrDefaultAsync(value => value.Id == id);
+
+        private static bool StagedFileExists(DocumentProcessingItem item) =>
+            !string.IsNullOrWhiteSpace(item.PhysicalStoragePath) && File.Exists(item.PhysicalStoragePath);
+
+        private async Task<DocumentProcessingItem> RecognizeAgainAsync(
+            DocumentProcessingItem item, int userId, string userName, bool resetPages = false)
+        {
+            if (!StagedFileExists(item))
+            {
+                item.Status = "Failed";
+                item.ErrorMessage = "The uploaded source file is unavailable for reprocessing.";
+                AddClassificationAudit(item, "DocumentReprocessFailed", userId, userName);
+                return item;
+            }
+            var stagedPath = item.PhysicalStoragePath!;
+            // A PDF holding several stickers is split again, exactly as on first upload.
+            if (Path.GetExtension(stagedPath).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                if (resetPages)
+                {
+                    item.SourcePageStart = null;
+                    item.SourcePageEnd = null;
+                }
+                var parts = await ProcessPdfAsync(item.Batch, item, Path.GetDirectoryName(stagedPath)!, userId, userName);
+                return parts[0];
+            }
+            var stopwatch = Stopwatch.StartNew();
+            var result = await _recognition.RecognizeAsync(stagedPath);
+            item.ProcessingMilliseconds = stopwatch.ElapsedMilliseconds;
+            if (resetPages)
+            {
+                item.SourcePageStart = 1;
+                item.SourcePageEnd = result.PageCount;
+            }
+            await ProcessRecognitionAsync(item, result, item.Batch.Source, userId, userName);
+            return item;
         }
 
         private async Task<string> NewTrackingIdAsync()
@@ -453,6 +896,106 @@ namespace HIMS.API.Utility
                 registration.RegNo ?? "", visitNo, category);
         }
 
+        private async Task StoreProcessedDocumentAsync(
+            DocumentProcessingItem item,
+            DocumentSticker sticker,
+            string source,
+            int userId,
+            string userName)
+        {
+            if (string.IsNullOrWhiteSpace(item.PhysicalStoragePath) || !File.Exists(item.PhysicalStoragePath))
+                throw new InvalidOperationException("The uploaded source file is unavailable.");
+            var stagedPath = item.PhysicalStoragePath;
+            var folder = DocumentStorageHelper.CreatePatientFolder(
+                DocumentStorageHelper.GetDocumentStorageRoot(),
+                sticker.PatientId,
+                sticker.RegistrationNo,
+                sticker.VisitNo);
+            await using var stream = File.OpenRead(item.PhysicalStoragePath);
+            var formFile = new FormFile(stream, 0, stream.Length, "document", item.FileName);
+            var stored = await DocumentStorageHelper.SaveUniqueFileAsync(
+                formFile, folder, AppTime.Now, sticker.Category, sticker.VisitNo);
+            await stream.DisposeAsync();
+            var document = new DocumentFile
+            {
+                AdmissionId = sticker.AdmissionId,
+                PatientId = sticker.PatientId,
+                RegistrationNo = sticker.RegistrationNo,
+                VisitNo = sticker.VisitNo,
+                DocCatId = sticker.CategoryId,
+                OrgFileName = item.FileName,
+                OriginalFileName = item.FileName,
+                SavedFileName = stored.StoredFileName,
+                PhysicalStoragePath = stored.PhysicalPath,
+                FileKind = Path.GetExtension(item.FileName).TrimStart('.').ToLowerInvariant(),
+                FileSize = stored.FileSize.ToString(CultureInfo.InvariantCulture),
+                CreatedBy = userId,
+                CreatedDate = AppTime.Now,
+                DocumentType = sticker.Category,
+                UploadedBy = userName,
+                UploadDateTime = AppTime.Now,
+                FileExtension = stored.Extension,
+                ScanUploadSource = source,
+                IsActive = true
+            };
+            await _documents.Add(new List<DocumentFile> { document }, userId, userName);
+            item.DocumentId = document.Id;
+            item.PatientId = sticker.PatientId;
+            item.PatientName = sticker.PatientName;
+            item.RegistrationNo = sticker.RegistrationNo;
+            item.AdmissionId = sticker.AdmissionId;
+            item.VisitNo = sticker.VisitNo;
+            item.CategoryId = sticker.CategoryId;
+            item.Category = sticker.Category;
+            item.Status = "Completed";
+            item.ErrorMessage = null;
+            item.PhysicalStoragePath = stored.PhysicalPath;
+            DeleteStagedFile(stagedPath);
+        }
+
+        // Classification is driven solely by the decoded sticker; page text is never interpreted.
+        private async Task ProcessRecognitionAsync(
+            DocumentProcessingItem item,
+            DocumentRecognitionResult recognition,
+            string source,
+            int userId,
+            string userName)
+        {
+            item.Identification = recognition.Identification;
+            item.BarcodeValue = recognition.BarcodeValue;
+            item.Confidence = recognition.Confidence;
+            item.OcrText = null;
+            item.DocumentTrackingId = recognition.Identification == "Pending"
+                ? null
+                : DocumentRecognitionService.ExtractTrackingId(recognition.BarcodeValue);
+            if (string.IsNullOrWhiteSpace(item.DocumentTrackingId))
+            {
+                item.Status = "ReviewRequired";
+                item.ErrorMessage = recognition.ErrorMessage
+                    ?? "No QR code or barcode sticker was found on this document.";
+                AddClassificationAudit(item, "DocumentReviewRequired", userId, userName);
+                return;
+            }
+            var sticker = await _context.DocumentStickers.AsNoTracking()
+                .FirstOrDefaultAsync(value => value.DocumentTrackingId == item.DocumentTrackingId);
+            if (sticker == null)
+            {
+                item.Status = "ReviewRequired";
+                item.ErrorMessage = $"Tracking ID {item.DocumentTrackingId} was not found.";
+                AddClassificationAudit(item, "DocumentReviewRequired", userId, userName);
+                return;
+            }
+            await StoreProcessedDocumentAsync(item, sticker, source, userId, userName);
+            AddClassificationAudit(item, "DocumentClassified", userId, userName);
+        }
+
+        private static async Task<string> ComputeFileHashAsync(string path)
+        {
+            await using var stream = File.OpenRead(path);
+            using var sha = SHA256.Create();
+            return Convert.ToHexString(await sha.ComputeHashAsync(stream)).ToLowerInvariant();
+        }
+
         private static void ValidateBulkFile(IFormFile file)
         {
             if (file.Length <= 0) throw new ArgumentException($"{file.FileName}: the file is empty.");
@@ -462,7 +1005,29 @@ namespace HIMS.API.Utility
                 throw new ArgumentException($"{file.FileName}: unsupported document type.");
         }
 
-        private void AddClassificationAudit(DocumentProcessingItem item, string action, int userId, string userName)
+        private static DocumentAuditLog StickerAudit(DocumentSticker sticker, string action, int userId, string userName) => new()
+        {
+            AdmissionId = sticker.AdmissionId,
+            CategoryId = sticker.CategoryId,
+            PatientId = sticker.PatientId,
+            RegistrationNo = sticker.RegistrationNo,
+            VisitNo = sticker.VisitNo,
+            Action = action,
+            Details = JsonSerializer.Serialize(new
+            {
+                BatchAction = "StickerGeneration",
+                TrackingId = sticker.DocumentTrackingId,
+                Patient = sticker.PatientName,
+                Category = sticker.Category,
+                Status = "Completed"
+            }),
+            ActionById = userId,
+            ActionByName = userName,
+            ActionDate = AppTime.Now
+        };
+
+        private void AddClassificationAudit(
+            DocumentProcessingItem item, string action, int userId, string userName, object? extra = null)
         {
             _context.DocumentAuditLogs.Add(new DocumentAuditLog
             {
@@ -478,9 +1043,18 @@ namespace HIMS.API.Utility
                 {
                     BatchNumber = item.Batch.BatchNumber,
                     TrackingId = item.DocumentTrackingId,
+                    BarcodeValue = item.BarcodeValue,
+                    Detection = item.Identification,
+                    Patient = item.PatientName,
                     Category = item.Category,
+                    StoragePath = DisplayStoragePath(item.PhysicalStoragePath),
+                    SourcePageStart = item.SourcePageStart,
+                    SourcePageEnd = item.SourcePageEnd,
+                    ProcessingMs = item.ProcessingMilliseconds,
+                    SaveStatus = item.Status == "Completed" ? "Saved" : "Not saved",
                     Status = item.Status,
-                    Error = item.ErrorMessage
+                    Error = item.ErrorMessage,
+                    Extra = extra
                 }),
                 ActionById = userId,
                 ActionByName = userName,
@@ -488,18 +1062,75 @@ namespace HIMS.API.Utility
             });
         }
 
-        private static void UpdateBatchCounts(DocumentProcessingBatch batch)
+        private static List<DocumentProcessingItem> ActiveItems(DocumentProcessingBatch batch) =>
+            (batch.Items ?? new List<DocumentProcessingItem>()).Where(item => item.Status != "Deleted").ToList();
+
+        private static void RefreshCounts(DocumentProcessingBatch batch)
         {
             batch.Successful = batch.Items.Count(item => item.Status == "Completed");
             batch.Failed = batch.Items.Count(item => item.Status is "Failed" or "ReviewRequired");
-            batch.ProcessedFiles = batch.Items.Count(item => item.Status is "Completed" or "Failed" or "ReviewRequired");
-            batch.Progress = batch.TotalFiles == 0 ? 0 : batch.ProcessedFiles * 100 / batch.TotalFiles;
-            batch.Status = batch.Failed > 0 ? (batch.Successful > 0 ? "PartiallyCompleted" : "ReviewRequired") : "Completed";
+        }
+
+        private static string DetermineBatchStatus(DocumentProcessingBatch batch) =>
+            batch.Failed > 0 ? (batch.Successful > 0 ? "PartiallyCompleted" : "ReviewRequired") : "Completed";
+
+        private static void UpdateBatchCounts(DocumentProcessingBatch batch)
+        {
+            RefreshCounts(batch);
+            batch.ProcessedFiles = batch.TotalFiles;
+            batch.Progress = 100;
+            batch.Status = DetermineBatchStatus(batch);
+        }
+
+        // Documents left for review get the nearest classified document in the batch as a suggestion.
+        private static void SuggestNeighbourMatches(DocumentProcessingBatch batch)
+        {
+            var ordered = batch.Items.Where(item => item.Status != "Deleted").OrderBy(item => item.Id).ToList();
+            for (var index = 0; index < ordered.Count; index++)
+            {
+                var item = ordered[index];
+                if (item.Status != "ReviewRequired" && item.Status != "Failed") continue;
+                var neighbour = ordered.Take(index).LastOrDefault(value => value.Status == "Completed" && value.PatientId.HasValue)
+                    ?? ordered.Skip(index + 1).FirstOrDefault(value => value.Status == "Completed" && value.PatientId.HasValue);
+                if (neighbour == null) continue;
+                item.SuggestedPatientId = neighbour.PatientId;
+                item.SuggestedPatientName = neighbour.PatientName;
+                item.SuggestedUhid = neighbour.RegistrationNo;
+            }
+        }
+
+        private static int PageCount(DocumentProcessingItem item) =>
+            item.SourcePageStart.HasValue && item.SourcePageEnd.HasValue
+                ? Math.Max(1, item.SourcePageEnd.Value - item.SourcePageStart.Value + 1)
+                : 1;
+
+        private static bool IsUnreadableFile(string? message) =>
+            message != null &&
+            (message.Contains("could not be decoded", StringComparison.OrdinalIgnoreCase) ||
+             message.Contains("recognition failed", StringComparison.OrdinalIgnoreCase) ||
+             message.Contains("unavailable", StringComparison.OrdinalIgnoreCase));
+
+        private static string? FailureType(DocumentProcessingItem item)
+        {
+            if (item.Status is not ("ReviewRequired" or "Failed")) return null;
+            var message = item.ErrorMessage ?? "";
+            if (message.Contains("Duplicate", StringComparison.OrdinalIgnoreCase)) return "Duplicate Document";
+            if (message.Contains("was not found", StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(item.DocumentTrackingId)) return "Invalid Tracking ID";
+            if (message.Contains("not a valid application tracking", StringComparison.OrdinalIgnoreCase))
+                return "Unreadable Barcode";
+            if (IsUnreadableFile(message) || message.Contains("could not be processed", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("could not be combined", StringComparison.OrdinalIgnoreCase))
+                return Path.GetExtension(item.FileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase)
+                    ? "Corrupted PDF" : "Corrupted Image";
+            if (message.Contains("No QR code or barcode", StringComparison.OrdinalIgnoreCase))
+                return "QR / Barcode Not Found";
+            return "Manual Review";
         }
 
         private static ProcessingBatchResponse ToBatchResponse(DocumentProcessingBatch batch, bool includeItems)
         {
-            var items = batch.Items?.ToList() ?? new List<DocumentProcessingItem>();
+            var items = ActiveItems(batch);
             return new ProcessingBatchResponse
             {
                 Id = batch.Id, BatchNumber = batch.BatchNumber, UploadDate = batch.UploadDate,
@@ -510,43 +1141,46 @@ namespace HIMS.API.Utility
                 StartedAt = batch.StartedAt, CompletedAt = batch.CompletedAt,
                 ProcessingMilliseconds = batch.ProcessingMilliseconds, DuplicateAction = batch.DuplicateAction,
                 Summary = includeItems ? ToSummary(batch, items) : null,
-                Documents = includeItems ? items.Select(ToItemResponse).ToList() : null
+                Documents = includeItems ? items.OrderBy(item => item.Id).Select(ToItemResponse).ToList() : null
             };
         }
 
         private static ProcessingSummaryResponse ToSummary(
             DocumentProcessingBatch batch, List<DocumentProcessingItem> items)
         {
+            var documents = items.Where(item => item.Status is not ("Duplicate" or "Queued")).ToList();
             var completed = items.Count(item => item.Status == "Completed");
-            var review = items.Count(item => item.Status == "ReviewRequired");
+            var detected = documents.Count(item => item.Identification is "Qr" or "Barcode");
+            var unresolved = items.Count(item => item.Status is "ReviewRequired" or "Failed");
             return new ProcessingSummaryResponse
             {
                 TotalFiles = batch.TotalFiles,
+                TotalPages = items.Sum(PageCount),
+                DocumentsCreated = items.Count(item => item.DocumentId.HasValue),
+                QrDetected = items.Count(item => item.Identification == "Qr"),
+                BarcodeDetected = items.Count(item => item.Identification == "Barcode"),
                 SuccessfullyProcessed = completed,
-                AutoClassified = items.Count(item => item.Status == "Completed" && item.Identification is "Barcode" or "QR"),
-                OcrProcessed = items.Count(item => item.Identification == "Ocr"),
                 Failed = items.Count(item => item.Status == "Failed"),
-                ManualReviewRequired = review,
-                DuplicateDocuments = items.Count(item => (item.ErrorMessage ?? "").Contains("Duplicate", StringComparison.OrdinalIgnoreCase)),
-                InvalidBarcode = items.Count(item => (item.ErrorMessage ?? "").Contains("barcode", StringComparison.OrdinalIgnoreCase)),
+                ManualReviewRequired = items.Count(item => item.Status == "ReviewRequired"),
+                DuplicateDocuments = items.Count(item => item.Status == "Duplicate"),
                 PatientsProcessed = items.Where(item => item.PatientId.HasValue).Select(item => item.PatientId).Distinct().Count(),
-                BarcodeSuccessRate = items.Count == 0 ? 0 : Math.Round(
-                    100m * items.Count(item => item.Identification is "Barcode" or "QR") / items.Count, 2),
-                OcrSuccessRate = items.Count == 0 ? 0 : Math.Round(
-                    100m * items.Count(item => item.Identification == "Ocr") / items.Count, 2),
-                FailurePercentage = batch.TotalFiles == 0 ? 0 : Math.Round(100m * items.Count(item => item.Status == "Failed") / batch.TotalFiles, 2),
+                DetectionSuccessRate = documents.Count == 0 ? 0 : Math.Round(100m * detected / documents.Count, 2),
+                FailurePercentage = documents.Count == 0 ? 0 : Math.Round(100m * unresolved / documents.Count, 2),
                 AverageProcessingMilliseconds = items.Count == 0 ? 0 : (long)items.Average(item => item.ProcessingMilliseconds ?? 0),
                 TotalProcessingMilliseconds = batch.ProcessingMilliseconds ?? 0,
-                CategorySummary = items.Where(item => item.CategoryId.HasValue && !string.IsNullOrWhiteSpace(item.Category))
-                    .GroupBy(item => item.Category!).Select(group => new ProcessingCategorySummary { Category = group.Key, Count = group.Count() }).ToList(),
-                PatientSummary = items.Where(item => item.PatientId.HasValue)
+                CategorySummary = items.Where(item => item.Status == "Completed" && !string.IsNullOrWhiteSpace(item.Category))
+                    .GroupBy(item => item.Category!)
+                    .Select(group => new ProcessingCategorySummary { Category = group.Key, Count = group.Count() })
+                    .OrderByDescending(group => group.Count).ToList(),
+                PatientSummary = items.Where(item => item.Status == "Completed" && item.PatientId.HasValue)
                     .GroupBy(item => item.PatientId!.Value).Select(group => new ProcessingPatientSummary
                     {
                         PatientId = group.Key,
                         PatientName = group.Select(item => item.PatientName).FirstOrDefault() ?? "",
                         Uhid = group.Select(item => item.RegistrationNo).FirstOrDefault() ?? "",
-                        Count = group.Count()
-                    }).ToList()
+                        Count = group.Count(),
+                        Pages = group.Sum(PageCount)
+                    }).OrderByDescending(group => group.Count).ToList()
             };
         }
 
@@ -557,7 +1191,11 @@ namespace HIMS.API.Utility
             BarcodeValue = item.BarcodeValue, Confidence = item.Confidence, PatientId = item.PatientId,
             PatientName = item.PatientName, RegistrationNo = item.RegistrationNo, VisitNo = item.VisitNo,
             CategoryId = item.CategoryId, Category = item.Category, ErrorMessage = item.ErrorMessage,
-            ProcessingMilliseconds = item.ProcessingMilliseconds
+            FailureType = FailureType(item), Pages = PageCount(item),
+            ProcessingMilliseconds = item.ProcessingMilliseconds,
+            SourcePageStart = item.SourcePageStart,
+            SourcePageEnd = item.SourcePageEnd,
+            StoragePath = DisplayStoragePath(item.PhysicalStoragePath)
         };
 
         private static ReviewDocumentResponse ToReviewResponse(DocumentProcessingItem item)
@@ -570,18 +1208,26 @@ namespace HIMS.API.Utility
                 BarcodeValue = mapped.BarcodeValue, Confidence = mapped.Confidence, PatientId = mapped.PatientId,
                 PatientName = mapped.PatientName, RegistrationNo = mapped.RegistrationNo, VisitNo = mapped.VisitNo,
                 CategoryId = mapped.CategoryId, Category = mapped.Category, ErrorMessage = mapped.ErrorMessage,
-                ProcessingMilliseconds = mapped.ProcessingMilliseconds, BatchId = item.BatchId,
+                FailureType = mapped.FailureType, Pages = mapped.Pages,
+                ProcessingMilliseconds = mapped.ProcessingMilliseconds,
+                SourcePageStart = mapped.SourcePageStart,
+                SourcePageEnd = mapped.SourcePageEnd,
+                StoragePath = mapped.StoragePath,
+                BatchId = item.BatchId,
                 BatchNumber = item.Batch.BatchNumber, UploadDate = item.Batch.UploadDate,
                 UploadedByName = item.Batch.UploadedByName,
                 PreviewUrl = $"/api/v1/DocumentProcessing/documents/{item.Id}/preview",
-                OcrText = item.OcrText, SuggestedPatientId = item.SuggestedPatientId,
+                SuggestedPatientId = item.SuggestedPatientId,
                 SuggestedPatientName = item.SuggestedPatientName, SuggestedUhid = item.SuggestedUhid
             };
         }
 
         private static ProcessingAuditResponse ToAuditResponse(DocumentAuditLog item)
         {
-            string? batch = null, tracking = null, patient = null, category = null, source = null, status = null;
+            string? batch = null, tracking = null, patient = null, category = null, source = null,
+                status = null, storagePath = null, barcode = null, detection = null, saveStatus = null;
+            int? sourcePageStart = null, sourcePageEnd = null, totalFiles = null, totalPages = null;
+            long? processingMs = null;
             if (!string.IsNullOrWhiteSpace(item.Details))
             {
                 try
@@ -594,8 +1240,18 @@ namespace HIMS.API.Utility
                     source = Text(root, "Source");
                     status = Text(root, "Status");
                     patient = Text(root, "Patient");
+                    storagePath = Text(root, "StoragePath");
+                    barcode = Text(root, "BarcodeValue");
+                    detection = Text(root, "Detection");
+                    saveStatus = Text(root, "SaveStatus");
+                    sourcePageStart = Integer(root, "SourcePageStart");
+                    sourcePageEnd = Integer(root, "SourcePageEnd");
+                    totalFiles = Integer(root, "TotalFiles");
+                    totalPages = Integer(root, "TotalPages");
+                    processingMs = root.TryGetProperty("ProcessingMs", out var ms) && ms.ValueKind == JsonValueKind.Number &&
+                        ms.TryGetInt64(out var parsed) ? parsed : null;
                 }
-                catch (JsonException) { }
+                catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException) { }
             }
             return new ProcessingAuditResponse
             {
@@ -603,13 +1259,37 @@ namespace HIMS.API.Utility
                 BatchNumber = batch, TrackingId = tracking, PatientName = patient ?? item.RegistrationNo,
                 Category = category, FileName = item.FileName, Status = status ?? "Completed",
                 UserId = item.ActionById, UserName = item.ActionByName ?? "",
-                Timestamp = item.ActionDate, Details = item.Details, Source = source
+                Timestamp = item.ActionDate, Details = item.Details, Source = source,
+                StoragePath = storagePath, SourcePageStart = sourcePageStart, SourcePageEnd = sourcePageEnd,
+                VisitNo = item.VisitNo, BarcodeValue = barcode, Detection = detection,
+                ProcessingMilliseconds = processingMs, SaveStatus = saveStatus,
+                TotalFiles = totalFiles, TotalPages = totalPages
             };
         }
 
         private static string? Text(JsonElement element, string name) =>
             element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null
                 ? value.ToString() : null;
+
+        private static int? Integer(JsonElement element, string name) =>
+            element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
+            value.TryGetInt32(out var result)
+                ? result : null;
+
+        private static string? DisplayStoragePath(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return null;
+            try
+            {
+                return Path.GetRelativePath(
+                    DocumentStorageHelper.GetDocumentStorageRoot(),
+                    Path.GetFullPath(path)).Replace(Path.DirectorySeparatorChar, '/');
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+            {
+                return Path.GetFileName(path);
+            }
+        }
 
         private static string JoinName(string? first, string? middle, string? last) =>
             string.Join(" ", new[] { first, middle, last }.Where(value => !string.IsNullOrWhiteSpace(value)));
@@ -623,6 +1303,18 @@ namespace HIMS.API.Utility
         {
             query.Page = Math.Max(1, query.Page);
             query.PageSize = Math.Clamp(query.PageSize, 1, 100);
+        }
+
+        private sealed class ImageGroup
+        {
+            public ImageGroup(DocumentProcessingItem head, DocumentRecognitionResult recognition)
+            {
+                Recognition = recognition;
+                Members.Add(head);
+            }
+
+            public DocumentRecognitionResult Recognition { get; }
+            public List<DocumentProcessingItem> Members { get; } = new();
         }
     }
 }
