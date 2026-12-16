@@ -287,6 +287,8 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<IDocumentCategoryService, DocumentCategoryService>();
             services.AddScoped<IDocumentUploadService, DocumentUploadService>();
             services.AddScoped<IDocumentProcessingService, DocumentProcessingService>();
+            services.AddSingleton<IDocumentRecognitionService, DocumentRecognitionService>();
+            services.AddHostedService<DocumentProcessingResumeService>();
             services.AddScoped<I_ICDUpdateService, ICDUpdateService>();
             services.AddScoped<IDietMenuMasterService, DietMenuMasterService>();
 

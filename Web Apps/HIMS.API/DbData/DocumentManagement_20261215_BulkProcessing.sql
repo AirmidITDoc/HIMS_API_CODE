@@ -63,6 +63,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_DocumentProcessingItem
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_DocumentProcessingItem_Tracking' AND object_id = OBJECT_ID('dbo.DocumentProcessingItem'))
     CREATE INDEX IX_DocumentProcessingItem_Tracking ON dbo.DocumentProcessingItem(DocumentTrackingId);
 
+IF COL_LENGTH('dbo.DocumentProcessingItem', 'SourcePageStart') IS NULL
+    ALTER TABLE dbo.DocumentProcessingItem ADD SourcePageStart INT NULL;
+IF COL_LENGTH('dbo.DocumentProcessingItem', 'SourcePageEnd') IS NULL
+    ALTER TABLE dbo.DocumentProcessingItem ADD SourcePageEnd INT NULL;
+
 IF OBJECT_ID('dbo.DocumentSticker', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.DocumentSticker

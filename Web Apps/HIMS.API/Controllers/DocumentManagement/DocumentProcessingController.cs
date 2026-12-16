@@ -90,8 +90,13 @@ namespace HIMS.API.Controllers.DocumentManagement
 
         [HttpGet("batches")]
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
-        public async Task<ActionResult<ApiResponse>> GetBatches([FromQuery] DocumentProcessingQuery query)
+        public async Task<ActionResult<ApiResponse>> GetBatches(
+            DateTime? FromDate = null, DateTime? ToDate = null, string? UploadedBy = null,
+            string? BatchNumber = null, string? Status = null, int Page = 1, int PageSize = 20)
         {
+            var query = CreateQuery(
+                FromDate, ToDate, UploadedBy, BatchNumber, status: Status,
+                page: Page, pageSize: PageSize);
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
@@ -103,8 +108,13 @@ namespace HIMS.API.Controllers.DocumentManagement
 
         [HttpGet("review-queue")]
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
-        public async Task<ActionResult<ApiResponse>> GetReviewQueue([FromQuery] DocumentProcessingQuery query)
+        public async Task<ActionResult<ApiResponse>> GetReviewQueue(
+            DateTime? FromDate = null, DateTime? ToDate = null, string? BatchNumber = null,
+            string? Patient = null, string? Status = null, int Page = 1, int PageSize = 20)
         {
+            var query = CreateQuery(
+                FromDate, ToDate, batchNumber: BatchNumber, patient: Patient, status: Status,
+                page: Page, pageSize: PageSize);
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
@@ -141,10 +151,17 @@ namespace HIMS.API.Controllers.DocumentManagement
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
-            var item = await _service.ReprocessAsync(id, CurrentUserId, CurrentUserName);
-            return item == null
-                ? NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."))
-                : ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Document queued for reprocessing.", item);
+            try
+            {
+                var item = await _service.ReprocessAsync(id, CurrentUserId, CurrentUserName);
+                return item == null
+                    ? NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."))
+                    : ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Document queued for reprocessing.", item);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, ex.Message));
+            }
         }
 
         [HttpDelete("documents/{id:long}")]
@@ -157,6 +174,109 @@ namespace HIMS.API.Controllers.DocumentManagement
             return await _service.DeleteReviewDocumentAsync(id, CurrentUserId, CurrentUserName)
                 ? ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Review document deleted.")
                 : NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."));
+        }
+
+        [HttpGet("stickers")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
+        public async Task<ActionResult<ApiResponse>> GetStickers(string? Search = null, int Page = 1, int PageSize = 20)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            var result = await _service.GetStickersAsync(Search, Page, PageSize);
+            return ApiResponseHelper.GenerateResponse(
+                ApiStatusCode.Status200OK, "Stickers retrieved.",
+                new { items = result.Items, totalCount = result.TotalCount });
+        }
+
+        [HttpPost("stickers/reprint")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Add)]
+        public async Task<ActionResult<ApiResponse>> ReprintStickers([FromBody] StickerReprintRequest request)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            try
+            {
+                var stickers = await _service.ReprintStickersAsync(
+                    request?.TrackingIds ?? new List<string>(), CurrentUserId, CurrentUserName);
+                return ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status200OK, "Document tracking stickers prepared for reprint.", stickers);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, ex.Message));
+            }
+        }
+
+        [HttpGet("dashboard")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
+        public async Task<ActionResult<ApiResponse>> GetDashboard()
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            return ApiResponseHelper.GenerateResponse(
+                ApiStatusCode.Status200OK, "Document processing dashboard retrieved.", await _service.GetDashboardAsync());
+        }
+
+        [HttpPost("documents/{id:long}/replace")]
+        [RequestSizeLimit(157286400)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 157286400)]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Edit)]
+        public async Task<ActionResult<ApiResponse>> Replace(long id, [FromForm] IFormFile file)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            try
+            {
+                var item = await _service.ReplaceAsync(id, file, CurrentUserId, CurrentUserName);
+                return item == null
+                    ? NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."))
+                    : ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Document replaced.", item);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, ex.Message));
+            }
+        }
+
+        [HttpPost("documents/{id:long}/merge")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Edit)]
+        public async Task<ActionResult<ApiResponse>> Merge(long id, [FromBody] DocumentMergeRequest request)
+        {
+            if (!await _service.HasSchemaAsync())
+                return StatusCode(503, ApiResponseHelper.GenerateResponse(
+                    ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
+            try
+            {
+                var item = await _service.MergeAsync(id, request?.TargetId ?? 0, CurrentUserId, CurrentUserName);
+                return item == null
+                    ? NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."))
+                    : ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Documents merged.", item);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, ex.Message));
+            }
+        }
+
+        [HttpGet("documents/{id:long}/download")]
+        [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
+        public async Task<IActionResult> Download(long id)
+        {
+            var item = await _service.GetItemAsync(id);
+            if (item == null || string.IsNullOrWhiteSpace(item.PhysicalStoragePath) || !System.IO.File.Exists(item.PhysicalStoragePath))
+                return NotFound();
+            return PhysicalFile(
+                item.PhysicalStoragePath,
+                _fileUtility.GetMimeType(item.PhysicalStoragePath),
+                Path.GetFileName(item.FileName));
         }
 
         [HttpGet("documents/{id:long}/preview")]
@@ -178,8 +298,14 @@ namespace HIMS.API.Controllers.DocumentManagement
 
         [HttpGet("audit-logs")]
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
-        public async Task<ActionResult<ApiResponse>> GetAudits([FromQuery] DocumentProcessingQuery query)
+        public async Task<ActionResult<ApiResponse>> GetAudits(
+            DateTime? FromDate = null, DateTime? ToDate = null, string? BatchNumber = null,
+            string? Patient = null, string? User = null, string? Category = null,
+            string? Status = null, string? Source = null, int Page = 1, int PageSize = 50)
         {
+            var query = CreateQuery(
+                FromDate, ToDate, batchNumber: BatchNumber, patient: Patient, user: User,
+                category: Category, status: Status, source: Source, page: Page, pageSize: PageSize);
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
@@ -191,13 +317,17 @@ namespace HIMS.API.Controllers.DocumentManagement
 
         [HttpGet("audit-logs/export")]
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Export)]
-        public async Task<IActionResult> ExportAudits([FromQuery] DocumentProcessingQuery query, string format = "xlsx")
+        public async Task<IActionResult> ExportAudits(
+            DateTime? FromDate = null, DateTime? ToDate = null, string? BatchNumber = null,
+            string? Patient = null, string? User = null, string? Category = null,
+            string? Status = null, string? Source = null, string format = "xlsx")
         {
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
-            query.Page = 1;
-            query.PageSize = 100;
+            var query = CreateQuery(
+                FromDate, ToDate, batchNumber: BatchNumber, patient: Patient, user: User,
+                category: Category, status: Status, source: Source, page: 1, pageSize: 100);
             var rows = new List<ProcessingAuditResponse>();
             while (true)
             {
@@ -214,6 +344,32 @@ namespace HIMS.API.Controllers.DocumentManagement
                 _ => BadRequest(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Export format is invalid."))
             };
         }
+
+        private static DocumentProcessingQuery CreateQuery(
+            DateTime? fromDate = null,
+            DateTime? toDate = null,
+            string? uploadedBy = null,
+            string? batchNumber = null,
+            string? patient = null,
+            string? user = null,
+            string? category = null,
+            string? status = null,
+            string? source = null,
+            int page = 1,
+            int pageSize = 20) => new()
+        {
+            FromDate = fromDate,
+            ToDate = toDate,
+            UploadedBy = uploadedBy,
+            BatchNumber = batchNumber,
+            Patient = patient,
+            User = user,
+            Category = category,
+            Status = status,
+            Source = source,
+            Page = page,
+            PageSize = pageSize
+        };
 
         private static byte[] CsvBytes(List<ProcessingAuditResponse> rows)
         {

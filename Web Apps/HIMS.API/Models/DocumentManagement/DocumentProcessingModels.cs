@@ -19,6 +19,30 @@ namespace HIMS.API.Models.DocumentManagement
         public long CategoryId { get; set; }
     }
 
+    public sealed class StickerReprintRequest
+    {
+        public List<string> TrackingIds { get; set; } = new();
+    }
+
+    public sealed class DocumentMergeRequest
+    {
+        public long TargetId { get; set; }
+    }
+
+    public sealed class ProcessingDashboardResponse
+    {
+        public int TodaysUploads { get; set; }
+        public int TodaysDocuments { get; set; }
+        public int StickersGeneratedToday { get; set; }
+        public int PendingReview { get; set; }
+        public int TotalDocumentsProcessed { get; set; }
+        public int TotalQrDetected { get; set; }
+        public int TotalBarcodeDetected { get; set; }
+        public decimal SuccessRate { get; set; }
+        public decimal FailureRate { get; set; }
+        public List<ProcessingCategorySummary> FailureReasons { get; set; } = new();
+    }
+
     public sealed class ProcessingBatchResponse
     {
         public long Id { get; set; }
@@ -46,6 +70,9 @@ namespace HIMS.API.Models.DocumentManagement
         public long Id { get; set; }
         public string FileName { get; set; } = "";
         public long FileSize { get; set; }
+        public int? SourcePageStart { get; set; }
+        public int? SourcePageEnd { get; set; }
+        public string? StoragePath { get; set; }
         public string Status { get; set; } = "";
         public string Identification { get; set; } = "";
         public string? DocumentTrackingId { get; set; }
@@ -58,6 +85,8 @@ namespace HIMS.API.Models.DocumentManagement
         public long? CategoryId { get; set; }
         public string? Category { get; set; }
         public string? ErrorMessage { get; set; }
+        public string? FailureType { get; set; }
+        public int Pages { get; set; } = 1;
         public long? ProcessingMilliseconds { get; set; }
     }
 
@@ -68,7 +97,6 @@ namespace HIMS.API.Models.DocumentManagement
         public DateTime UploadDate { get; set; }
         public string UploadedByName { get; set; } = "";
         public string? PreviewUrl { get; set; }
-        public string? OcrText { get; set; }
         public long? SuggestedPatientId { get; set; }
         public string? SuggestedPatientName { get; set; }
         public string? SuggestedUhid { get; set; }
@@ -77,16 +105,16 @@ namespace HIMS.API.Models.DocumentManagement
     public sealed class ProcessingSummaryResponse
     {
         public int TotalFiles { get; set; }
+        public int TotalPages { get; set; }
+        public int DocumentsCreated { get; set; }
+        public int QrDetected { get; set; }
+        public int BarcodeDetected { get; set; }
         public int SuccessfullyProcessed { get; set; }
-        public int AutoClassified { get; set; }
-        public int OcrProcessed { get; set; }
         public int Failed { get; set; }
         public int ManualReviewRequired { get; set; }
         public int DuplicateDocuments { get; set; }
-        public int InvalidBarcode { get; set; }
         public int PatientsProcessed { get; set; }
-        public decimal BarcodeSuccessRate { get; set; }
-        public decimal OcrSuccessRate { get; set; }
+        public decimal DetectionSuccessRate { get; set; }
         public decimal FailurePercentage { get; set; }
         public long AverageProcessingMilliseconds { get; set; }
         public long TotalProcessingMilliseconds { get; set; }
@@ -106,6 +134,7 @@ namespace HIMS.API.Models.DocumentManagement
         public string PatientName { get; set; } = "";
         public string Uhid { get; set; } = "";
         public int Count { get; set; }
+        public int Pages { get; set; }
     }
 
     public sealed class ProcessingAuditResponse
@@ -124,6 +153,16 @@ namespace HIMS.API.Models.DocumentManagement
         public DateTime Timestamp { get; set; }
         public string? Details { get; set; }
         public string? Source { get; set; }
+        public string? StoragePath { get; set; }
+        public int? SourcePageStart { get; set; }
+        public int? SourcePageEnd { get; set; }
+        public string? VisitNo { get; set; }
+        public string? BarcodeValue { get; set; }
+        public string? Detection { get; set; }
+        public long? ProcessingMilliseconds { get; set; }
+        public string? SaveStatus { get; set; }
+        public int? TotalFiles { get; set; }
+        public int? TotalPages { get; set; }
     }
 
     public sealed class DocumentProcessingQuery

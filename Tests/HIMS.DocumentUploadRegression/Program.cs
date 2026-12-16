@@ -13,7 +13,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using HIMS.Data.DTO.OPPatient;
-using HIMS.API.Utility;
+using QRCoder;
+using SkiaSharp;
+using PdfSharpCore.Drawing;
+using PdfSharpCore.Pdf;
 
 static void Require(bool condition, string message)
 {
@@ -224,19 +227,160 @@ try
     Require(!validator.Validate(invalidSelection).IsValid,
         "An upload with no patient/admission/registration/visit selection was accepted.");
 
+    var recognition = new DocumentRecognitionService();
+    using (var qrGenerator = new QRCodeGenerator())
+    using (var qrData = qrGenerator.CreateQrCode(
+        "{\"DocumentTrackingId\":\"DOC20261215000001\"}", QRCodeGenerator.ECCLevel.Q))
+    using (var qr = new PngByteQRCode(qrData))
+    {
+        var qrPath = Path.Combine(testRoot, "sticker-qr.png");
+        await File.WriteAllBytesAsync(qrPath, qr.GetGraphic(12));
+        var recognized = await recognition.RecognizeAsync(qrPath);
+        Require(recognized.Identification == "Qr" &&
+                DocumentRecognitionService.ExtractTrackingId(recognized.BarcodeValue) == "DOC20261215000001",
+            "ZXing did not decode the generated QR tracking sticker.");
+        var pdfPath = Path.Combine(testRoot, "sticker-qr.pdf");
+        using var pdf = new PdfDocument();
+        var page = pdf.AddPage();
+        page.Width = XUnit.FromMillimeter(100);
+        page.Height = XUnit.FromMillimeter(100);
+        using (var graphics = XGraphics.FromPdfPage(page))
+        using (var qrImage = XImage.FromFile(qrPath))
+            graphics.DrawImage(qrImage, 5, 5, page.Width - 10, page.Height - 10);
+        pdf.Save(pdfPath);
+        var recognizedPdf = await recognition.RecognizeAsync(pdfPath);
+        Require(recognizedPdf.Identification == "Qr" &&
+                DocumentRecognitionService.ExtractTrackingId(recognizedPdf.BarcodeValue) == "DOC20261215000001",
+            "PDF rasterization did not find the QR tracking sticker.");
+
+        var multiPagePath = Path.Combine(testRoot, "mixed-patients.pdf");
+        var secondQrPath = Path.Combine(testRoot, "second-qr.png");
+        using (var secondData = qrGenerator.CreateQrCode(
+            "{\"DocumentTrackingId\":\"DOC20261215000002\"}", QRCodeGenerator.ECCLevel.Q))
+        using (var secondQr = new PngByteQRCode(secondData))
+            await File.WriteAllBytesAsync(secondQrPath, secondQr.GetGraphic(12));
+        var blankPath = Path.Combine(testRoot, "blank.png");
+        using (var blank = new SKBitmap(600, 600))
+        using (var blankCanvas = new SKCanvas(blank))
+        {
+            blankCanvas.Clear(SKColors.White);
+            using var blankImage = SKImage.FromBitmap(blank);
+            using var blankEncoded = blankImage.Encode(SKEncodedImageFormat.Png, 100);
+            await using var blankOutput = File.Create(blankPath);
+            blankEncoded.SaveTo(blankOutput);
+        }
+        using (var multiPdf = new PdfDocument())
+        {
+            foreach (var stickerPath in new[] { qrPath, blankPath, secondQrPath, blankPath })
+            {
+                var stickerPage = multiPdf.AddPage();
+                stickerPage.Width = XUnit.FromMillimeter(100);
+                stickerPage.Height = XUnit.FromMillimeter(100);
+                using var graphics = XGraphics.FromPdfPage(stickerPage);
+                using var image = XImage.FromFile(stickerPath);
+                graphics.DrawImage(image, 5, 5, stickerPage.Width - 10, stickerPage.Height - 10);
+            }
+            multiPdf.Save(multiPagePath);
+        }
+        var splitResult = await recognition.RecognizeAsync(multiPagePath);
+        Require(splitResult.Segments?.Count == 2 &&
+                splitResult.PageCount == 4 &&
+                splitResult.Segments[0].StartPage == 1 &&
+                splitResult.Segments[0].EndPage == 2 &&
+                splitResult.Segments[1].StartPage == 3 &&
+                splitResult.Segments[1].EndPage == 4 &&
+                splitResult.Segments[0].BarcodeValue == "DOC20261215000001" &&
+                splitResult.Segments[1].BarcodeValue == "DOC20261215000002",
+            "A multi-page PDF was not split at each QR sticker boundary.");
+        var splitPath = Path.Combine(testRoot, "second-segment.pdf");
+        DocumentRecognitionService.SplitPdfSegment(multiPagePath, 3, 4, splitPath);
+        Require(PDFtoImage.Conversion.GetPageCount(File.ReadAllBytes(splitPath), null) == 2,
+            "The generated segment PDF did not contain only the selected pages.");
+
+        var groupedPath = Path.Combine(testRoot, "grouped-images.pdf");
+        DocumentRecognitionService.MergeToPdf(new[] { qrPath, blankPath, splitPath }, groupedPath);
+        Require(PDFtoImage.Conversion.GetPageCount(File.ReadAllBytes(groupedPath), null) == 4,
+            "Images and PDFs were not merged into one ordered PDF.");
+
+        var smallStickerPath = Path.Combine(testRoot, "small-sticker.pdf");
+        using (var smallPdf = new PdfDocument())
+        {
+            var letter = smallPdf.AddPage();
+            letter.Width = XUnit.FromMillimeter(216);
+            letter.Height = XUnit.FromMillimeter(279);
+            using var graphics = XGraphics.FromPdfPage(letter);
+            using var image = XImage.FromFile(qrPath);
+            graphics.DrawImage(image, 90, 300, XUnit.FromMillimeter(24), XUnit.FromMillimeter(24));
+            smallPdf.Save(smallStickerPath);
+        }
+        var smallResult = await recognition.RecognizeAsync(smallStickerPath);
+        Require(smallResult.Identification == "Qr" && smallResult.BarcodeValue == "DOC20261215000001",
+            "A small sticker on a full page was not detected.");
+    }
+
+    var barcodePath = Path.Combine(testRoot, "sticker-barcode.png");
+    var barcodeWriter = new ZXing.SkiaSharp.BarcodeWriter
+    {
+        Format = ZXing.BarcodeFormat.CODE_128,
+        Options = new ZXing.Common.EncodingOptions { Width = 500, Height = 140, Margin = 12 }
+    };
+    using (var barcodeBitmap = barcodeWriter.Write("DOC20261215000001"))
+    using (var barcodeImage = SKImage.FromBitmap(barcodeBitmap))
+    using (var barcodeEncoded = barcodeImage.Encode(SKEncodedImageFormat.Png, 100))
+    {
+        await using var barcodeOutput = File.Create(barcodePath);
+        barcodeEncoded.SaveTo(barcodeOutput);
+    }
+    var barcodeResult = await recognition.RecognizeAsync(barcodePath);
+    Require(barcodeResult.Identification == "Barcode" && barcodeResult.BarcodeValue == "DOC20261215000001",
+        "ZXing did not decode the generated Code 128 tracking sticker.");
+
+    // Page text must never classify a document; only decoded stickers are accepted.
+    var textOnlyPath = Path.Combine(testRoot, "text-only.png");
+    using (var textImage = new SKBitmap(1200, 260))
+    using (var canvas = new SKCanvas(textImage))
+    {
+        canvas.Clear(SKColors.White);
+        using var paint = new SKPaint
+        {
+            Color = SKColors.Black,
+            IsAntialias = true
+        };
+        using var font = new SKFont(
+            SKTypeface.FromFamilyName("Arial", SKFontStyle.Bold), 72);
+        canvas.DrawText("DOC20261215000001", 35, 145, font, paint);
+        using var image = SKImage.FromBitmap(textImage);
+        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+        await using var output = File.Create(textOnlyPath);
+        encoded.SaveTo(output);
+    }
+    var textOnlyResult = await recognition.RecognizeAsync(textOnlyPath);
+    Require(textOnlyResult.Identification == "Pending" && textOnlyResult.BarcodeValue == null,
+        "Printed text was classified without a QR code or barcode sticker.");
+
     var processingService = DispatchProxy.Create<IDocumentProcessingService, ProcessingServiceProxy>();
     var processingController = new DocumentProcessingController(processingService, null!)
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
-    var emptyQuery = new DocumentProcessingQuery();
-    var batches = await processingController.GetBatches(emptyQuery);
-    var reviews = await processingController.GetReviewQueue(emptyQuery);
-    var audits = await processingController.GetAudits(emptyQuery);
+    var batches = await processingController.GetBatches();
+    var reviews = await processingController.GetReviewQueue();
+    var audits = await processingController.GetAudits();
     Require(batches.Value?.StatusCode == 200 &&
             reviews.Value?.StatusCode == 200 &&
             audits.Value?.StatusCode == 200,
         "Empty processing page queries returned a bad request instead of normalized empty pages.");
+    var controllerType = typeof(DocumentProcessingController);
+    foreach (var routeMethod in new[] { "GetBatches", "GetReviewQueue", "GetAudits" })
+    {
+        var parameterNames = controllerType.GetMethod(routeMethod)!.GetParameters()
+            .Select(parameter => parameter.Name!.ToLowerInvariant()).ToArray();
+        foreach (var frontendParameter in new[] { "page", "pagesize" })
+            Require(parameterNames.Contains(frontendParameter),
+                $"{routeMethod} did not expose the {frontendParameter} query parameter expected by the global validator.");
+        Require(!parameterNames.Contains("query"),
+            $"{routeMethod} still uses a complex query argument rejected by the global validator.");
+    }
 
     Console.WriteLine("PASS: document storage sanitization, naming collision, and input validation.");
 }

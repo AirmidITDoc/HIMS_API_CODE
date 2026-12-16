@@ -113,20 +113,32 @@ using (var serviceProvider = builder.Services.BuildServiceProvider())
 using (var scope = serviceProvider.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<HIMSDbContext>();
-    if (builder.Environment.IsDevelopment())
+    try
     {
-        string loginV2Migration = Path.Combine(builder.Environment.ContentRootPath,
-            "DbData", "HIMS_Secure_Login_V2.sql");
-        if (!File.Exists(loginV2Migration))
-            throw new FileNotFoundException("Development login V2 migration was not found.", loginV2Migration);
-        db.Database.ExecuteSqlRaw(File.ReadAllText(loginV2Migration));
+        if (builder.Environment.IsDevelopment())
+        {
+            string loginV2Migration = Path.Combine(builder.Environment.ContentRootPath,
+                "DbData", "HIMS_Secure_Login_V2.sql");
+            if (!File.Exists(loginV2Migration))
+                throw new FileNotFoundException("Development login V2 migration was not found.", loginV2Migration);
+            db.Database.ExecuteSqlRaw(File.ReadAllText(loginV2Migration));
+        }
+
+        var offsetMinutes = db.AppSettings.FirstOrDefault(x => x.SettingKey == "TimeOffsetMinutes")?.SettingValue.ToInt() ?? 0;
+        string CurrencySymbol = db.MSystemConfigs.FirstOrDefault(x => x.SystemName == "CurrencySymbol")?.SystemInputValue ?? "$";
+        CurrencyHelper.Configure(CurrencySymbol);
+
+        AppTime.Configure(offsetMinutes);
     }
-
-    var offsetMinutes = db.AppSettings.FirstOrDefault(x => x.SettingKey == "TimeOffsetMinutes")?.SettingValue.ToInt() ?? 0;
-    string CurrencySymbol = db.MSystemConfigs.FirstOrDefault(x => x.SystemName == "CurrencySymbol")?.SystemInputValue ?? "$";
-    CurrencyHelper.Configure(CurrencySymbol);
-
-    AppTime.Configure(offsetMinutes);
+    catch (Microsoft.Data.SqlClient.SqlException ex) when (builder.Environment.IsDevelopment())
+    {
+        scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("Startup")
+            .LogWarning(ex,
+                "The development database is temporarily unavailable. Starting with fallback runtime defaults; requests will retry when SQL becomes reachable.");
+        CurrencyHelper.Configure("$");
+        AppTime.Configure(0);
+    }
 }
 builder.Services.AddMvc(opt =>
 {
