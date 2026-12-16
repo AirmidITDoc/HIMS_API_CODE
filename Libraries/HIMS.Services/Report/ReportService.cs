@@ -248,7 +248,7 @@ namespace HIMS.Services.Report
             return _context.MReportSetupOperationals
                 .Where(report => report.ReportMode == reportMode
                     && report.IsActive != false
-                    && (report.UnitId == unitId || report.UnitId == null))
+                    && (report.UnitId == unitId || report.UnitId == 1))
                 .OrderByDescending(report => report.UnitId == unitId)
                 .FirstOrDefaultAsync();
         }
