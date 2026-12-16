@@ -46,6 +46,17 @@ namespace HIMS.Services.IPPatient
             return await DatabaseHelper.GetGridDataBySp<OtListCalendarDto>(model, "Rtrv_OT_ReservationCalendarList");
         }
 
+
+        public virtual async Task<IPagedList<OTbillTemplatedetaillistDTO>> OTbillTemplatedetaillistAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<OTbillTemplatedetaillistDTO>(model, "ps_OT_billTemplatedetail_list");
+        }
+
+        public virtual async Task<IPagedList<WorkflowInfolistDto>> WorkflowInfoList(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<WorkflowInfolistDto>(model, "ps_WorkflowInfo");
+        }
+
         public virtual async Task<List<ReservationDiagnosisListDto>> GetDiagnosisListAsync(string DescriptionType)
         {
             var query = _context.TOtReservationDiagnoses.AsQueryable();

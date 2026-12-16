@@ -8,7 +8,9 @@ using HIMS.Core;
 using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
 using HIMS.Data;
+using HIMS.Data.DTO.OTManagement;
 using HIMS.Data.Models;
+using HIMS.Services.IPPatient;
 using HIMS.Services.OTManagment;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -50,7 +52,15 @@ namespace HIMS.API.Controllers.OTManagement
         }
 
 
-        
+        [HttpPost("OTChecklist")]
+         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.View)]
+       
+        public async Task<IActionResult> Lists(GridRequestModel objGrid)
+        {
+            IPagedList<TOtCheckListDto> TOtCheckListDtolist = await _IOTCheckListService.TOtCheckListAsync(objGrid);
+            return Ok(TOtCheckListDtolist.ToGridResponse(objGrid, "TOtCheck List "));
+        }
+
 
         [HttpPost]
         [Permission(PageCode = "OTReservation|OTManagement", Permission = PagePermission.Add)]
