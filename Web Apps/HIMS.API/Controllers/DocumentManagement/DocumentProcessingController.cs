@@ -57,7 +57,8 @@ namespace HIMS.API.Controllers.DocumentManagement
         [RequestFormLimits(MultipartBodyLengthLimit = 1073741824)]
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Add)]
         public async Task<ActionResult<ApiResponse>> UploadBatch(
-            [FromForm] List<IFormFile> files, [FromForm] string source, [FromForm] string duplicateAction)
+            [FromForm] List<IFormFile> files, [FromForm] string source, [FromForm] string duplicateAction,
+            [FromForm] string processingLevel = "Moderate")
         {
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
@@ -65,7 +66,8 @@ namespace HIMS.API.Controllers.DocumentManagement
             try
             {
                 var batch = await _service.UploadBatchAsync(
-                    files ?? new List<IFormFile>(), source, duplicateAction, CurrentUserId, CurrentUserName);
+                    files ?? new List<IFormFile>(), source, duplicateAction,
+                    CurrentUserId, CurrentUserName, processingLevel);
                 return StatusCode(202, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status202Accepted, "Document batch queued.", batch));
             }
@@ -92,10 +94,14 @@ namespace HIMS.API.Controllers.DocumentManagement
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
         public async Task<ActionResult<ApiResponse>> GetBatches(
             DateTime? FromDate = null, DateTime? ToDate = null, string? UploadedBy = null,
-            string? BatchNumber = null, string? Status = null, int Page = 1, int PageSize = 20)
+            string? BatchNumber = null, string? Status = null, string? Source = null,
+            string? ProcessingLevel = null, string? Patient = null, string? Category = null,
+            int Page = 1, int PageSize = 20)
         {
             var query = CreateQuery(
-                FromDate, ToDate, UploadedBy, BatchNumber, status: Status,
+                FromDate, ToDate, UploadedBy, BatchNumber, patient: Patient,
+                category: Category, status: Status, source: Source,
+                processingLevel: ProcessingLevel,
                 page: Page, pageSize: PageSize);
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
@@ -110,10 +116,12 @@ namespace HIMS.API.Controllers.DocumentManagement
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
         public async Task<ActionResult<ApiResponse>> GetReviewQueue(
             DateTime? FromDate = null, DateTime? ToDate = null, string? BatchNumber = null,
-            string? Patient = null, string? Status = null, int Page = 1, int PageSize = 20)
+            string? Patient = null, string? Status = null, string? ProcessingLevel = null,
+            string? FailureType = null, int Page = 1, int PageSize = 20)
         {
             var query = CreateQuery(
                 FromDate, ToDate, batchNumber: BatchNumber, patient: Patient, status: Status,
+                processingLevel: ProcessingLevel, failureType: FailureType,
                 page: Page, pageSize: PageSize);
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
@@ -146,14 +154,16 @@ namespace HIMS.API.Controllers.DocumentManagement
 
         [HttpPost("documents/{id:long}/reprocess")]
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Edit)]
-        public async Task<ActionResult<ApiResponse>> Reprocess(long id)
+        public async Task<ActionResult<ApiResponse>> Reprocess(
+            long id, [FromBody] DocumentRetryRequest? request = null)
         {
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
             try
             {
-                var item = await _service.ReprocessAsync(id, CurrentUserId, CurrentUserName);
+                var item = await _service.ReprocessAsync(
+                    id, CurrentUserId, CurrentUserName, request?.ProcessingLevel);
                 return item == null
                     ? NotFound(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status404NotFound, "Processing document not found."))
                     : ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Document queued for reprocessing.", item);
@@ -211,13 +221,18 @@ namespace HIMS.API.Controllers.DocumentManagement
 
         [HttpGet("dashboard")]
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
-        public async Task<ActionResult<ApiResponse>> GetDashboard()
+        public async Task<ActionResult<ApiResponse>> GetDashboard(
+            DateTime? FromDate = null, DateTime? ToDate = null, string? Status = null,
+            string? Source = null, string? ProcessingLevel = null)
         {
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
             return ApiResponseHelper.GenerateResponse(
-                ApiStatusCode.Status200OK, "Document processing dashboard retrieved.", await _service.GetDashboardAsync());
+                ApiStatusCode.Status200OK, "Document processing dashboard retrieved.",
+                await _service.GetDashboardAsync(CreateQuery(
+                    FromDate, ToDate, status: Status, source: Source,
+                    processingLevel: ProcessingLevel, page: 1, pageSize: 100)));
         }
 
         [HttpPost("documents/{id:long}/replace")]
@@ -301,11 +316,13 @@ namespace HIMS.API.Controllers.DocumentManagement
         public async Task<ActionResult<ApiResponse>> GetAudits(
             DateTime? FromDate = null, DateTime? ToDate = null, string? BatchNumber = null,
             string? TrackingId = null, string? Patient = null, string? User = null, string? Category = null,
-            string? Status = null, string? Source = null, int Page = 1, int PageSize = 50)
+            string? Status = null, string? Source = null, string? ProcessingLevel = null, string? Action = null,
+            int Page = 1, int PageSize = 50)
         {
             var query = CreateQuery(
                 FromDate, ToDate, batchNumber: BatchNumber, trackingId: TrackingId, patient: Patient, user: User,
-                category: Category, status: Status, source: Source, page: Page, pageSize: PageSize);
+                category: Category, status: Status, source: Source,
+                processingLevel: ProcessingLevel, action: Action, page: Page, pageSize: PageSize);
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
@@ -320,14 +337,16 @@ namespace HIMS.API.Controllers.DocumentManagement
         public async Task<IActionResult> ExportAudits(
             DateTime? FromDate = null, DateTime? ToDate = null, string? BatchNumber = null,
             string? TrackingId = null, string? Patient = null, string? User = null, string? Category = null,
-            string? Status = null, string? Source = null, string format = "xlsx")
+            string? Status = null, string? Source = null, string? ProcessingLevel = null, string? Action = null,
+            string format = "xlsx")
         {
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
             var query = CreateQuery(
                 FromDate, ToDate, batchNumber: BatchNumber, trackingId: TrackingId, patient: Patient, user: User,
-                category: Category, status: Status, source: Source, page: 1, pageSize: 100);
+                category: Category, status: Status, source: Source,
+                processingLevel: ProcessingLevel, action: Action, page: 1, pageSize: 100);
             var rows = new List<ProcessingAuditResponse>();
             while (true)
             {
@@ -356,6 +375,9 @@ namespace HIMS.API.Controllers.DocumentManagement
             string? category = null,
             string? status = null,
             string? source = null,
+            string? processingLevel = null,
+            string? failureType = null,
+            string? action = null,
             int page = 1,
             int pageSize = 20) => new()
         {
@@ -369,6 +391,9 @@ namespace HIMS.API.Controllers.DocumentManagement
             Category = category,
             Status = status,
             Source = source,
+            ProcessingLevel = processingLevel,
+            FailureType = failureType,
+            Action = action,
             Page = page,
             PageSize = pageSize
         };
@@ -376,13 +401,14 @@ namespace HIMS.API.Controllers.DocumentManagement
         private static byte[] CsvBytes(List<ProcessingAuditResponse> rows)
         {
             var builder = new StringBuilder();
-            builder.AppendLine("Timestamp,Action,Status,BatchNumber,TrackingId,BarcodeOrQr,Detection,Rotation,Preprocessing,Attempts,Patient,Category,FileName,User,Source,ProcessingMs,Details");
+            builder.AppendLine("Timestamp,Action,Status,BatchNumber,TrackingId,ProcessingLevel,BarcodeOrQr,Detection,Rotation,Preprocessing,Attempts,Patient,Category,FileName,User,Source,ProcessingMs,Details");
             foreach (var row in rows)
             {
                 string[] cells =
                 {
                     row.Timestamp.ToString("O", CultureInfo.InvariantCulture), row.Action, row.Status,
-                    row.BatchNumber ?? "", row.TrackingId ?? "", row.BarcodeValue ?? "", row.Detection ?? "",
+                    row.BatchNumber ?? "", row.TrackingId ?? "", row.ProcessingLevel ?? "",
+                    row.BarcodeValue ?? "", row.Detection ?? "",
                     row.AppliedRotationAngle?.ToString(CultureInfo.InvariantCulture) ?? "",
                     row.PreprocessingMethod ?? "", row.DetectionAttempts?.ToString(CultureInfo.InvariantCulture) ?? "",
                     row.PatientName ?? "", row.Category ?? "", row.FileName ?? "", row.UserName, row.Source ?? "",
@@ -400,7 +426,7 @@ namespace HIMS.API.Controllers.DocumentManagement
         {
             using var workbook = new XLWorkbook();
             var sheet = workbook.Worksheets.Add("Audit Logs");
-            string[] headings = { "Timestamp", "Action", "Status", "Batch", "Tracking ID", "Barcode / QR", "Detection", "Rotation", "Preprocessing", "Attempts", "Patient", "Category", "File", "User", "Source", "Processing ms", "Details" };
+            string[] headings = { "Timestamp", "Action", "Status", "Batch", "Tracking ID", "Processing Level", "Barcode / QR", "Detection", "Rotation", "Preprocessing", "Attempts", "Patient", "Category", "File", "User", "Source", "Processing ms", "Details" };
             for (var index = 0; index < headings.Length; index++)
                 sheet.Cell(1, index + 1).Value = headings[index];
             for (var row = 0; row < rows.Count; row++)
@@ -411,18 +437,19 @@ namespace HIMS.API.Controllers.DocumentManagement
                 sheet.Cell(row + 2, 3).Value = item.Status;
                 sheet.Cell(row + 2, 4).Value = item.BatchNumber ?? "";
                 sheet.Cell(row + 2, 5).Value = item.TrackingId ?? "";
-                sheet.Cell(row + 2, 6).Value = item.BarcodeValue ?? "";
-                sheet.Cell(row + 2, 7).Value = item.Detection ?? "";
-                sheet.Cell(row + 2, 8).Value = item.AppliedRotationAngle?.ToString(CultureInfo.InvariantCulture) ?? "";
-                sheet.Cell(row + 2, 9).Value = item.PreprocessingMethod ?? "";
-                sheet.Cell(row + 2, 10).Value = item.DetectionAttempts?.ToString(CultureInfo.InvariantCulture) ?? "";
-                sheet.Cell(row + 2, 11).Value = item.PatientName ?? "";
-                sheet.Cell(row + 2, 12).Value = item.Category ?? "";
-                sheet.Cell(row + 2, 13).Value = item.FileName ?? "";
-                sheet.Cell(row + 2, 14).Value = item.UserName;
-                sheet.Cell(row + 2, 15).Value = item.Source ?? "";
-                sheet.Cell(row + 2, 16).Value = item.ProcessingMilliseconds?.ToString(CultureInfo.InvariantCulture) ?? "";
-                sheet.Cell(row + 2, 17).Value = item.Details ?? "";
+                sheet.Cell(row + 2, 6).Value = item.ProcessingLevel ?? "";
+                sheet.Cell(row + 2, 7).Value = item.BarcodeValue ?? "";
+                sheet.Cell(row + 2, 8).Value = item.Detection ?? "";
+                sheet.Cell(row + 2, 9).Value = item.AppliedRotationAngle?.ToString(CultureInfo.InvariantCulture) ?? "";
+                sheet.Cell(row + 2, 10).Value = item.PreprocessingMethod ?? "";
+                sheet.Cell(row + 2, 11).Value = item.DetectionAttempts?.ToString(CultureInfo.InvariantCulture) ?? "";
+                sheet.Cell(row + 2, 12).Value = item.PatientName ?? "";
+                sheet.Cell(row + 2, 13).Value = item.Category ?? "";
+                sheet.Cell(row + 2, 14).Value = item.FileName ?? "";
+                sheet.Cell(row + 2, 15).Value = item.UserName;
+                sheet.Cell(row + 2, 16).Value = item.Source ?? "";
+                sheet.Cell(row + 2, 17).Value = item.ProcessingMilliseconds?.ToString(CultureInfo.InvariantCulture) ?? "";
+                sheet.Cell(row + 2, 18).Value = item.Details ?? "";
             }
             sheet.Range(1, 1, 1, headings.Length).Style.Font.Bold = true;
             sheet.Columns().AdjustToContents(1, rows.Count + 1);

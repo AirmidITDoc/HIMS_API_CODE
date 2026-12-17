@@ -18,6 +18,14 @@ namespace HIMS.Data.Models
         public DateTime? CompletedAt { get; set; }
         public long? ProcessingMilliseconds { get; set; }
         public string DuplicateAction { get; set; } = null!;
+        public string ProcessingLevel { get; set; } = "Moderate";
+        public int TotalPages { get; set; }
+        public int ProcessedPages { get; set; }
+        public long? CurrentFileId { get; set; }
+        public string? CurrentFileName { get; set; }
+        public int? CurrentPage { get; set; }
+        public string? CurrentStage { get; set; }
+        public long EventSequence { get; set; }
         public virtual ICollection<DocumentProcessingItem> Items { get; set; } = new List<DocumentProcessingItem>();
     }
 }

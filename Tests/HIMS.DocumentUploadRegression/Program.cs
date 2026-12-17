@@ -239,6 +239,21 @@ try
         Require(recognized.Identification == "Qr" &&
                 DocumentRecognitionService.ExtractTrackingId(recognized.BarcodeValue) == "DOC20261215000001",
             "ZXing did not decode the generated QR tracking sticker.");
+        var compactQrPath = Path.Combine(testRoot, "sticker-compact-qr.png");
+        using (var compactData = qrGenerator.CreateQrCode(
+            "DOC20261215000003", QRCodeGenerator.ECCLevel.Q))
+        using (var compactQr = new PngByteQRCode(compactData))
+            await File.WriteAllBytesAsync(compactQrPath, compactQr.GetGraphic(10));
+        var compactResult = await recognition.RecognizeAsync(compactQrPath);
+        Require(compactResult.Identification == "Qr" &&
+                compactResult.BarcodeValue == "DOC20261215000003" &&
+                compactResult.Detection?.AppliedRotationAngle == 0,
+            "The compact tracking-ID-only sticker was not decoded on the fast path.");
+        var fastCompactResult = await recognition.RecognizeAsync(
+            compactQrPath, DocumentRecognitionLevel.Fast);
+        Require(fastCompactResult.Identification == "Qr" &&
+                fastCompactResult.Detection?.DetectionAttempts == 1,
+            "Fast processing did not stop after the first valid original-image decode.");
         var pdfPath = Path.Combine(testRoot, "sticker-qr.pdf");
         using var pdf = new PdfDocument();
         var page = pdf.AddPage();
@@ -363,6 +378,22 @@ try
                     result.Detection != null && result.Detection.DetectionAttempts > 0,
                 $"Application QR was not decoded for {orientation.Name} placement.");
         }
+        var rotated90Path = Path.Combine(testRoot, "orientation-vertical-90.png");
+        var fastRotated = await recognition.RecognizeAsync(
+            rotated90Path, DocumentRecognitionLevel.Fast);
+        var moderateRotated = await recognition.RecognizeAsync(
+            rotated90Path, DocumentRecognitionLevel.Moderate);
+        Require(fastRotated.Identification == "Qr" &&
+                moderateRotated.Identification == "Qr" &&
+                fastRotated.Detection!.DetectionAttempts <= 1 &&
+                moderateRotated.Detection!.DetectionAttempts <= 24,
+            "Fast and Moderate processing did not honor their detection attempt limits.");
+
+        var complexSmall = await recognition.RecognizeAsync(
+            smallStickerPath, DocumentRecognitionLevel.Complex);
+        Require(complexSmall.Identification == "Qr" &&
+                complexSmall.Detection!.DetectionAttempts <= 64,
+            "Complex processing exceeded its configured attempt limit.");
 
         var lowResolutionPath = Path.Combine(testRoot, "orientation-low-resolution.png");
         await SavePlacedSticker(lowResolutionPath, 45, 270, 360, 160, width: 600, height: 800);
