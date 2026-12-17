@@ -7,7 +7,7 @@ namespace HIMS.Data.Models
     {
         public DocumentProcessingBatch()
         {
-            DocumentProcessingItems = new HashSet<DocumentProcessingItem>();
+            Items = new HashSet<DocumentProcessingItem>();
         }
 
         public long Id { get; set; }

@@ -2143,7 +2143,7 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.VisitNo).HasMaxLength(120);
 
                 entity.HasOne(d => d.Batch)
-                    .WithMany(p => p.DocumentProcessingItems)
+                    .WithMany(p => p.Items)
                     .HasForeignKey(d => d.BatchId)
                     .HasConstraintName("FK_DocumentProcessingItem_Batch");
             });
