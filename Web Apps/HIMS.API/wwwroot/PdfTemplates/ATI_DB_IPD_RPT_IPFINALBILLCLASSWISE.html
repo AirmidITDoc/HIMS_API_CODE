@@ -193,14 +193,16 @@
                                                 <tr style="display:{{chkConcessionAmountflag}}">
                                                     <td style="border-bottom: 1px solid #eee; padding: 6px;">Concession Amount</td>
                                                     <td style="border-bottom:1px solid #eee; padding: 6px;"></td>
-
-                                                    <td style="border-bottom:1px solid #eee; padding: 6px; text-align: right;">  {{ConcessionAmount}}</td>
+                                                    <td style="border-bottom:1px solid #eee; padding: 6px; text-align: right;" id="spanConcessionAmt">
+                                                        {{ConcessionAmt}}
+                                                    </td>
                                                 </tr>
                                                 <tr>
                                                     <td style="border-bottom: 1px solid #eee; padding: 6px;">Net Amount</td>
                                                     <td style="border-bottom:1px solid #eee; padding: 6px;"></td>
-
-                                                    <td style="border-bottom:1px solid #eee; padding: 6px; text-align: right;font-weight:bold;"> {{NetPayableAmt}}</td>
+                                                    <td style="border-bottom:1px solid #eee; padding: 6px; text-align: right;font-weight:bold;" id="spanNetPayable">
+                                                        {{NetPayableAmt}}
+                                                    </td>
                                                 </tr>
 
                                                 <tr style="display:{{chkGovtApprovedAmtflag}}">
@@ -209,11 +211,11 @@
                                                     <td style="border-bottom:1px solid #eee; padding: 6px; text-align: right;">{{GovtApprovedAmt}}</td>
                                                 </tr>
 
-                                                <tr style="display:{{chkBalanceafterGovflag}}">
+                                                <!--<tr style="display:{{chkBalanceafterGovflag}}">
                                                     <td style="border-bottom: 1px solid #eee; padding: 6px;">Bal Amount :</td>
                                                     <td style="border-bottom:1px solid #eee; padding: 6px;"></td>
                                                     <td style="border-bottom:1px solid #eee; padding: 6px; text-align: right;" id="spanBalwduc">0.00</td>
-                                                </tr>
+                                                </tr>-->
 
                                                 <tr style="display:{{chkDiscCommentsflag}}">
                                                     <td style="border-bottom: 1px solid #eee; padding: 6px;">Remark :- </td>
@@ -276,6 +278,7 @@
             var netPayable = parseFloat(rows[0].getAttribute('data-net'))  || 0;
             var advUsed    = parseFloat(rows[0].getAttribute('data-adv'))  || 0;
             var paidAmt    = parseFloat(rows[0].getAttribute('data-paid')) || 0;
+            var concessionAmt = parseFloat('{{ConcessionAmt}}') || 0;
 
             // Loop rows: fix serial numbers and sum grand total
             var grandTotal = 0;
@@ -296,7 +299,9 @@
 
             // Fill F_TotalAmount
             document.getElementById('spanFTotal').innerText = grandTotal.toFixed(2);
-
+            document.getElementById('spanNetPayable').innerText = netPayable.toFixed(2);
+          
+            document.getElementById('spanConcessionAmt').innerText = concessionAmt.toFixed(2);
             // BalancewdudcAmt — only when AdvUsed < NetPayable (mirrors C# condition)
             var bal = (advUsed < netPayable) ? netPayable - advUsed - paidAmt : 0;
             document.getElementById('spanBalwduc').innerText = bal.toFixed(2);
