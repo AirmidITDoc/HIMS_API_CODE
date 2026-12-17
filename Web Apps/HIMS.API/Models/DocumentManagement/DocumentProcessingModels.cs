@@ -19,6 +19,11 @@ namespace HIMS.API.Models.DocumentManagement
         public long CategoryId { get; set; }
     }
 
+    public sealed class DocumentRetryRequest
+    {
+        public string ProcessingLevel { get; set; } = "Moderate";
+    }
+
     public sealed class StickerReprintRequest
     {
         public List<string> TrackingIds { get; set; } = new();
@@ -40,7 +45,41 @@ namespace HIMS.API.Models.DocumentManagement
         public int TotalBarcodeDetected { get; set; }
         public decimal SuccessRate { get; set; }
         public decimal FailureRate { get; set; }
+        public int TotalUploadedFiles { get; set; }
+        public int TotalPagesProcessed { get; set; }
+        public int DocumentsCreated { get; set; }
+        public int FailedDocuments { get; set; }
+        public int DocumentsAutoClassified { get; set; }
+        public int DuplicateDocuments { get; set; }
+        public int PatientsIdentified { get; set; }
+        public int ReprocessedDocuments { get; set; }
+        public int ActiveBatches { get; set; }
+        public decimal AverageProcessingTimeMs { get; set; }
+        public decimal AveragePagesPerDocument { get; set; }
         public List<ProcessingCategorySummary> FailureReasons { get; set; } = new();
+        public List<ProcessingCategorySummary> CategoryDistribution { get; set; } = new();
+        public List<DashboardTrendPoint> Trend { get; set; } = new();
+        public List<ProcessingCategorySummary> StatusDistribution { get; set; } = new();
+        public List<DetectionLevelPerformance> DetectionPerformance { get; set; } = new();
+        public List<ProcessingBatchResponse> RecentBatches { get; set; } = new();
+    }
+
+    public sealed class DashboardTrendPoint
+    {
+        public DateTime Date { get; set; }
+        public int Uploaded { get; set; }
+        public int Completed { get; set; }
+        public int Failed { get; set; }
+        public int ReviewRequired { get; set; }
+    }
+
+    public sealed class DetectionLevelPerformance
+    {
+        public string ProcessingLevel { get; set; } = "";
+        public int TotalAttempts { get; set; }
+        public int SuccessfulDocuments { get; set; }
+        public int FailedDetections { get; set; }
+        public decimal AverageProcessingTimeMs { get; set; }
     }
 
     public sealed class ProcessingBatchResponse
@@ -61,6 +100,11 @@ namespace HIMS.API.Models.DocumentManagement
         public DateTime? CompletedAt { get; set; }
         public long? ProcessingMilliseconds { get; set; }
         public string DuplicateAction { get; set; } = "";
+        public string ProcessingLevel { get; set; } = "Moderate";
+        public int TotalPages { get; set; }
+        public int ProcessedPages { get; set; }
+        public ProcessingProgressResponse? CurrentProgress { get; set; }
+        public long EventSequence { get; set; }
         public ProcessingSummaryResponse? Summary { get; set; }
         public List<ProcessingItemResponse>? Documents { get; set; }
     }
@@ -90,6 +134,7 @@ namespace HIMS.API.Models.DocumentManagement
         public int? DetectionRotationAngle { get; set; }
         public string? DetectionPreprocessingMethod { get; set; }
         public int? DetectionAttempts { get; set; }
+        public string? ProcessingLevel { get; set; }
         public long? ProcessingMilliseconds { get; set; }
     }
 
@@ -103,6 +148,29 @@ namespace HIMS.API.Models.DocumentManagement
         public long? SuggestedPatientId { get; set; }
         public string? SuggestedPatientName { get; set; }
         public string? SuggestedUhid { get; set; }
+    }
+
+    public sealed class ProcessingProgressResponse
+    {
+        public long BatchId { get; set; }
+        public string BatchNumber { get; set; } = "";
+        public long Sequence { get; set; }
+        public long? FileId { get; set; }
+        public string? FileName { get; set; }
+        public int? PageNumber { get; set; }
+        public int TotalPages { get; set; }
+        public int ProcessedPages { get; set; }
+        public string ProcessingLevel { get; set; } = "Moderate";
+        public string Stage { get; set; } = "";
+        public string Status { get; set; } = "";
+        public int ProgressPercentage { get; set; }
+        public int? FileProgressPercentage { get; set; }
+        public string? PatientName { get; set; }
+        public string? RegistrationNo { get; set; }
+        public string? VisitNo { get; set; }
+        public string? Category { get; set; }
+        public string? ErrorDetails { get; set; }
+        public DateTime Timestamp { get; set; }
     }
 
     public sealed class ProcessingSummaryResponse
@@ -119,7 +187,9 @@ namespace HIMS.API.Models.DocumentManagement
         public int PatientsProcessed { get; set; }
         public decimal DetectionSuccessRate { get; set; }
         public decimal FailurePercentage { get; set; }
+        public string ProcessingLevel { get; set; } = "Moderate";
         public long AverageProcessingMilliseconds { get; set; }
+        public long AveragePageProcessingMilliseconds { get; set; }
         public long TotalProcessingMilliseconds { get; set; }
         public List<ProcessingCategorySummary> CategorySummary { get; set; } = new();
         public List<ProcessingPatientSummary> PatientSummary { get; set; } = new();
@@ -167,6 +237,7 @@ namespace HIMS.API.Models.DocumentManagement
         public string? PreprocessingMethod { get; set; }
         public int? DetectionAttempts { get; set; }
         public string? SaveStatus { get; set; }
+        public string? ProcessingLevel { get; set; }
         public int? TotalFiles { get; set; }
         public int? TotalPages { get; set; }
     }
@@ -180,9 +251,12 @@ namespace HIMS.API.Models.DocumentManagement
         public string? TrackingId { get; set; }
         public string? Patient { get; set; }
         public string? User { get; set; }
+        public string? Action { get; set; }
         public string? Category { get; set; }
         public string? Status { get; set; }
         public string? Source { get; set; }
+        public string? ProcessingLevel { get; set; }
+        public string? FailureType { get; set; }
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 20;
     }

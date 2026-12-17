@@ -17,6 +17,7 @@ using HIMS.Data.Models;
 using HIMS.Services.Masters;
 using HIMS.Services.OPPatient;
 using HIMS.Services.OutPatient;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Newtonsoft.Json;
@@ -45,10 +46,11 @@ namespace HIMS.API.Controllers.OPPatient
         }
         [HttpPost("AppVisitList")]
         [Permission(PageCode = "Appointment", Permission = PagePermission.View)]
+      
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             long UnitId = Context.UnitId;
-            //    long UnitId = 1;
+             //  long UnitId = 1;
             IPagedList<VisitDetailListDto> AppVisitList = await _visitDetailsService.GetListAsync(objGrid, UnitId);
             return Ok(AppVisitList.ToGridResponse(objGrid, "App Visit List"));
         }
@@ -165,6 +167,7 @@ namespace HIMS.API.Controllers.OPPatient
 
         [HttpPost("Insert")]
         [Permission(PageCode = "Appointment", Permission = PagePermission.Add)]
+       
         public async Task<ApiResponse> Insert(AppointmentReqDtovisit obj)
         {
             Registration model = obj.Registration.MapTo<Registration>();
@@ -311,6 +314,7 @@ namespace HIMS.API.Controllers.OPPatient
         }
         [HttpPost("CrossConsultationInsert")]
         [Permission(PageCode = "Appointment", Permission = PagePermission.Add)]
+        
         public async Task<ApiResponse> Insert(CrossConsultationModel obj)
         {
             VisitDetail model = obj.MapTo<VisitDetail>();

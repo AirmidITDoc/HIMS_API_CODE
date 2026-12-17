@@ -1,9 +1,12 @@
 using HIMS.API.Models.DocumentManagement;
+using HIMS.API.Hubs;
 using HIMS.Core.Domain.Common;
 using HIMS.Core.Infrastructure;
 using HIMS.Data.Models;
 using HIMS.Services.DocumentManagement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.SignalR;
+using PDFtoImage;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
@@ -18,20 +21,23 @@ namespace HIMS.API.Utility
         Task<List<DocumentSticker>> CreateStickersAsync(List<BulkStickerSelection> selections, int userId, string userName);
         Task<(List<DocumentSticker> Items, int TotalCount)> GetStickersAsync(string? search, int page, int pageSize);
         Task<List<DocumentSticker>> ReprintStickersAsync(List<string> trackingIds, int userId, string userName);
-        Task<ProcessingBatchResponse> UploadBatchAsync(List<IFormFile> files, string source, string duplicateAction, int userId, string userName);
+        Task<ProcessingBatchResponse> UploadBatchAsync(
+            List<IFormFile> files, string source, string duplicateAction,
+            int userId, string userName, string processingLevel = "Moderate");
         Task ProcessBatchAsync(long batchId, int userId, string userName);
         Task ResumePendingBatchesAsync();
         Task<ProcessingBatchResponse?> GetBatchAsync(long id);
         Task<(List<ProcessingBatchResponse> Items, int TotalCount)> GetBatchesAsync(DocumentProcessingQuery query);
         Task<(List<ReviewDocumentResponse> Items, int TotalCount)> GetReviewQueueAsync(DocumentProcessingQuery query);
         Task<ReviewDocumentResponse?> ReassignAsync(long id, DocumentReassignmentRequest request, int userId, string userName);
-        Task<ReviewDocumentResponse?> ReprocessAsync(long id, int userId, string userName);
+        Task<ReviewDocumentResponse?> ReprocessAsync(
+            long id, int userId, string userName, string? processingLevel = null);
         Task<ReviewDocumentResponse?> ReplaceAsync(long id, IFormFile file, int userId, string userName);
         Task<ReviewDocumentResponse?> MergeAsync(long id, long targetId, int userId, string userName);
         Task<bool> DeleteReviewDocumentAsync(long id, int userId, string userName);
         Task<DocumentProcessingItem?> GetItemAsync(long id);
         Task<(List<ProcessingAuditResponse> Items, int TotalCount)> GetAuditsAsync(DocumentProcessingQuery query);
-        Task<ProcessingDashboardResponse> GetDashboardAsync();
+        Task<ProcessingDashboardResponse> GetDashboardAsync(DocumentProcessingQuery? query = null);
     }
 
     public sealed class DocumentProcessingService : IDocumentProcessingService
@@ -46,25 +52,29 @@ namespace HIMS.API.Utility
         private static readonly ConcurrentDictionary<long, byte> ActiveBatches = new();
         // Batches are processed one at a time so large uploads never compete for CPU and PDF rendering.
         private static readonly SemaphoreSlim BatchGate = new(1, 1);
+        private readonly SemaphoreSlim _progressPersistenceGate = new(1, 1);
 
         private readonly HIMSDbContext _context;
         private readonly IDocumentUploadService _documents;
         private readonly IDocumentRecognitionService _recognition;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<DocumentProcessingService> _logger;
+        private readonly IHubContext<DocumentProcessingHub> _progressHub;
 
         public DocumentProcessingService(
             HIMSDbContext context,
             IDocumentUploadService documents,
             IDocumentRecognitionService recognition,
             IServiceScopeFactory scopeFactory,
-            ILogger<DocumentProcessingService> logger)
+            ILogger<DocumentProcessingService> logger,
+            IHubContext<DocumentProcessingHub> progressHub)
         {
             _context = context;
             _documents = documents;
             _recognition = recognition;
             _scopeFactory = scopeFactory;
             _logger = logger;
+            _progressHub = progressHub;
         }
 
         public async Task<bool> HasSchemaAsync()
@@ -198,12 +208,14 @@ namespace HIMS.API.Utility
         }
 
         public async Task<ProcessingBatchResponse> UploadBatchAsync(
-            List<IFormFile> files, string source, string duplicateAction, int userId, string userName)
+            List<IFormFile> files, string source, string duplicateAction,
+            int userId, string userName, string processingLevel = "Moderate")
         {
             if (files == null || files.Count == 0) throw new ArgumentException("At least one file is required.");
             if (files.Count > 1000) throw new ArgumentException("A maximum of 1,000 files may be uploaded.");
             if (!ValidSources.Contains(source)) throw new ArgumentException("Source must be Upload or Scan.");
             if (!ValidDuplicateActions.Contains(duplicateAction)) throw new ArgumentException("DuplicateAction is invalid.");
+            var level = NormalizeLevel(processingLevel);
             foreach (var file in files) ValidateBulkFile(file);
 
             var startedAt = AppTime.Now;
@@ -217,7 +229,9 @@ namespace HIMS.API.Utility
                 Status = "Queued",
                 TotalFiles = files.Count,
                 StartedAt = startedAt,
-                DuplicateAction = duplicateAction
+                DuplicateAction = duplicateAction,
+                ProcessingLevel = level.ToString(),
+                CurrentStage = "Queued for processing"
             };
             var root = Path.Combine(DocumentStorageHelper.GetDocumentStorageRoot(), "Processing", batch.BatchNumber, "Review");
             Directory.CreateDirectory(root);
@@ -246,8 +260,10 @@ namespace HIMS.API.Utility
                         Status = "Queued",
                         Identification = "Pending",
                         PhysicalStoragePath = stagedPath,
+                        ProcessingLevel = level.ToString(),
                         ProcessingMilliseconds = 0
                     });
+                    batch.TotalPages += CountDocumentPages(stagedPath);
                 }
                 _context.DocumentProcessingBatches.Add(batch);
                 _context.DocumentAuditLogs.Add(new DocumentAuditLog
@@ -259,6 +275,8 @@ namespace HIMS.API.Utility
                         BatchNumber = batch.BatchNumber,
                         Source = batch.Source,
                         TotalFiles = batch.TotalFiles,
+                        TotalPages = batch.TotalPages,
+                        ProcessingLevel = batch.ProcessingLevel,
                         Status = "Queued",
                         DuplicateAction = batch.DuplicateAction
                     }),
@@ -321,8 +339,10 @@ namespace HIMS.API.Utility
 
             var queued = batch.Items.Where(item => item.Status == "Queued").OrderBy(item => item.Id).ToList();
             batch.Status = "Processing";
+            batch.CurrentStage = "Validating Files";
             batch.ProcessedFiles = Math.Max(0, batch.TotalFiles - queued.Count);
             await _context.SaveChangesAsync();
+            await PublishProgressAsync(batch, null, null, null, "Validating Files", "Processing");
             var root = Path.Combine(DocumentStorageHelper.GetDocumentStorageRoot(), "Processing", batch.BatchNumber, "Review");
             Directory.CreateDirectory(root);
 
@@ -333,26 +353,53 @@ namespace HIMS.API.Utility
                 {
                     try
                     {
+                        batch.CurrentFileId = item.Id;
+                        batch.CurrentFileName = item.FileName;
+                        batch.CurrentPage = null;
+                        batch.CurrentStage = "Reading PDF / Image";
+                        await PublishProgressAsync(batch, item, null, null, "Reading PDF / Image", "Processing");
                         group = await ProcessQueuedItemAsync(batch, item, group, root, userId, userName);
+                        await PublishProgressAsync(
+                            batch,
+                            item,
+                            item.SourcePageEnd,
+                            item.SourcePageEnd,
+                            item.Status == "Completed"
+                                ? "Document Classified and Saved"
+                                : item.Status == "Duplicate"
+                                    ? "Duplicate Skipped"
+                                    : "Manual Review Required",
+                            item.Status);
                     }
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, "Document {FileName} in batch {BatchNumber} failed.", item.FileName, batch.BatchNumber);
                         item.Status = "Failed";
                         item.ErrorMessage = $"The file could not be processed: {ex.Message}";
+                        await PublishProgressAsync(
+                            batch, item, item.SourcePageEnd, item.SourcePageEnd,
+                            "Processing Failed", "Failed");
                     }
                     batch.ProcessedFiles++;
+                    batch.ProcessedPages = batch.Items
+                        .Where(value => value.Status is "Completed" or "Failed" or "ReviewRequired" or "Duplicate")
+                        .Sum(PageCount);
                     batch.Progress = Math.Min(99, batch.ProcessedFiles * 100 / Math.Max(1, batch.TotalFiles));
                     RefreshCounts(batch);
                     await _context.SaveChangesAsync();
                 }
                 await FlushImageGroupAsync(batch, group, root, userId, userName);
+                await PublishProgressAsync(batch, null, null, null, "Processing Completed", "Completed");
                 await _context.SaveChangesAsync();
                 SuggestNeighbourMatches(batch);
                 batch.ProcessedFiles = batch.TotalFiles;
                 batch.Progress = 100;
                 RefreshCounts(batch);
                 batch.Status = DetermineBatchStatus(batch);
+                batch.CurrentStage = "Processing Completed";
+                batch.CurrentFileId = null;
+                batch.CurrentFileName = null;
+                batch.CurrentPage = null;
                 batch.CompletedAt = AppTime.Now;
                 batch.ProcessingMilliseconds = (long)(batch.CompletedAt.Value - (batch.StartedAt ?? batch.UploadDate)).TotalMilliseconds;
                 var summary = ToSummary(batch, ActiveItems(batch));
@@ -366,6 +413,7 @@ namespace HIMS.API.Utility
                         Source = batch.Source,
                         TotalFiles = summary.TotalFiles,
                         TotalPages = summary.TotalPages,
+                        ProcessingLevel = batch.ProcessingLevel,
                         Documents = summary.DocumentsCreated,
                         Status = batch.Status,
                         ProcessingMs = batch.ProcessingMilliseconds
@@ -420,7 +468,11 @@ namespace HIMS.API.Utility
             }
 
             var stopwatch = Stopwatch.StartNew();
-            var recognition = await _recognition.RecognizeAsync(path);
+            var level = NormalizeLevel(batch.ProcessingLevel);
+            var recognition = await _recognition.RecognizeAsync(
+                path, level, progress => PublishProgressAsync(
+                    batch, item, progress.PageNumber, progress.TotalPages,
+                    "Detecting QR / Barcode", "Processing"));
             item.ProcessingMilliseconds = stopwatch.ElapsedMilliseconds;
             if (recognition.Identification != "Pending")
             {
@@ -490,7 +542,14 @@ namespace HIMS.API.Utility
         {
             var stagedPath = item.PhysicalStoragePath!;
             var stopwatch = Stopwatch.StartNew();
-            var recognition = await _recognition.RecognizeAsync(stagedPath);
+            var level = NormalizeLevel(batch.ProcessingLevel);
+            var recognition = await _recognition.RecognizeAsync(
+                stagedPath, level, progress => PublishProgressAsync(
+                    batch, item, progress.PageNumber, progress.TotalPages,
+                    progress.PreprocessingMethod == "original"
+                        ? "Detecting QR / Barcode"
+                        : "Applying Advanced Detection",
+                    "Processing"));
             stopwatch.Stop();
             var segments = recognition.Segments ?? Array.Empty<DocumentRecognitionSegment>();
             if (segments.Count <= 1)
@@ -521,6 +580,7 @@ namespace HIMS.API.Utility
                     FileHash = await ComputeFileHashAsync(segmentPath),
                     Status = "ReviewRequired",
                     Identification = segment.Identification,
+                    ProcessingLevel = batch.ProcessingLevel,
                     PhysicalStoragePath = segmentPath,
                     ProcessingMilliseconds = stopwatch.ElapsedMilliseconds / segments.Count,
                     SourcePageStart = segment.StartPage,
@@ -562,6 +622,16 @@ namespace HIMS.API.Utility
             if (!string.IsNullOrWhiteSpace(query.BatchNumber)) source = source.Where(item => item.BatchNumber.Contains(query.BatchNumber));
             if (!string.IsNullOrWhiteSpace(query.UploadedBy)) source = source.Where(item => item.UploadedByName.Contains(query.UploadedBy));
             if (!string.IsNullOrWhiteSpace(query.Status)) source = source.Where(item => item.Status == query.Status);
+            if (!string.IsNullOrWhiteSpace(query.Source)) source = source.Where(item => item.Source == query.Source);
+            if (!string.IsNullOrWhiteSpace(query.ProcessingLevel))
+                source = source.Where(item => item.ProcessingLevel == query.ProcessingLevel);
+            if (!string.IsNullOrWhiteSpace(query.Patient))
+                source = source.Where(item => item.Items.Any(document =>
+                    (document.PatientName ?? "").Contains(query.Patient) ||
+                    (document.RegistrationNo ?? "").Contains(query.Patient)));
+            if (!string.IsNullOrWhiteSpace(query.Category))
+                source = source.Where(item => item.Items.Any(document =>
+                    (document.Category ?? "").Contains(query.Category)));
             var total = await source.CountAsync();
             var items = await source.OrderByDescending(item => item.UploadDate).ThenByDescending(item => item.Id)
                 .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync();
@@ -584,9 +654,15 @@ namespace HIMS.API.Utility
                 (item.SuggestedUhid ?? "").Contains(query.Patient) ||
                 (item.DocumentTrackingId ?? "").Contains(query.Patient));
             if (!string.IsNullOrWhiteSpace(query.Status)) source = source.Where(item => item.Status == query.Status);
-            var total = await source.CountAsync();
-            var items = await source.OrderByDescending(item => item.Id)
-                .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync();
+            if (!string.IsNullOrWhiteSpace(query.ProcessingLevel))
+                source = source.Where(item => item.ProcessingLevel == query.ProcessingLevel);
+            var candidates = await source.OrderByDescending(item => item.Id).ToListAsync();
+            if (!string.IsNullOrWhiteSpace(query.FailureType))
+                candidates = candidates.Where(item =>
+                    string.Equals(FailureType(item), query.FailureType, StringComparison.OrdinalIgnoreCase)).ToList();
+            var total = candidates.Count;
+            var items = candidates
+                .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToList();
             return (items.Select(ToReviewResponse).ToList(), total);
         }
 
@@ -653,13 +729,22 @@ namespace HIMS.API.Utility
             return ToReviewResponse(item);
         }
 
-        public async Task<ReviewDocumentResponse?> ReprocessAsync(long id, int userId, string userName)
+        public async Task<ReviewDocumentResponse?> ReprocessAsync(
+            long id, int userId, string userName, string? processingLevel = null)
         {
             var item = await LoadReviewItemAsync(id);
             if (item == null) return null;
             if (item.DocumentId.HasValue) throw new ArgumentException("This document has already been processed.");
+            var previousLevel = NormalizeLevel(item.ProcessingLevel);
+            var retryLevel = NormalizeLevel(
+                processingLevel ?? HigherLevel(previousLevel).ToString());
+            item.ProcessingLevel = retryLevel.ToString();
             var result = await RecognizeAgainAsync(item, userId, userName);
-            AddClassificationAudit(result, "DocumentReprocessQueued", userId, userName);
+            AddClassificationAudit(result, "DocumentReprocessQueued", userId, userName, new
+            {
+                OriginalProcessingLevel = previousLevel.ToString(),
+                RetryProcessingLevel = retryLevel.ToString()
+            });
             UpdateBatchCounts(item.Batch);
             await _context.SaveChangesAsync();
             return ToReviewResponse(result);
@@ -764,6 +849,8 @@ namespace HIMS.API.Utility
             if (query.FromDate.HasValue) source = source.Where(item => item.ActionDate >= query.FromDate.Value);
             if (query.ToDate.HasValue) source = source.Where(item => item.ActionDate < query.ToDate.Value.AddDays(1));
             if (!string.IsNullOrWhiteSpace(query.User)) source = source.Where(item => (item.ActionByName ?? "").Contains(query.User));
+            if (!string.IsNullOrWhiteSpace(query.Action))
+                source = source.Where(item => item.Action == query.Action);
             if (!string.IsNullOrWhiteSpace(query.BatchNumber))
                 source = source.Where(item => (item.FileName ?? "").Contains(query.BatchNumber) ||
                     (item.Details ?? "").Contains(query.BatchNumber));
@@ -778,18 +865,33 @@ namespace HIMS.API.Utility
                 source = source.Where(item => (item.Details ?? "").Contains(query.Status));
             if (!string.IsNullOrWhiteSpace(query.Source))
                 source = source.Where(item => (item.Details ?? "").Contains(query.Source));
+            if (!string.IsNullOrWhiteSpace(query.ProcessingLevel))
+                source = source.Where(item => (item.Details ?? "").Contains(query.ProcessingLevel));
             var total = await source.CountAsync();
             var items = await source.OrderByDescending(item => item.ActionDate).ThenByDescending(item => item.Id)
                 .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync();
             return (items.Select(item => ToAuditResponse(item)).ToList(), total);
         }
 
-        public async Task<ProcessingDashboardResponse> GetDashboardAsync()
+        public async Task<ProcessingDashboardResponse> GetDashboardAsync(
+            DocumentProcessingQuery? query = null)
         {
+            query ??= new DocumentProcessingQuery();
             var today = AppTime.Now.Date;
             var tomorrow = today.AddDays(1);
-            var totals = await _context.DocumentProcessingItems.AsNoTracking()
-                .Where(item => item.Status == "Completed" || item.Status == "ReviewRequired" || item.Status == "Failed")
+            var from = query.FromDate ?? today;
+            var toExclusive = (query.ToDate ?? today).AddDays(1);
+            var batches = _context.DocumentProcessingBatches.AsNoTracking()
+                .Where(item => item.UploadDate >= from && item.UploadDate < toExclusive);
+            if (!string.IsNullOrWhiteSpace(query.Source)) batches = batches.Where(item => item.Source == query.Source);
+            if (!string.IsNullOrWhiteSpace(query.ProcessingLevel))
+                batches = batches.Where(item => item.ProcessingLevel == query.ProcessingLevel);
+            if (!string.IsNullOrWhiteSpace(query.Status)) batches = batches.Where(item => item.Status == query.Status);
+            var batchIds = batches.Select(item => item.Id);
+            var scopedItems = _context.DocumentProcessingItems.AsNoTracking()
+                .Where(item => batchIds.Contains(item.BatchId));
+            var totals = await scopedItems
+                .Where(item => item.Status != "Deleted")
                 .GroupBy(item => 1)
                 .Select(group => new
                 {
@@ -797,15 +899,24 @@ namespace HIMS.API.Utility
                     Review = group.Count(item => item.Status == "ReviewRequired"),
                     Failed = group.Count(item => item.Status == "Failed"),
                     Qr = group.Count(item => item.Identification == "Qr"),
-                    Barcode = group.Count(item => item.Identification == "Barcode")
+                    Barcode = group.Count(item => item.Identification == "Barcode"),
+                    Duplicate = group.Count(item => item.Status == "Duplicate"),
+                    Pages = group.Sum(item => item.SourcePageEnd.HasValue && item.SourcePageStart.HasValue
+                        ? item.SourcePageEnd.Value - item.SourcePageStart.Value + 1
+                        : 1),
+                    Patients = group.Where(item => item.PatientId.HasValue)
+                        .Select(item => item.PatientId!.Value).Distinct().Count(),
+                    ProcessingMs = group.Sum(item => item.ProcessingMilliseconds ?? 0),
+                    AutoClassified = group.Count(item => item.Status == "Completed" &&
+                        item.Identification != "Manual")
                 }).FirstOrDefaultAsync();
-            var todaysUploads = await _context.DocumentProcessingBatches.AsNoTracking()
+            var todaysUploads = await batches
                 .CountAsync(item => item.UploadDate >= today && item.UploadDate < tomorrow);
-            var todaysDocuments = await _context.DocumentProcessingItems.AsNoTracking()
+            var todaysDocuments = await scopedItems
                 .CountAsync(item => item.Status == "Completed" && item.Batch.UploadDate >= today && item.Batch.UploadDate < tomorrow);
             var stickersToday = await _context.DocumentStickers.AsNoTracking()
-                .CountAsync(item => item.GeneratedDate >= today && item.GeneratedDate < tomorrow);
-            var pendingItems = await _context.DocumentProcessingItems.AsNoTracking()
+                .CountAsync(item => item.GeneratedDate >= from && item.GeneratedDate < toExclusive);
+            var pendingItems = await scopedItems
                 .Where(item => item.Status == "ReviewRequired" || item.Status == "Failed")
                 .OrderByDescending(item => item.Id).Take(5000)
                 .Select(item => new DocumentProcessingItem
@@ -813,12 +924,67 @@ namespace HIMS.API.Utility
                     FileName = item.FileName, Status = item.Status, ErrorMessage = item.ErrorMessage,
                     DocumentTrackingId = item.DocumentTrackingId
                 }).ToListAsync();
+            var categoryDistribution = await scopedItems
+                .Where(item => item.Status == "Completed" && !string.IsNullOrWhiteSpace(item.Category))
+                .GroupBy(item => item.Category!)
+                .Select(group => new ProcessingCategorySummary
+                {
+                    Category = group.Key,
+                    Count = group.Count()
+                }).OrderByDescending(item => item.Count).ToListAsync();
+            var trend = await batches
+                .GroupBy(item => item.UploadDate.Date)
+                .Select(group => new DashboardTrendPoint
+                {
+                    Date = group.Key,
+                    Uploaded = group.Sum(item => item.TotalFiles),
+                    Completed = group.Sum(item => item.Successful),
+                    Failed = group.Sum(item => item.Failed),
+                    ReviewRequired = group.Sum(item => item.Failed)
+                }).OrderBy(item => item.Date).ToListAsync();
+            var statusDistribution = await batches.GroupBy(item => item.Status)
+                .Select(group => new ProcessingCategorySummary
+                {
+                    Category = group.Key,
+                    Count = group.Count()
+                }).OrderByDescending(item => item.Count).ToListAsync();
+            var detectionPerformance = await scopedItems
+                .Where(item => !string.IsNullOrWhiteSpace(item.ProcessingLevel))
+                .GroupBy(item => item.ProcessingLevel)
+                .Select(group => new DetectionLevelPerformance
+                {
+                    ProcessingLevel = group.Key,
+                    TotalAttempts = group.Count(),
+                    SuccessfulDocuments = group.Count(item => item.Status == "Completed"),
+                    FailedDetections = group.Count(item => item.Status == "ReviewRequired" || item.Status == "Failed"),
+                    AverageProcessingTimeMs = group.Average(item => (decimal)(item.ProcessingMilliseconds ?? 0))
+                }).OrderBy(item => item.ProcessingLevel).ToListAsync();
+            var recentBatches = await batches.OrderByDescending(item => item.UploadDate)
+                .Take(8).ToListAsync();
             var processed = (totals?.Completed ?? 0) + (totals?.Review ?? 0) + (totals?.Failed ?? 0);
+            var uploadedFiles = await batches.SumAsync(item => (int?)item.TotalFiles) ?? 0;
+            var totalBatches = await batches.CountAsync();
+            var activeBatches = await batches.CountAsync(item => item.Status == "Queued" || item.Status == "Processing");
             return new ProcessingDashboardResponse
             {
                 TodaysUploads = todaysUploads,
                 TodaysDocuments = todaysDocuments,
                 StickersGeneratedToday = stickersToday,
+                TotalUploadedFiles = uploadedFiles,
+                TotalPagesProcessed = totals?.Pages ?? 0,
+                DocumentsCreated = totals?.Completed ?? 0,
+                DocumentsAutoClassified = totals?.AutoClassified ?? 0,
+                DuplicateDocuments = totals?.Duplicate ?? 0,
+                PatientsIdentified = totals?.Patients ?? 0,
+                ReprocessedDocuments = await _context.DocumentAuditLogs.AsNoTracking()
+                    .CountAsync(item => item.Action == "DocumentReprocessQueued" &&
+                        item.ActionDate >= from && item.ActionDate < toExclusive),
+                ActiveBatches = activeBatches,
+                AverageProcessingTimeMs = processed == 0 ? 0 :
+                    Math.Round((decimal)(totals?.ProcessingMs ?? 0) / processed, 2),
+                AveragePagesPerDocument = processed == 0 ? 0 :
+                    Math.Round((decimal)(totals?.Pages ?? 0) / processed, 2),
+                FailedDocuments = totals?.Failed ?? 0,
                 PendingReview = (totals?.Review ?? 0) + (totals?.Failed ?? 0),
                 TotalDocumentsProcessed = totals?.Completed ?? 0,
                 TotalQrDetected = totals?.Qr ?? 0,
@@ -827,7 +993,12 @@ namespace HIMS.API.Utility
                 FailureRate = processed == 0 ? 0 : Math.Round(100m * ((totals?.Review ?? 0) + (totals?.Failed ?? 0)) / processed, 2),
                 FailureReasons = pendingItems.GroupBy(FailureType)
                     .Select(group => new ProcessingCategorySummary { Category = group.Key ?? "Manual Review", Count = group.Count() })
-                    .OrderByDescending(group => group.Count).ToList()
+                    .OrderByDescending(group => group.Count).ToList(),
+                CategoryDistribution = categoryDistribution,
+                Trend = trend,
+                StatusDistribution = statusDistribution,
+                DetectionPerformance = detectionPerformance,
+                RecentBatches = recentBatches.Select(item => ToBatchResponse(item, false)).ToList()
             };
         }
 
@@ -863,7 +1034,11 @@ namespace HIMS.API.Utility
                 return parts[0];
             }
             var stopwatch = Stopwatch.StartNew();
-            var result = await _recognition.RecognizeAsync(stagedPath);
+            var level = NormalizeLevel(item.ProcessingLevel);
+            var result = await _recognition.RecognizeAsync(
+                stagedPath, level, progress => PublishProgressAsync(
+                    item.Batch, item, progress.PageNumber, progress.TotalPages,
+                    "Retrying QR / Barcode Detection", "Processing"));
             item.ProcessingMilliseconds = stopwatch.ElapsedMilliseconds;
             if (resetPages)
             {
@@ -1033,6 +1208,17 @@ namespace HIMS.API.Utility
                     return;
                 }
             }
+            item.PatientId = sticker.PatientId;
+            item.PatientName = sticker.PatientName;
+            item.RegistrationNo = sticker.RegistrationNo;
+            item.AdmissionId = sticker.AdmissionId;
+            item.VisitNo = sticker.VisitNo;
+            item.CategoryId = sticker.CategoryId;
+            item.Category = sticker.Category;
+            await PublishProgressAsync(
+                item.Batch, item, item.SourcePageEnd, item.SourcePageEnd, "Patient Identified", "Processing");
+            await PublishProgressAsync(
+                item.Batch, item, item.SourcePageEnd, item.SourcePageEnd, "Saving Document", "Processing");
             await StoreProcessedDocumentAsync(item, sticker, source, userId, userName);
             AddClassificationAudit(item, "DocumentClassified", userId, userName);
         }
@@ -1042,6 +1228,107 @@ namespace HIMS.API.Utility
             await using var stream = File.OpenRead(path);
             using var sha = SHA256.Create();
             return Convert.ToHexString(await sha.ComputeHashAsync(stream)).ToLowerInvariant();
+        }
+
+        private static DocumentRecognitionLevel NormalizeLevel(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return DocumentRecognitionLevel.Moderate;
+            return Enum.TryParse<DocumentRecognitionLevel>(value, true, out var level) &&
+                   Enum.IsDefined(level)
+                ? level
+                : throw new ArgumentException("ProcessingLevel must be Fast, Moderate or Complex.");
+        }
+
+        private static DocumentRecognitionLevel HigherLevel(DocumentRecognitionLevel level) =>
+            level == DocumentRecognitionLevel.Fast
+                ? DocumentRecognitionLevel.Moderate
+                : DocumentRecognitionLevel.Complex;
+
+        private static int CountDocumentPages(string path)
+        {
+            if (!Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase)) return 1;
+            try
+            {
+                return Math.Max(1, Conversion.GetPageCount(File.ReadAllBytes(path), null));
+            }
+            catch (Exception ex) when (ex is IOException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                return 1;
+            }
+        }
+
+        private async Task PublishProgressAsync(
+            DocumentProcessingBatch batch,
+            DocumentProcessingItem? item,
+            int? pageNumber,
+            int? filePageCount,
+            string stage,
+            string status)
+        {
+            lock (batch)
+            {
+                batch.EventSequence++;
+                batch.CurrentFileId = item?.Id;
+                batch.CurrentFileName = item?.FileName ?? batch.CurrentFileName;
+                batch.CurrentPage = pageNumber;
+                batch.CurrentStage = stage;
+            }
+
+            var pageWork = pageNumber.HasValue && filePageCount.HasValue
+                ? Math.Min(pageNumber.Value, filePageCount.Value)
+                : 0;
+            var completedPages = Math.Min(batch.TotalPages, batch.ProcessedPages + pageWork);
+            if (status == "Processing" && batch.TotalPages > 0)
+                batch.Progress = Math.Clamp(completedPages * 100 / batch.TotalPages, 0, 99);
+
+            var update = new ProcessingProgressResponse
+            {
+                BatchId = batch.Id,
+                BatchNumber = batch.BatchNumber,
+                Sequence = batch.EventSequence,
+                FileId = item?.Id,
+                FileName = item?.FileName ?? batch.CurrentFileName,
+                PageNumber = pageNumber,
+                TotalPages = batch.TotalPages,
+                ProcessedPages = completedPages,
+                ProcessingLevel = item?.ProcessingLevel ?? batch.ProcessingLevel,
+                Stage = stage,
+                Status = status,
+                ProgressPercentage = batch.Progress,
+                FileProgressPercentage = filePageCount.GetValueOrDefault() <= 0
+                    ? null
+                    : Math.Clamp(pageWork * 100 / filePageCount.Value, 0, 100),
+                PatientName = item?.PatientName,
+                RegistrationNo = item?.RegistrationNo,
+                VisitNo = item?.VisitNo,
+                Category = item?.Category,
+                ErrorDetails = item?.ErrorMessage,
+                Timestamp = AppTime.Now
+            };
+            var shouldPersist = !pageNumber.HasValue ||
+                pageNumber == filePageCount ||
+                pageNumber % 5 == 0;
+            if (shouldPersist)
+            {
+                await _progressPersistenceGate.WaitAsync();
+                try
+                {
+                    await _context.SaveChangesAsync();
+                }
+                finally
+                {
+                    _progressPersistenceGate.Release();
+                }
+            }
+            try
+            {
+                await _progressHub.Clients.Group(DocumentProcessingHub.GroupName(batch.Id))
+                    .SendAsync("DocumentProcessingProgress", update);
+            }
+            catch (Exception ex) when (ex is HubException || ex is InvalidOperationException)
+            {
+                _logger.LogWarning(ex, "Document processing progress could not be pushed for batch {BatchId}.", batch.Id);
+            }
         }
 
         private static void ValidateBulkFile(IFormFile file)
@@ -1093,6 +1380,7 @@ namespace HIMS.API.Utility
                     TrackingId = item.DocumentTrackingId,
                     BarcodeValue = item.BarcodeValue,
                     Detection = item.Identification,
+                    ProcessingLevel = item.ProcessingLevel,
                     Patient = item.PatientName,
                     Category = item.Category,
                     StoragePath = DisplayStoragePath(item.PhysicalStoragePath),
@@ -1120,6 +1408,11 @@ namespace HIMS.API.Utility
         {
             batch.Successful = batch.Items.Count(item => item.Status == "Completed");
             batch.Failed = batch.Items.Count(item => item.Status is "Failed" or "ReviewRequired");
+            batch.ProcessedPages = batch.Items
+                .Where(item => item.Status is "Completed" or "Failed" or "ReviewRequired" or "Duplicate")
+                .Sum(PageCount);
+            if (batch.TotalPages > 0 && batch.Status != "Completed")
+                batch.Progress = Math.Clamp(batch.ProcessedPages * 100 / batch.TotalPages, 0, 99);
         }
 
         private static string DetermineBatchStatus(DocumentProcessingBatch batch) =>
@@ -1189,10 +1482,46 @@ namespace HIMS.API.Utility
                 Source = batch.Source, Status = batch.Status, Progress = batch.Progress,
                 TotalFiles = batch.TotalFiles, ProcessedFiles = batch.ProcessedFiles,
                 Successful = batch.Successful, Failed = batch.Failed,
+                ProcessingLevel = batch.ProcessingLevel,
+                TotalPages = batch.TotalPages,
+                ProcessedPages = batch.ProcessedPages,
+                EventSequence = batch.EventSequence,
+                CurrentProgress = ToProgressResponse(batch),
                 StartedAt = batch.StartedAt, CompletedAt = batch.CompletedAt,
                 ProcessingMilliseconds = batch.ProcessingMilliseconds, DuplicateAction = batch.DuplicateAction,
                 Summary = includeItems ? ToSummary(batch, items) : null,
                 Documents = includeItems ? items.OrderBy(item => item.Id).Select(ToItemResponse).ToList() : null
+            };
+        }
+
+        private static ProcessingProgressResponse? ToProgressResponse(DocumentProcessingBatch batch)
+        {
+            if (string.IsNullOrWhiteSpace(batch.CurrentStage)) return null;
+            var current = batch.Items?.FirstOrDefault(item => item.Id == batch.CurrentFileId);
+            var currentPages = current == null ? 0 : PageCount(current);
+            return new ProcessingProgressResponse
+            {
+                BatchId = batch.Id,
+                BatchNumber = batch.BatchNumber,
+                Sequence = batch.EventSequence,
+                FileId = batch.CurrentFileId,
+                FileName = batch.CurrentFileName,
+                PageNumber = batch.CurrentPage,
+                TotalPages = batch.TotalPages,
+                ProcessedPages = batch.ProcessedPages,
+                ProcessingLevel = batch.ProcessingLevel,
+                Stage = batch.CurrentStage,
+                Status = batch.Status,
+                ProgressPercentage = batch.Progress,
+                FileProgressPercentage = currentPages == 0 || batch.CurrentPage == null
+                    ? null
+                    : Math.Clamp(batch.CurrentPage.Value * 100 / currentPages, 0, 100),
+                PatientName = current?.PatientName,
+                RegistrationNo = current?.RegistrationNo,
+                VisitNo = current?.VisitNo,
+                Category = current?.Category,
+                ErrorDetails = current?.ErrorMessage,
+                Timestamp = batch.CompletedAt ?? AppTime.Now
             };
         }
 
@@ -1217,7 +1546,10 @@ namespace HIMS.API.Utility
                 PatientsProcessed = items.Where(item => item.PatientId.HasValue).Select(item => item.PatientId).Distinct().Count(),
                 DetectionSuccessRate = documents.Count == 0 ? 0 : Math.Round(100m * detected / documents.Count, 2),
                 FailurePercentage = documents.Count == 0 ? 0 : Math.Round(100m * unresolved / documents.Count, 2),
+                ProcessingLevel = batch.ProcessingLevel,
                 AverageProcessingMilliseconds = items.Count == 0 ? 0 : (long)items.Average(item => item.ProcessingMilliseconds ?? 0),
+                AveragePageProcessingMilliseconds = items.Sum(PageCount) == 0 ? 0 :
+                    (long)items.Sum(item => item.ProcessingMilliseconds ?? 0) / items.Sum(PageCount),
                 TotalProcessingMilliseconds = batch.ProcessingMilliseconds ?? 0,
                 CategorySummary = items.Where(item => item.Status == "Completed" && !string.IsNullOrWhiteSpace(item.Category))
                     .GroupBy(item => item.Category!)
@@ -1249,6 +1581,7 @@ namespace HIMS.API.Utility
                 DetectionRotationAngle = item.DetectionRotationAngle ?? detection?.AppliedRotationAngle,
                 DetectionPreprocessingMethod = item.DetectionPreprocessingMethod ?? detection?.PreprocessingMethod,
                 DetectionAttempts = item.DetectionAttempts ?? detection?.DetectionAttempts,
+                ProcessingLevel = item.ProcessingLevel,
                 ProcessingMilliseconds = item.ProcessingMilliseconds,
                 SourcePageStart = item.SourcePageStart,
                 SourcePageEnd = item.SourcePageEnd,
@@ -1283,6 +1616,7 @@ namespace HIMS.API.Utility
                 DetectionRotationAngle = mapped.DetectionRotationAngle,
                 DetectionPreprocessingMethod = mapped.DetectionPreprocessingMethod,
                 DetectionAttempts = mapped.DetectionAttempts,
+                ProcessingLevel = mapped.ProcessingLevel,
                 ProcessingMilliseconds = mapped.ProcessingMilliseconds,
                 SourcePageStart = mapped.SourcePageStart,
                 SourcePageEnd = mapped.SourcePageEnd,
@@ -1300,7 +1634,7 @@ namespace HIMS.API.Utility
         {
             string? batch = null, tracking = null, patient = null, category = null, source = null,
                 status = null, storagePath = null, barcode = null, detection = null, saveStatus = null,
-                preprocessingMethod = null;
+                preprocessingMethod = null, processingLevel = null;
             int? sourcePageStart = null, sourcePageEnd = null, totalFiles = null, totalPages = null,
                 appliedRotationAngle = null, detectionAttempts = null;
             long? processingMs = null;
@@ -1327,6 +1661,7 @@ namespace HIMS.API.Utility
                     appliedRotationAngle = Integer(root, "AppliedRotationAngle");
                     detectionAttempts = Integer(root, "DetectionAttempts");
                     preprocessingMethod = Text(root, "PreprocessingMethod");
+                    processingLevel = Text(root, "ProcessingLevel");
                     processingMs = root.TryGetProperty("ProcessingMs", out var ms) && ms.ValueKind == JsonValueKind.Number &&
                         ms.TryGetInt64(out var parsed) ? parsed : null;
                 }
@@ -1343,7 +1678,7 @@ namespace HIMS.API.Utility
                 VisitNo = item.VisitNo, BarcodeValue = barcode, Detection = detection,
                 ProcessingMilliseconds = processingMs, AppliedRotationAngle = appliedRotationAngle,
                 PreprocessingMethod = preprocessingMethod, DetectionAttempts = detectionAttempts,
-                SaveStatus = saveStatus,
+                SaveStatus = saveStatus, ProcessingLevel = processingLevel,
                 TotalFiles = totalFiles, TotalPages = totalPages
             };
         }

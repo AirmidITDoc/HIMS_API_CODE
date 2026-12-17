@@ -14,7 +14,7 @@
         public decimal? BalAmt { get; set; }
         public string? ChargesDocName { get; set; }
         public string? OPD_IPD_Type { get; set; }
-        public long? IsCancelled { get; set; }
+        public bool? IsCancelled { get; set; }
         public string? RefundAmount { get; set; }
         public decimal? PreviousRefundAmt { get; set; }
         public decimal? BalanceAmount { get; set; }

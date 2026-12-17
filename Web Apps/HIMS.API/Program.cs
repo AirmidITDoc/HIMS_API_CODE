@@ -296,6 +296,7 @@ app.UseMiddleware<LoginRateLimitMiddleware>();
 app.UseCors("CorsPolicy");
 //app.UseWebSockets();
 app.MapHub<NotificationHub>("/himshub").AllowAnonymous();
+app.MapHub<DocumentProcessingHub>("/document-processing-hub");
 // register exception, request-context and audit middleware before routing/endpoints
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseRouting();

@@ -67,6 +67,24 @@ IF COL_LENGTH('dbo.DocumentProcessingItem', 'SourcePageStart') IS NULL
     ALTER TABLE dbo.DocumentProcessingItem ADD SourcePageStart INT NULL;
 IF COL_LENGTH('dbo.DocumentProcessingItem', 'SourcePageEnd') IS NULL
     ALTER TABLE dbo.DocumentProcessingItem ADD SourcePageEnd INT NULL;
+IF COL_LENGTH('dbo.DocumentProcessingItem', 'ProcessingLevel') IS NULL
+    ALTER TABLE dbo.DocumentProcessingItem ADD ProcessingLevel NVARCHAR(20) NOT NULL CONSTRAINT DF_DocumentProcessingItem_ProcessingLevel DEFAULT 'Moderate';
+IF COL_LENGTH('dbo.DocumentProcessingBatch', 'ProcessingLevel') IS NULL
+    ALTER TABLE dbo.DocumentProcessingBatch ADD ProcessingLevel NVARCHAR(20) NOT NULL CONSTRAINT DF_DocumentProcessingBatch_ProcessingLevel DEFAULT 'Moderate';
+IF COL_LENGTH('dbo.DocumentProcessingBatch', 'TotalPages') IS NULL
+    ALTER TABLE dbo.DocumentProcessingBatch ADD TotalPages INT NOT NULL CONSTRAINT DF_DocumentProcessingBatch_TotalPages DEFAULT 0;
+IF COL_LENGTH('dbo.DocumentProcessingBatch', 'ProcessedPages') IS NULL
+    ALTER TABLE dbo.DocumentProcessingBatch ADD ProcessedPages INT NOT NULL CONSTRAINT DF_DocumentProcessingBatch_ProcessedPages DEFAULT 0;
+IF COL_LENGTH('dbo.DocumentProcessingBatch', 'CurrentFileId') IS NULL
+    ALTER TABLE dbo.DocumentProcessingBatch ADD CurrentFileId BIGINT NULL;
+IF COL_LENGTH('dbo.DocumentProcessingBatch', 'CurrentFileName') IS NULL
+    ALTER TABLE dbo.DocumentProcessingBatch ADD CurrentFileName NVARCHAR(250) NULL;
+IF COL_LENGTH('dbo.DocumentProcessingBatch', 'CurrentPage') IS NULL
+    ALTER TABLE dbo.DocumentProcessingBatch ADD CurrentPage INT NULL;
+IF COL_LENGTH('dbo.DocumentProcessingBatch', 'CurrentStage') IS NULL
+    ALTER TABLE dbo.DocumentProcessingBatch ADD CurrentStage NVARCHAR(120) NULL;
+IF COL_LENGTH('dbo.DocumentProcessingBatch', 'EventSequence') IS NULL
+    ALTER TABLE dbo.DocumentProcessingBatch ADD EventSequence BIGINT NOT NULL CONSTRAINT DF_DocumentProcessingBatch_EventSequence DEFAULT 0;
 
 IF OBJECT_ID('dbo.DocumentSticker', 'U') IS NULL
 BEGIN

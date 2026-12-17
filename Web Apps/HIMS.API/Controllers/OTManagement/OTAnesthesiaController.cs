@@ -42,7 +42,7 @@ namespace HIMS.API.Controllers.OTManagement
             return Ok(OtAnesthesiaRecordList.ToGridResponse(objGrid, "OtAnesthesiaRecord List"));
         }
         [HttpGet("GetOtAnesthesiaPreOpdiagnosisList")]
-        [Permission(PageCode = "AnesthesiaRecord|OTReservation", Permission = PagePermission.View)]
+        [Permission(PageCode = "AnesthesiaRecord|OTManagement", Permission = PagePermission.View)]
     //    [AllowAnonymous]
         public async Task<ApiResponse> GetOtInOperationDiagnosisList(string DescriptionType)
         {
@@ -53,7 +53,7 @@ namespace HIMS.API.Controllers.OTManagement
 
         
         [HttpGet("{id?}")]
-        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)] 
+        [Permission(PageCode = "AnesthesiaRecord|OTReservation|OTManagement", Permission = PagePermission.View)] 
       //  [AllowAnonymous]
         public async Task<ApiResponse> Get(int id)
         {
@@ -68,7 +68,7 @@ namespace HIMS.API.Controllers.OTManagement
        
 
         [HttpPost("Insert")]
-        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.Add)]
+        [Permission(PageCode = "AnesthesiaRecord|OTManagement", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(OTAnesthesiaModel obj)
         {
             TOtAnesthesiaRecord model = obj.MapTo<TOtAnesthesiaRecord>();
@@ -93,7 +93,7 @@ namespace HIMS.API.Controllers.OTManagement
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.", model.AnesthesiaId);
         }
         [HttpPut("Edit/{id:int}")]
-        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "AnesthesiaRecord|OTManagement", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(OTAnesthesiaModel obj)
         {
             TOtAnesthesiaRecord model = obj.MapTo<TOtAnesthesiaRecord>();

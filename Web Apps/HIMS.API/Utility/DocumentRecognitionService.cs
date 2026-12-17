@@ -2,6 +2,7 @@ using PDFtoImage;
 using PdfSharpCore.Drawing;
 using PdfSharpCore.Pdf;
 using PdfSharpCore.Pdf.IO;
+using OpenCvSharp;
 using SkiaSharp;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -11,7 +12,44 @@ namespace HIMS.API.Utility
 {
     public interface IDocumentRecognitionService
     {
-        Task<DocumentRecognitionResult> RecognizeAsync(string filePath);
+        Task<DocumentRecognitionResult> RecognizeAsync(
+            string filePath,
+            DocumentRecognitionLevel level = DocumentRecognitionLevel.Moderate,
+            Func<DocumentRecognitionProgress, Task>? progress = null);
+    }
+
+    public enum DocumentRecognitionLevel
+    {
+        Fast,
+        Moderate,
+        Complex
+    }
+
+    public sealed record DocumentRecognitionProgress(
+        int PageNumber,
+        int TotalPages,
+        string Stage,
+        string PreprocessingMethod,
+        int Attempts);
+
+    public sealed record DocumentRecognitionProfile(
+        DocumentRecognitionLevel Level,
+        bool BasicEnhancement,
+        bool StandardRotations,
+        bool DiagonalRotations,
+        bool RegionDetection,
+        bool AdvancedEnhancement,
+        bool PerspectiveCorrection,
+        bool AlternativeDecoder,
+        int MaximumAttempts)
+    {
+        public static DocumentRecognitionProfile Resolve(DocumentRecognitionLevel level) =>
+            level switch
+            {
+                DocumentRecognitionLevel.Fast => new(level, false, false, false, false, false, false, false, 1),
+                DocumentRecognitionLevel.Moderate => new(level, true, true, true, true, false, false, false, 24),
+                _ => new(level, true, true, true, true, true, true, true, 64)
+            };
     }
 
     /// <summary>
@@ -51,12 +89,18 @@ namespace HIMS.API.Utility
             new(@"DOC\d{14}", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static readonly int DecodeParallelism = GetDecodeParallelism();
 
-        public async Task<DocumentRecognitionResult> RecognizeAsync(string filePath)
+        public async Task<DocumentRecognitionResult> RecognizeAsync(
+            string filePath,
+            DocumentRecognitionLevel level = DocumentRecognitionLevel.Moderate,
+            Func<DocumentRecognitionProgress, Task>? progress = null)
         {
-            return await Task.Run(() => Recognize(filePath));
+            return await Task.Run(() => Recognize(filePath, level, progress));
         }
 
-        private DocumentRecognitionResult Recognize(string filePath)
+        private DocumentRecognitionResult Recognize(
+            string filePath,
+            DocumentRecognitionLevel level,
+            Func<DocumentRecognitionProgress, Task>? progress)
         {
             if (!File.Exists(filePath))
                 return Unreadable("The uploaded source file is unavailable.");
@@ -64,11 +108,13 @@ namespace HIMS.API.Utility
             try
             {
                 if (Path.GetExtension(filePath).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
-                    return RecognizePdf(filePath);
+                    return RecognizePdf(filePath, level, progress);
                 using var bitmap = SKBitmap.Decode(File.ReadAllBytes(filePath));
                 if (bitmap == null)
                     return Unreadable("The uploaded image could not be decoded.");
-                return ToResult(DecodePage(bitmap), 1, "No QR code or barcode sticker was found on this page.");
+                progress?.Invoke(new DocumentRecognitionProgress(
+                    1, 1, "Detecting QR / Barcode", "original", 1)).GetAwaiter().GetResult();
+                return ToResult(DecodePage(bitmap, level), 1, "No QR code or barcode sticker was found on this page.");
             }
             catch (Exception ex)
             {
@@ -96,12 +142,21 @@ namespace HIMS.API.Utility
                     string.Equals(ExtractTrackingId(item.Text), valid[0], StringComparison.OrdinalIgnoreCase));
                 return new(code.Type, valid[0], 100, null, null, pageCount, details);
             }
+            if (details.PreprocessingMethod == "possible-sticker-low-resolution")
+                return new("Pending", raw.FirstOrDefault(), null,
+                    $"A QR-like sticker region was detected, but the source image is too low-resolution " +
+                    $"or damaged to decode reliably ({pageCount}-page document). Upload the original full-resolution " +
+                    "scan or rescan the sticker page.",
+                    null, pageCount, details);
             return new("Pending", raw.FirstOrDefault(), null,
                 raw.Count > 0 ? "The detected code is not a valid application tracking ID." : notFoundMessage,
                 null, pageCount, details);
         }
 
-        private DocumentRecognitionResult RecognizePdf(string filePath)
+        private DocumentRecognitionResult RecognizePdf(
+            string filePath,
+            DocumentRecognitionLevel level,
+            Func<DocumentRecognitionProgress, Task>? progress)
         {
             var bytes = File.ReadAllBytes(filePath);
             var pageCount = Conversion.GetPageCount(bytes, null);
@@ -117,7 +172,17 @@ namespace HIMS.API.Utility
                     gate.Wait();
                     tasks.Add(Task.Run(() =>
                     {
-                        try { pageDetections[index] = DecodePage(bitmap); }
+                        try
+                        {
+                            pageDetections[index] = DecodePage(bitmap, level);
+                            progress?.Invoke(new DocumentRecognitionProgress(
+                                index + 1,
+                                pageCount,
+                                "Detecting QR / Barcode",
+                                pageDetections[index].Details.PreprocessingMethod,
+                                pageDetections[index].Details.DetectionAttempts))
+                                .GetAwaiter().GetResult();
+                        }
                         finally { bitmap.Dispose(); gate.Release(); }
                     }));
                 }
@@ -149,6 +214,8 @@ namespace HIMS.API.Utility
                     // must never silently become continuation pages of the previous patient.
                     var error = valid.Count > 1
                         ? $"Multiple tracking stickers were detected on page {number}: {string.Join(", ", valid)}."
+                        : detection.Details.PreprocessingMethod == "possible-sticker-low-resolution"
+                            ? "A QR-like sticker region was detected, but the image is too low-resolution or damaged to decode reliably. Rescan the page."
                         : hasDetectedCode
                             ? $"The code detected on page {number} is not a valid application tracking ID."
                             : "No QR code or barcode sticker was found at the start of this document.";
@@ -200,24 +267,32 @@ namespace HIMS.API.Utility
         private sealed class DetectionProgress
         {
             public int Attempts { get; set; }
+            public int MaximumAttempts { get; init; } = int.MaxValue;
             public List<DecodedCode> FirstInvalid { get; } = new();
         }
 
-        private static PageDetection DecodePage(SKBitmap bitmap)
+        private static PageDetection DecodePage(SKBitmap bitmap, DocumentRecognitionLevel level)
         {
-            var progress = new DetectionProgress();
+            var profile = DocumentRecognitionProfile.Resolve(level);
+            var progress = new DetectionProgress { MaximumAttempts = profile.MaximumAttempts };
             using var reduced = ScaleToMaxEdge(bitmap, FastPassMaxEdge);
             var source = reduced ?? bitmap;
 
-            var codes = TryAttempt(source, 0, "original", progress, tryHarder: false);
+            var codes = TryAttempt(bitmap, 0, "original", progress, tryHarder: false);
             if (codes.Count > 0 && codes.Any(code => ExtractTrackingId(code.Text) != null))
                 return ToPageDetection(codes, progress);
 
             if (codes.Count > 0) progress.FirstInvalid.AddRange(codes);
             if (IsEffectivelyBlank(source))
                 return ToPageDetection(new List<DecodedCode>(), progress);
+            if (level == DocumentRecognitionLevel.Fast)
+                return ToPageDetection(codes, progress);
 
-            foreach (var preprocessing in new[] { "contrast", "adaptive-threshold", "sharpen" })
+            var preprocessingMethods = profile.AdvancedEnhancement
+                ? new[] { "contrast", "adaptive-threshold", "sharpen" }
+                : new[] { "contrast" };
+            if (!profile.BasicEnhancement) preprocessingMethods = Array.Empty<string>();
+            foreach (var preprocessing in preprocessingMethods)
             {
                 using var processed = Preprocess(source, preprocessing);
                 codes = TryAttempt(processed, 0, preprocessing, progress, tryHarder: true);
@@ -227,7 +302,12 @@ namespace HIMS.API.Utility
 
             // ZXing handles many rotations, but explicit whole-page rotations are more reliable
             // for barcodes and very small or distorted stickers near page edges.
-            foreach (var angle in new[] { 90, 180, 270, -60, -45, -30, -15, 15, 30, 45, 60 })
+            var angles = !profile.StandardRotations
+                ? Array.Empty<int>()
+                : profile.DiagonalRotations
+                ? new[] { 90, 180, 270, -60, -45, -30, -15, 15, 30, 45, 60 }
+                : new[] { 90, 180, 270, -45, 45 };
+            foreach (var angle in angles)
             {
                 using var rotated = RotateBitmap(source, angle);
                 codes = TryAttempt(rotated, angle, "rotation", progress, tryHarder: true);
@@ -237,6 +317,7 @@ namespace HIMS.API.Utility
 
             // Low-cost geometric fallbacks for camera/skanner perspective and gently curled paper.
             // They run only after direct and orientation attempts have failed.
+            if (profile.PerspectiveCorrection)
             foreach (var amount in new[] { -.12f, -.06f, .06f, .12f })
             {
                 using var corrected = CorrectKeystone(source, amount);
@@ -244,6 +325,7 @@ namespace HIMS.API.Utility
                 if (HasValidCode(codes)) return ToPageDetection(codes, progress);
                 if (codes.Count > 0) progress.FirstInvalid.AddRange(codes);
             }
+            if (profile.PerspectiveCorrection)
             foreach (var amount in new[] { -.03f, .03f })
             {
                 using var corrected = CorrectPageCurve(source, amount);
@@ -254,17 +336,35 @@ namespace HIMS.API.Utility
 
             // Full-page downsizing destroys small stickers. Decode the detected-content region
             // at a larger scale, including rotations for diagonal pasted labels.
-            var region = DecodeContentRegions(bitmap, progress);
+            var region = profile.RegionDetection
+                ? DecodeContentRegions(bitmap, progress, profile.DiagonalRotations)
+                : new List<DecodedCode>();
             if (region.Count > 0 && HasValidCode(region)) return ToPageDetection(region, progress);
             if (region.Count > 0) progress.FirstInvalid.AddRange(region);
 
-            var tiled = DecodeTiles(bitmap, progress);
+            var tiled = profile.RegionDetection
+                ? DecodeTiles(bitmap, progress, level)
+                : new List<DecodedCode>();
             if (tiled.Count > 0 && HasValidCode(tiled)) return ToPageDetection(tiled, progress);
             if (tiled.Count > 0) progress.FirstInvalid.AddRange(tiled);
 
-            return ToPageDetection(progress.FirstInvalid
+            if (profile.AlternativeDecoder)
+            {
+                var openCv = TryOpenCvDecode(bitmap, progress);
+                if (openCv.Count > 0 && HasValidCode(openCv)) return ToPageDetection(openCv, progress);
+                if (openCv.Count > 0) progress.FirstInvalid.AddRange(openCv);
+            }
+
+            var finalCodes = progress.FirstInvalid
                 .GroupBy(code => $"{code.Type}|{code.Text}")
-                .Select(group => group.First()).ToList(), progress);
+                .Select(group => group.First()).ToList();
+            if (finalCodes.Count == 0 && HasLikelyLowResolutionQrRegion(source))
+            {
+                return new PageDetection(finalCodes, new DocumentDetectionDetails(
+                    0, "possible-sticker-low-resolution", progress.Attempts,
+                    Array.Empty<string>(), Array.Empty<string>()));
+            }
+            return ToPageDetection(finalCodes, progress);
         }
 
         private static PageDetection ToPageDetection(List<DecodedCode> codes, DetectionProgress progress)
@@ -297,19 +397,81 @@ namespace HIMS.API.Utility
             return true;
         }
 
+        private static bool HasLikelyLowResolutionQrRegion(SKBitmap bitmap)
+        {
+            if (Math.Max(bitmap.Width, bitmap.Height) >= 900) return false;
+            var best = 0;
+            var startX = bitmap.Width / 2;
+            var startY = bitmap.Height * 55 / 100;
+            foreach (var size in new[] { 60, 80, 100, 120, Math.Min(140, bitmap.Width / 2) }
+                .Distinct().Where(value => value >= 40))
+            {
+                for (var y = startY; y <= bitmap.Height - size; y += 8)
+                {
+                    for (var x = startX; x <= bitmap.Width - size; x += 8)
+                    {
+                        var dark = 0;
+                        var samples = 0;
+                        for (var yy = y; yy < y + size; yy += 3)
+                        {
+                            for (var xx = x; xx < x + size; xx += 3)
+                            {
+                                samples++;
+                                if (Luminance(bitmap.GetPixel(xx, yy)) < 160) dark++;
+                            }
+                        }
+                        var ratio = (double)dark / samples;
+                        if (ratio < .12 || ratio > .78) continue;
+                        var rowPatterns = 0;
+                        var columnPatterns = 0;
+                        for (var index = 0; index < 12; index++)
+                        {
+                            var line = Math.Max(0, index * size / 11 - 1);
+                            rowPatterns += CountTransitions(bitmap, x, y + line, size, horizontal: true) >= 8 ? 1 : 0;
+                            columnPatterns += CountTransitions(bitmap, x + line, y, size, horizontal: false) >= 8 ? 1 : 0;
+                        }
+                        var score = Math.Min(rowPatterns, columnPatterns) * 10 + rowPatterns + columnPatterns + 20;
+                        best = Math.Max(best, score);
+                    }
+                }
+            }
+            return best >= 140;
+        }
+
+        private static int CountTransitions(SKBitmap bitmap, int x, int y, int length, bool horizontal)
+        {
+            var previous = -1;
+            var transitions = 0;
+            for (var index = 0; index < length; index++)
+            {
+                var point = horizontal
+                    ? bitmap.GetPixel(Math.Min(bitmap.Width - 1, x + index), Math.Min(bitmap.Height - 1, y))
+                    : bitmap.GetPixel(Math.Min(bitmap.Width - 1, x), Math.Min(bitmap.Height - 1, y + index));
+                var value = Luminance(point) < 160 ? 1 : 0;
+                if (previous >= 0 && previous != value) transitions++;
+                previous = value;
+            }
+            return transitions;
+        }
+
+        private static int Luminance(SKColor color) =>
+            (color.Red * 30 + color.Green * 59 + color.Blue * 11) / 100;
+
         private static bool HasValidCode(IReadOnlyList<DecodedCode> codes) =>
             codes.Any(code => ExtractTrackingId(code.Text) != null);
 
         private static List<DecodedCode> TryAttempt(
             SKBitmap bitmap, int angle, string preprocessing, DetectionProgress progress, bool tryHarder)
         {
+            if (progress.Attempts >= progress.MaximumAttempts) return new List<DecodedCode>();
             progress.Attempts++;
             return TryDecodeAll(bitmap, tryHarder)
                 .Select(code => code with { RotationAngle = angle, PreprocessingMethod = preprocessing })
                 .ToList();
         }
 
-        private static List<DecodedCode> DecodeContentRegions(SKBitmap bitmap, DetectionProgress progress)
+        private static List<DecodedCode> DecodeContentRegions(
+            SKBitmap bitmap, DetectionProgress progress, bool includeDiagonal)
         {
             var area = FindContentBounds(bitmap);
             if (area == null) return new List<DecodedCode>();
@@ -321,6 +483,7 @@ namespace HIMS.API.Utility
             var source = resized ?? crop;
             var result = TryAttempt(source, 0, "content-crop", progress, tryHarder: true);
             if (HasValidCode(result)) return result;
+            if (!includeDiagonal) return result;
             foreach (var angle in new[] { -60, -45, -30, -15, 15, 30, 45, 60 })
             {
                 using var rotated = RotateBitmap(source, angle);
@@ -331,7 +494,8 @@ namespace HIMS.API.Utility
             return TryAttempt(contrast, 0, "content-crop-contrast", progress, tryHarder: true);
         }
 
-        private static List<DecodedCode> DecodeTiles(SKBitmap bitmap, DetectionProgress progress)
+        private static List<DecodedCode> DecodeTiles(
+            SKBitmap bitmap, DetectionProgress progress, DocumentRecognitionLevel level)
         {
             const int columns = 2, rows = 3;
             var tileWidth = bitmap.Width / columns;
@@ -350,6 +514,12 @@ namespace HIMS.API.Utility
                     if (!bitmap.ExtractSubset(tile, new SKRectI(left, top, right, bottom))) continue;
                     var result = TryAttempt(tile, 0, $"tile-{row + 1}-{column + 1}", progress, tryHarder: true);
                     if (HasValidCode(result)) return result;
+                    if (level == DocumentRecognitionLevel.Complex)
+                    {
+                        result = TryOpenCvDecode(tile, progress, $"opencv-tile-{row + 1}-{column + 1}");
+                        if (HasValidCode(result)) return result;
+                    }
+                    if (level != DocumentRecognitionLevel.Complex) continue;
                     using var rotated = RotateBitmap(tile, 15);
                     result = TryAttempt(rotated, 15, $"tile-{row + 1}-{column + 1}-rotation", progress, tryHarder: true);
                     if (HasValidCode(result)) return result;
@@ -359,6 +529,40 @@ namespace HIMS.API.Utility
                 }
             }
             return new List<DecodedCode>();
+        }
+
+        private static List<DecodedCode> TryOpenCvDecode(
+            SKBitmap bitmap, DetectionProgress progress, string method = "opencv-qr")
+        {
+            if (progress.Attempts >= progress.MaximumAttempts) return new List<DecodedCode>();
+            progress.Attempts++;
+            try
+            {
+                using var image = SKImage.FromBitmap(bitmap);
+                using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+                using var input = Cv2.ImDecode(encoded.ToArray(), ImreadModes.Grayscale);
+                if (input.Empty()) return new List<DecodedCode>();
+                using var detector = new QRCodeDetector();
+                var values = new List<string>();
+                var text = detector.DetectAndDecode(input, out var points);
+                if (!string.IsNullOrWhiteSpace(text)) values.Add(text);
+                if (detector.DetectMulti(input, out var multiPoints) && multiPoints != null && multiPoints.Length >= 4)
+                {
+                    if (detector.DecodeMulti(input, multiPoints, out var decoded))
+                        values.AddRange(decoded.Where(value => !string.IsNullOrWhiteSpace(value)));
+                }
+                return values.Distinct(StringComparer.Ordinal)
+                    .Select(value => new DecodedCode(value, "Qr", 0, method))
+                    .ToList();
+            }
+            catch (OpenCvSharpException)
+            {
+                return new List<DecodedCode>();
+            }
+            catch (DllNotFoundException)
+            {
+                return new List<DecodedCode>();
+            }
         }
 
         // Bounds of non-white pixels, or null when the page is blank or filled with content.
