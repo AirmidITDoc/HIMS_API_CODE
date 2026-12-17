@@ -16,4 +16,8 @@
     {
         public long SlotId { get; set; }
     }
+    public class DoctorPhoneAppointmentSlotsCancelModel
+    {
+        public long PhoneAppSlotId { get; set; }
+    }
 }

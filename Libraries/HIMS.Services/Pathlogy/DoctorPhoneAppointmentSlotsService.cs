@@ -57,5 +57,37 @@ namespace HIMS.Services.Pathlogy
                 throw;
             }
         }
+
+        public virtual async Task Cancel(TDoctorPhoneAppointmentSlot Obj, int CurrentUserId, string CurrentUserName)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                DatabaseHelper odal = new();
+                odal.SetConnection(_context.Database.GetDbConnection());
+                odal.SetTransaction(transaction.GetDbTransaction());
+
+                string[] DEntity = { "PhoneAppSlotId", "CancelledBy" };
+                var dentity = Obj.ToDictionary();
+                foreach (var rProperty in dentity.Keys.ToList())
+                {
+                    if (!DEntity.Contains(rProperty))
+                        dentity.Remove(rProperty);
+
+                }
+                dentity["CancelledBy"] = Obj.IsCancelledBy;
+                odal.ExecuteNonQueryNew("ps_Cancel_DoctorPhoneAppointmentSlot", CommandType.StoredProcedure, "", dentity);
+                await _context.LogProcedureExecution(dentity, nameof(TDoctorPhoneAppointmentSlot), Obj.DoctorId, Core.Domain.Logging.LogAction.Delete, CurrentUserId, CurrentUserName);
+                await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
+                await transaction.CommitAsync();
+
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
     }
 }

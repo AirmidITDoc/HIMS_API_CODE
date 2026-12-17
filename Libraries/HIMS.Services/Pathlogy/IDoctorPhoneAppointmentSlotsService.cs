@@ -8,5 +8,6 @@ namespace HIMS.Services.Pathlogy
     {
         Task<IPagedList<DoctorAppointmentSlotsListDto>> GetListAsync(GridRequestModel model);
         Task Insert(TDoctorPhoneAppointmentSlot Obj, int SlotDuration, int CurrentUserId, string CurrentUserName);
+        Task Cancel(TDoctorPhoneAppointmentSlot Obj, int CurrentUserId, string CurrentUserName);
     }
 }
