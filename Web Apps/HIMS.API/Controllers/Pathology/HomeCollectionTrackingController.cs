@@ -42,7 +42,29 @@ namespace HIMS.API.Controllers.Pathology
             var data = await _repository.GetById(x => x.HctrackingId == id);
             return data.ToSingleResponse<THomeCollectionTracking, HomeCollectionTrackingModel>("THomeCollectionTracking");
         }
+        [HttpGet("ByHCId/{id?}")]
+        [Permission(PageCode = "LabPatientRegistration|ExternalInvestigation", Permission = PagePermission.Add)]
+        public async Task<ApiResponse> GetByHCId(int id)
+        {
+            if (id == 0)
+            {
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "No data found.");
+            }
 
+            var data = await _repository.GetAll(x => x.Hcid == id);
+
+            var result = data.Select(x => new HomeCollectionTrackingModel
+            {
+                HctrackingId = x.HctrackingId,
+                Hcid = x.Hcid,
+                PatientId = x.PatientId,
+                StatusId = x.StatusId,
+                Status = x.Status,
+                TranDatetime = x.TranDatetime
+            }).ToList();
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Data loaded", result);
+        }
 
 
         [HttpPost("Insert")]

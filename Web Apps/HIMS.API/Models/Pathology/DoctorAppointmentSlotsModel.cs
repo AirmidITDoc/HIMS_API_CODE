@@ -9,6 +9,7 @@
         public TimeSpan EndTime { get; set; }
         public int SlotDuration { get; set; } 
         public string SessionType { get; set; }
+        public string? Mode { get; set; }
     }
 
     public class DoctorAppointmentSlotsCancelModel

@@ -115,6 +115,34 @@ namespace HIMS.API.Controllers.IPPatient
         }
 
 
+
+        [HttpPost("OTbillTemplatedetaillist")]
+
+        [Permission(PageCode = "OTReservation", Permission = PagePermission.View)]
+       
+
+        public async Task<IActionResult> OTbillTemplatedetaillist(GridRequestModel objGrid)
+        {
+            IPagedList<OTbillTemplatedetaillistDTO> OTbillTemplatedetaillist = await _OTService.OTbillTemplatedetaillistAsync(objGrid);
+            return Ok(OTbillTemplatedetaillist.ToGridResponse(objGrid, "OTbillTemplatedetail List "));
+        }
+
+
+
+
+        [HttpPost("WorkflowInfoList")]
+
+        [Permission(PageCode = "OTReservation", Permission = PagePermission.View)]
+     
+
+        public async Task<IActionResult> WorkflowInfoList(GridRequestModel objGrid)
+        {
+            IPagedList<WorkflowInfolistDto> WorkflowInfolist = await _OTService.WorkflowInfoList(objGrid);
+            return Ok(WorkflowInfolist.ToGridResponse(objGrid, "WorkflowInfo List "));
+        }
+
+
+
         [HttpPost("Insert")]
 
         [Permission(PageCode = "OTReservation", Permission = PagePermission.Add)]

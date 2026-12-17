@@ -56,8 +56,8 @@ namespace HIMS.Data.Models
         public virtual DbSet<DocumentFile> DocumentFiles { get; set; } = null!;
         public virtual DbSet<DocumentProcessingBatch> DocumentProcessingBatches { get; set; } = null!;
         public virtual DbSet<DocumentProcessingItem> DocumentProcessingItems { get; set; } = null!;
-        public virtual DbSet<DocumentSticker> DocumentStickers { get; set; } = null!;
         public virtual DbSet<DocumentRecentPatient> DocumentRecentPatients { get; set; } = null!;
+        public virtual DbSet<DocumentSticker> DocumentStickers { get; set; } = null!;
         public virtual DbSet<DynamicExecuteSchedule> DynamicExecuteSchedules { get; set; } = null!;
         public virtual DbSet<DynamicExecuteScheduleLog> DynamicExecuteScheduleLogs { get; set; } = null!;
         public virtual DbSet<EmailConfiguration> EmailConfigurations { get; set; } = null!;
@@ -496,6 +496,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<TDoctorPatientHandover> TDoctorPatientHandovers { get; set; } = null!;
         public virtual DbSet<TDoctorPayoutProcessDetail> TDoctorPayoutProcessDetails { get; set; } = null!;
         public virtual DbSet<TDoctorPayoutProcessHeader> TDoctorPayoutProcessHeaders { get; set; } = null!;
+        public virtual DbSet<TDoctorPhoneAppointmentSlot> TDoctorPhoneAppointmentSlots { get; set; } = null!;
         public virtual DbSet<TDoctorShareDetail> TDoctorShareDetails { get; set; } = null!;
         public virtual DbSet<TDoctorShareGenerationLog> TDoctorShareGenerationLogs { get; set; } = null!;
         public virtual DbSet<TDoctorShareHeader> TDoctorShareHeaders { get; set; } = null!;
@@ -602,6 +603,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<TOtAnesthesiaRecord> TOtAnesthesiaRecords { get; set; } = null!;
         public virtual DbSet<TOtBilling> TOtBillings { get; set; } = null!;
         public virtual DbSet<TOtBillingDetail> TOtBillingDetails { get; set; } = null!;
+        public virtual DbSet<TOtBillingDoctorInfo> TOtBillingDoctorInfos { get; set; } = null!;
         public virtual DbSet<TOtCheckList> TOtCheckLists { get; set; } = null!;
         public virtual DbSet<TOtInOperationAttendingDetail> TOtInOperationAttendingDetails { get; set; } = null!;
         public virtual DbSet<TOtInOperationDiagnosis> TOtInOperationDiagnoses { get; set; } = null!;
@@ -2008,61 +2010,6 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.Icon).HasMaxLength(50);
             });
 
-            modelBuilder.Entity<DocumentProcessingBatch>(entity =>
-            {
-                entity.ToTable("DocumentProcessingBatch");
-                entity.HasIndex(e => e.BatchNumber).IsUnique();
-                entity.Property(e => e.BatchNumber).HasMaxLength(50);
-                entity.Property(e => e.UploadedByName).HasMaxLength(250);
-                entity.Property(e => e.Source).HasMaxLength(20);
-                entity.Property(e => e.Status).HasMaxLength(30);
-                entity.Property(e => e.DuplicateAction).HasMaxLength(30);
-                entity.Property(e => e.UploadDate).HasPrecision(3);
-                entity.Property(e => e.StartedAt).HasPrecision(3);
-                entity.Property(e => e.CompletedAt).HasPrecision(3);
-            });
-
-            modelBuilder.Entity<DocumentProcessingItem>(entity =>
-            {
-                entity.ToTable("DocumentProcessingItem");
-                entity.HasIndex(e => new { e.BatchId, e.Status, e.Id });
-                entity.HasIndex(e => e.FileHash);
-                entity.HasIndex(e => e.DocumentTrackingId);
-                entity.Property(e => e.FileName).HasMaxLength(250);
-                entity.Property(e => e.FileHash).HasMaxLength(64);
-                entity.Property(e => e.Status).HasMaxLength(30);
-                entity.Property(e => e.Identification).HasMaxLength(20);
-                entity.Property(e => e.DocumentTrackingId).HasMaxLength(50);
-                entity.Property(e => e.BarcodeValue).HasMaxLength(200);
-                entity.Property(e => e.Confidence).HasColumnType("decimal(5,2)");
-                entity.Property(e => e.PatientName).HasMaxLength(250);
-                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
-                entity.Property(e => e.VisitNo).HasMaxLength(120);
-                entity.Property(e => e.Category).HasMaxLength(250);
-                entity.Property(e => e.PhysicalStoragePath).HasMaxLength(1000);
-                entity.Property(e => e.SuggestedPatientName).HasMaxLength(250);
-                entity.Property(e => e.SuggestedUhid).HasMaxLength(120);
-                entity.HasOne(e => e.Batch)
-                    .WithMany(e => e.Items)
-                    .HasForeignKey(e => e.BatchId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            modelBuilder.Entity<DocumentSticker>(entity =>
-            {
-                entity.ToTable("DocumentSticker");
-                entity.HasIndex(e => e.DocumentTrackingId).IsUnique();
-                entity.HasIndex(e => new { e.PatientId, e.AdmissionId, e.CategoryId });
-                entity.Property(e => e.DocumentTrackingId).HasMaxLength(50);
-                entity.Property(e => e.PatientName).HasMaxLength(250);
-                entity.Property(e => e.Uhid).HasMaxLength(120);
-                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
-                entity.Property(e => e.VisitNo).HasMaxLength(120);
-                entity.Property(e => e.Category).HasMaxLength(250);
-                entity.Property(e => e.GeneratedByName).HasMaxLength(250);
-                entity.Property(e => e.GeneratedDate).HasPrecision(3);
-            });
-
             modelBuilder.Entity<DocumentFile>(entity =>
             {
                 entity.HasIndex(e => new { e.AdmissionId, e.DocCatId, e.DocRunningNo }, "IX_DocumentFiles_AdmissionId_DocCatId_DocRunningNo");
@@ -2120,11 +2067,105 @@ namespace HIMS.Data.Models
                     .HasConstraintName("FK_DocumentFiles_DocumentCategories");
             });
 
+            modelBuilder.Entity<DocumentProcessingBatch>(entity =>
+            {
+                entity.ToTable("DocumentProcessingBatch");
+
+                entity.HasIndex(e => e.BatchNumber, "UX_DocumentProcessingBatch_BatchNumber")
+                    .IsUnique();
+
+                entity.Property(e => e.BatchNumber).HasMaxLength(50);
+
+                entity.Property(e => e.CompletedAt).HasColumnType("datetime");
+
+                entity.Property(e => e.DuplicateAction).HasMaxLength(30);
+
+                entity.Property(e => e.Source).HasMaxLength(20);
+
+                entity.Property(e => e.StartedAt).HasColumnType("datetime");
+
+                entity.Property(e => e.Status).HasMaxLength(30);
+
+                entity.Property(e => e.UploadDate).HasColumnType("datetime");
+
+                entity.Property(e => e.UploadedByName).HasMaxLength(250);
+            });
+
+            modelBuilder.Entity<DocumentProcessingItem>(entity =>
+            {
+                entity.ToTable("DocumentProcessingItem");
+
+                entity.HasIndex(e => new { e.BatchId, e.Status, e.Id }, "IX_DocumentProcessingItem_Batch_Status");
+
+                entity.HasIndex(e => e.FileHash, "IX_DocumentProcessingItem_FileHash");
+
+                entity.HasIndex(e => e.DocumentTrackingId, "IX_DocumentProcessingItem_Tracking");
+
+                entity.Property(e => e.BarcodeValue).HasMaxLength(200);
+
+                entity.Property(e => e.Category).HasMaxLength(250);
+
+                entity.Property(e => e.Confidence).HasColumnType("decimal(5, 2)");
+
+                entity.Property(e => e.DocumentTrackingId).HasMaxLength(50);
+
+                entity.Property(e => e.FileHash).HasMaxLength(64);
+
+                entity.Property(e => e.FileName).HasMaxLength(250);
+
+                entity.Property(e => e.Identification).HasMaxLength(20);
+
+                entity.Property(e => e.PatientName).HasMaxLength(250);
+
+                entity.Property(e => e.PhysicalStoragePath).HasMaxLength(1000);
+
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
+
+                entity.Property(e => e.Status).HasMaxLength(30);
+
+                entity.Property(e => e.SuggestedPatientName).HasMaxLength(250);
+
+                entity.Property(e => e.SuggestedUhid).HasMaxLength(120);
+
+                entity.Property(e => e.VisitNo).HasMaxLength(120);
+
+                entity.HasOne(d => d.Batch)
+                    .WithMany(p => p.DocumentProcessingItems)
+                    .HasForeignKey(d => d.BatchId)
+                    .HasConstraintName("FK_DocumentProcessingItem_Batch");
+            });
+
             modelBuilder.Entity<DocumentRecentPatient>(entity =>
             {
                 entity.HasKey(e => new { e.UserId, e.PatientId });
 
                 entity.HasIndex(e => new { e.UserId, e.SelectedAt, e.PatientId }, "IX_DocumentRecentPatients_User_Recent");
+            });
+
+            modelBuilder.Entity<DocumentSticker>(entity =>
+            {
+                entity.ToTable("DocumentSticker");
+
+                entity.HasIndex(e => new { e.PatientId, e.AdmissionId, e.CategoryId }, "IX_DocumentSticker_Patient_Visit_Category");
+
+                entity.HasIndex(e => e.DocumentTrackingId, "UX_DocumentSticker_TrackingId")
+                    .IsUnique();
+
+                entity.Property(e => e.Category).HasMaxLength(250);
+
+                entity.Property(e => e.DocumentTrackingId).HasMaxLength(50);
+
+                entity.Property(e => e.GeneratedByName).HasMaxLength(250);
+
+                entity.Property(e => e.GeneratedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.PatientName).HasMaxLength(250);
+
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
+
+                entity.Property(e => e.Uhid).HasMaxLength(120);
+
+                entity.Property(e => e.VisitNo).HasMaxLength(120);
             });
 
             modelBuilder.Entity<DynamicExecuteSchedule>(entity =>
@@ -13124,6 +13165,8 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 
+                entity.Property(e => e.Opipid).HasColumnName("OPIPId");
+
                 entity.Property(e => e.PatientCouponNo).HasMaxLength(20);
 
                 entity.Property(e => e.ServiceCouponNo).HasMaxLength(20);
@@ -14023,6 +14066,28 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.Tdsamount)
                     .HasColumnType("money")
                     .HasColumnName("TDSAmount");
+            });
+
+            modelBuilder.Entity<TDoctorPhoneAppointmentSlot>(entity =>
+            {
+                entity.HasKey(e => e.PhoneAppSlotId)
+                    .HasName("PK__T_DoctorPhoneAppointmentSlot");
+
+                entity.ToTable("T_DoctorPhoneAppointmentSlot");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.IsCancelledDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Mode).HasMaxLength(50);
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.PhoneAppointmentDate).HasColumnType("date");
+
+                entity.Property(e => e.SessionType).HasMaxLength(20);
+
+                entity.Property(e => e.SlotStatus).HasMaxLength(50);
             });
 
             modelBuilder.Entity<TDoctorShareDetail>(entity =>
@@ -15146,7 +15211,7 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.Remark).HasMaxLength(255);
 
-                entity.Property(e => e.StatusLabel).HasMaxLength(100);
+                entity.Property(e => e.StatusLabel).HasMaxLength(200);
             });
 
             modelBuilder.Entity<THomeCollectionServiceDetail>(entity =>
@@ -17514,6 +17579,29 @@ namespace HIMS.Data.Models
                     .HasForeignKey(d => d.OtbillingId)
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK_T_OT_BillingDetail_T_OT_Billing");
+            });
+
+            modelBuilder.Entity<TOtBillingDoctorInfo>(entity =>
+            {
+                entity.HasKey(e => e.OtbillDetDetId);
+
+                entity.ToTable("T_OT_BillingDoctorInfo");
+
+                entity.Property(e => e.OtbillDetDetId).HasColumnName("OTBillDetDetId");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.NetAmount).HasColumnType("money");
+
+                entity.Property(e => e.Opipid).HasColumnName("OPIPID");
+
+                entity.Property(e => e.Opiptype).HasColumnName("OPIPType");
+
+                entity.Property(e => e.OtbillingDetId).HasColumnName("OTBillingDetId");
+
+                entity.Property(e => e.OtbillingId).HasColumnName("OTBillingId");
             });
 
             modelBuilder.Entity<TOtCheckList>(entity =>

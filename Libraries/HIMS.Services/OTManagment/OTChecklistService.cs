@@ -1,4 +1,7 @@
-﻿using HIMS.Core.Infrastructure;
+﻿using HIMS.Core.Domain.Grid;
+using HIMS.Core.Infrastructure;
+using HIMS.Data.DataProviders;
+using HIMS.Data.DTO.OTManagement;
 using HIMS.Data.Models;
 using HIMS.Services.Utilities;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +17,12 @@ namespace HIMS.Services.OTManagment
         public OTCheckListService(HIMSDbContext context)
         {
             _context = context;
+        }
+
+
+        public virtual async Task<IPagedList<TOtCheckListDto>> TOtCheckListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<TOtCheckListDto>(model, "ps_rtrv_OTChecklist");
         }
 
         public virtual async Task InsertAsync(TOtCheckList objTOtCheckList, int userId, string username)

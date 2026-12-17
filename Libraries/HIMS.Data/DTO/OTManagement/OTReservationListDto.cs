@@ -230,4 +230,43 @@ namespace HIMS.Data.DTO.OTManagement
 
 
     }
+
+
+
+    public class OTbillTemplatedetaillistDTO
+    {
+        public long OTBTempId { get; set; }
+        public long OTBTempDetId { get; set; }
+        public long ServiceId { get; set; }
+        public string? ServiceName { get; set; }
+        public string? CreatedByName { get; set; }
+        public string? UpdatedByName { get; set; }
+        public double Percentage { get; set; }
+        public int SequenceNo { get; set; }
+        public long CreatedBy { get; set; }
+        public DateTime? CreatedDateTime { get; set; }
+        public long? ModifiedBy { get; set; }
+        public DateTime? ModifiedDateTime { get; set; }
+    }
+
+    public class WorkflowInfolistDto
+    {
+        public long PatientWorkflowActionId { get; set; }
+        public long Opipid { get; set; }
+        public long Opiptype { get; set; }
+        public int UnitId { get; set; }
+        public long WorkflowId { get; set; }
+        public string WorkFlowName { get; set; }
+        public string WFUrl { get; set; }
+        public string WFMode { get; set; }
+        public string ActionStatus { get; set; }
+        public string Remarks { get; set; }
+       public int? CreatedBy { get; set; }
+        public DateTime? CreatedDate { get; set; }
+        public int? ModifiedBy { get; set; }
+        public DateTime? ModifiedDate { get; set; }
+        public string CreatedByName { get; set; }
+        public string ModifiedByName { get; set; }
+    }
 }
+

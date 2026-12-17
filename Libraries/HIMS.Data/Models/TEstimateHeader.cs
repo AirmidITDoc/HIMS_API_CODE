@@ -14,10 +14,12 @@ namespace HIMS.Data.Models
         public long UnitId { get; set; }
         public string EstimateNo { get; set; } = null!;
         public long PatientId { get; set; }
+        public long? PrefixId { get; set; }
         public string PatientName { get; set; } = null!;
         public string MobileNo { get; set; } = null!;
         public string? EmailId { get; set; }
         public long? AgeYear { get; set; }
+        public long? GenderId { get; set; }
         public long? CityId { get; set; }
         public long? DoctorId { get; set; }
         public long? CompanyId { get; set; }
