@@ -42,7 +42,7 @@ namespace HIMS.API.Controllers.OTManagement
             return Ok(OtAnesthesiaRecordList.ToGridResponse(objGrid, "OtAnesthesiaRecord List"));
         }
         [HttpGet("GetOtAnesthesiaPreOpdiagnosisList")]
-        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)]
+        [Permission(PageCode = "AnesthesiaRecord|OTReservation", Permission = PagePermission.View)]
     //    [AllowAnonymous]
         public async Task<ApiResponse> GetOtInOperationDiagnosisList(string DescriptionType)
         {
