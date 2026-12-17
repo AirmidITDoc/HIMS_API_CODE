@@ -933,15 +933,22 @@ namespace HIMS.API.Utility
                     Count = group.Count()
                 }).OrderByDescending(item => item.Count).ToListAsync();
             var trend = await batches
-                .GroupBy(item => item.UploadDate.Date)
+                .OrderBy(item => item.UploadDate)
+                .Select(item => new
+                {
+                    item.UploadDate, item.TotalFiles, item.Successful, item.Failed, item.Status
+                }).ToListAsync();
+            var trendPoints = trend.GroupBy(item => item.UploadDate.Date)
                 .Select(group => new DashboardTrendPoint
                 {
                     Date = group.Key,
                     Uploaded = group.Sum(item => item.TotalFiles),
                     Completed = group.Sum(item => item.Successful),
-                    Failed = group.Sum(item => item.Failed),
-                    ReviewRequired = group.Sum(item => item.Failed)
-                }).OrderBy(item => item.Date).ToListAsync();
+                    Failed = group.Where(item => item.Status == "Failed").Sum(item => item.Failed),
+                    ReviewRequired = group.Where(item =>
+                        item.Status == "ReviewRequired" || item.Status == "PartiallyCompleted")
+                        .Sum(item => item.Failed)
+                }).OrderBy(item => item.Date).ToList();
             var statusDistribution = await batches.GroupBy(item => item.Status)
                 .Select(group => new ProcessingCategorySummary
                 {
@@ -995,7 +1002,7 @@ namespace HIMS.API.Utility
                     .Select(group => new ProcessingCategorySummary { Category = group.Key ?? "Manual Review", Count = group.Count() })
                     .OrderByDescending(group => group.Count).ToList(),
                 CategoryDistribution = categoryDistribution,
-                Trend = trend,
+                Trend = trendPoints,
                 StatusDistribution = statusDistribution,
                 DetectionPerformance = detectionPerformance,
                 RecentBatches = recentBatches.Select(item => ToBatchResponse(item, false)).ToList()
