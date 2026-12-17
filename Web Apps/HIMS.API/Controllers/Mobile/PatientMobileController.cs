@@ -408,7 +408,25 @@ namespace HIMS.API.Controllers.Mobile
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.", model2.BillNo);
         }
+        [HttpPut("Edit/{id:int}")]
+        [AllowAnonymous]
+        public async Task<ApiResponse> Edit(LabPatientRegnewModel obj)
+        {
+            TLabPatientRegisteredMaster model = obj.LabPatientRegistrationMaster.MapTo<TLabPatientRegisteredMaster>();
+            TLabPatientRegistration model1 = obj.LabPatientRegModel.MapTo<TLabPatientRegistration>();
 
+            if (obj.LabPatientRegistrationMaster.LabPatRegId == 0)
+
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+            else
+            {
+                model.ModifiedDate = AppTime.Now;
+                model.ModifiedBy = CurrentUserId;
+                await _ILabPatientRegistrationService.UpdateAsync(model, model1, CurrentUserId, CurrentUserName);
+
+            }
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.");
+        }
     }
 
 }
