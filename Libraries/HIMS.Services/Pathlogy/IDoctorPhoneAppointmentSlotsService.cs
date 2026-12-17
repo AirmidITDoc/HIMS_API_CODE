@@ -7,6 +7,6 @@ namespace HIMS.Services.Pathlogy
     public interface IDoctorPhoneAppointmentSlotsService
     {
         Task<IPagedList<DoctorAppointmentSlotsListDto>> GetListAsync(GridRequestModel model);
-        Task Insert(TDoctorAppointmentSlot model, int slotDuration, int currentUserId, string currentUserName);
+        Task Insert(TDoctorPhoneAppointmentSlot Obj, int SlotDuration, int CurrentUserId, string CurrentUserName);
     }
 }

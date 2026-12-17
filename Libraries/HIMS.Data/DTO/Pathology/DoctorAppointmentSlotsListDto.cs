@@ -9,9 +9,11 @@ namespace HIMS.Data.DTO.Pathology
     public class DoctorAppointmentSlotsListDto
     {
         public long SlotId { get; set; }
+        public long PhoneAppSlotId { get; set; }
         public int DoctorId { get; set; }
         public int UnitId { get; set; }
         public DateTime AppointmentDate { get; set; }
+        public DateTime PhoneAppointmentDate { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
         public string SlotStatus { get; set; } = null!;

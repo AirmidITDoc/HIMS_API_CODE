@@ -22,53 +22,36 @@ namespace HIMS.Services.Pathlogy
 
         public async Task<IPagedList<DoctorAppointmentSlotsListDto>> GetListAsync(GridRequestModel model)
         {
-            return await DatabaseHelper.GetGridDataBySp<DoctorAppointmentSlotsListDto>(model, "ps_Get_DoctorAppointmentSlotsList");
+            return await DatabaseHelper.GetGridDataBySp<DoctorAppointmentSlotsListDto>(model, "ps_Get_DoctorPhoneAppointmentSlotsList");
         }
 
-        public async Task Insert(TDoctorAppointmentSlot model, int slotDuration, int currentUserId, string currentUserName)
+        public async Task Insert(TDoctorPhoneAppointmentSlot Obj, int SlotDuration, int CurrentUserId, string CurrentUserName)
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync();
+            using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
-                DatabaseHelper database = new();
-                database.SetConnection(_context.Database.GetDbConnection());
-                database.SetTransaction(transaction.GetDbTransaction());
+                DatabaseHelper odal = new();
+                odal.SetConnection(_context.Database.GetDbConnection());
+                odal.SetTransaction(transaction.GetDbTransaction());
 
-                string[] allowedProperties =
+                string[] DEntity = { "DoctorId", "UnitId", "PhoneAppointmentDate", "StartTime", "EndTime", "SlotDuration", "SessionType", "CreatedBy" };
+                var dentity = Obj.ToDictionary();
+                foreach (var rProperty in dentity.Keys.ToList())
                 {
-                    "DoctorId", "UnitId", "AppointmentDate", "StartTime",
-                    "EndTime", "SlotDuration", "SessionType", "CreatedBy"
-                };
+                    if (!DEntity.Contains(rProperty))
+                        dentity.Remove(rProperty);
 
-                var parameters = model.ToDictionary();
-                foreach (string property in parameters.Keys.ToList())
-                {
-                    if (!allowedProperties.Contains(property))
-                        parameters.Remove(property);
                 }
+                dentity["SlotDuration"] = SlotDuration;
 
-                parameters["SlotDuration"] = slotDuration;
-                parameters["SessionType"] = "Phone";
-
-                database.ExecuteNonQueryNew(
-                    "ps_Generate_DoctorAppointmentSlots",
-                    CommandType.StoredProcedure,
-                    string.Empty,
-                    parameters);
-
-                await _context.LogProcedureExecution(
-                    parameters,
-                    nameof(TDoctorAppointmentSlot),
-                    model.DoctorId,
-                    Core.Domain.Logging.LogAction.Delete,
-                    currentUserId,
-                    currentUserName);
-
-                await _context.SaveChangesAsync(currentUserId, currentUserName);
+                odal.ExecuteNonQueryNew("ps_Generate_DoctorPhoneAppointmentSlots", CommandType.StoredProcedure, "", dentity);
+                await _context.LogProcedureExecution(dentity, nameof(TDoctorPhoneAppointmentSlot), Obj.DoctorId, Core.Domain.Logging.LogAction.Delete, CurrentUserId, CurrentUserName);
+                await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
                 await transaction.CommitAsync();
+
             }
-            catch
+            catch (Exception)
             {
                 await transaction.RollbackAsync();
                 throw;

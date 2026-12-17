@@ -20,9 +20,9 @@ namespace HIMS.API.Controllers.Pathology
     public class DoctorPhoneAppointmentSlotsController : BaseController
     {
         private readonly IDoctorPhoneAppointmentSlotsService _slotService;
-        private readonly IGenericService<TDoctorAppointmentSlot> _repository;
+        private readonly IGenericService<TDoctorPhoneAppointmentSlot> _repository;
 
-        public DoctorPhoneAppointmentSlotsController(IDoctorPhoneAppointmentSlotsService slotService, IGenericService<TDoctorAppointmentSlot> repository)
+        public DoctorPhoneAppointmentSlotsController(IDoctorPhoneAppointmentSlotsService slotService, IGenericService<TDoctorPhoneAppointmentSlot> repository)
         {
             _slotService = slotService;
             _repository = repository;
@@ -38,18 +38,17 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("Insert")]
         [Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.Add)]
-        public async Task<ApiResponse> Insert(DoctorPhoneAppointmentSlotsModel obj)
+        public async Task<ApiResponse> Insert(DoctorAppointmentSlotsModel obj)
         {
-            if (obj.DoctorId == 0)
+            TDoctorPhoneAppointmentSlot model = obj.MapTo<TDoctorPhoneAppointmentSlot>();
+            if (obj.DoctorId != 0)
+            {
+                model.CreatedBy = CurrentUserId;
+                await _slotService.Insert(model, obj.SlotDuration, CurrentUserId, CurrentUserName);
+            }
+            else
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-
-            TDoctorAppointmentSlot model = obj.MapTo<TDoctorAppointmentSlot>();
-            model.SessionType = "Phone";
-            model.CreatedBy = CurrentUserId;
-            await _slotService.Insert(model, obj.SlotDuration, CurrentUserId, CurrentUserName);
-
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record Added successfully.");
         }
-
     }
 }
