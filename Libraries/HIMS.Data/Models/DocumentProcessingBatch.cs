@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace HIMS.Data.Models
 {
     public partial class DocumentProcessingBatch
@@ -50,6 +52,9 @@ namespace HIMS.Data.Models
         public long? SuggestedPatientId { get; set; }
         public string? SuggestedPatientName { get; set; }
         public string? SuggestedUhid { get; set; }
+        [NotMapped] public int? DetectionRotationAngle { get; set; }
+        [NotMapped] public string? DetectionPreprocessingMethod { get; set; }
+        [NotMapped] public int? DetectionAttempts { get; set; }
         public virtual DocumentProcessingBatch Batch { get; set; } = null!;
     }
 

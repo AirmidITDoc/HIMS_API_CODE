@@ -316,6 +316,102 @@ try
         var smallResult = await recognition.RecognizeAsync(smallStickerPath);
         Require(smallResult.Identification == "Qr" && smallResult.BarcodeValue == "DOC20261215000001",
             "A small sticker on a full page was not detected.");
+
+        using var qrBitmap = SKBitmap.Decode(await File.ReadAllBytesAsync(qrPath));
+        using var secondBitmap = SKBitmap.Decode(await File.ReadAllBytesAsync(secondQrPath));
+        Require(qrBitmap != null && secondBitmap != null, "Generated QR images could not be loaded for orientation tests.");
+
+        async Task SavePlacedSticker(
+            string path, float angle, float x, float y, float size,
+            SKBitmap? sticker = null, int width = 900, int height = 1200, float skewX = 0)
+        {
+            using var page = new SKBitmap(width, height);
+            using var canvas = new SKCanvas(page);
+            canvas.Clear(SKColors.White);
+            if (Math.Abs(skewX) > 0.001) canvas.Skew(skewX, 0);
+            canvas.Translate(x, y);
+            canvas.RotateDegrees(angle);
+            canvas.DrawBitmap(
+                sticker ?? qrBitmap!,
+                new SKRect(-size / 2, -size / 2, size / 2, size / 2));
+            using var image = SKImage.FromBitmap(page);
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 90);
+            await using var output = File.Create(path);
+            encoded.SaveTo(output);
+        }
+
+        var orientationCases = new (string Name, float Angle, float X, float Y, float Size)[]
+        {
+            ("horizontal", 0, 170, 170, 240),
+            ("vertical-90", 90, 710, 250, 240),
+            ("upside-down-180", 180, 450, 600, 240),
+            ("rotated-270", 270, 170, 960, 240),
+            ("diagonal-15", 15, 400, 360, 230),
+            ("diagonal-30", 30, 660, 720, 230),
+            ("diagonal-45", 45, 300, 920, 230),
+            ("diagonal-60", 60, 720, 1010, 230),
+            ("bottom-right", 0, 745, 1035, 190),
+            ("centre", 0, 450, 600, 210)
+        };
+        foreach (var orientation in orientationCases)
+        {
+            var path = Path.Combine(testRoot, $"orientation-{orientation.Name}.png");
+            await SavePlacedSticker(path, orientation.Angle, orientation.X, orientation.Y, orientation.Size);
+            var result = await recognition.RecognizeAsync(path);
+            Require(result.Identification == "Qr" &&
+                    result.BarcodeValue == "DOC20261215000001" &&
+                    result.Detection != null && result.Detection.DetectionAttempts > 0,
+                $"Application QR was not decoded for {orientation.Name} placement.");
+        }
+
+        var lowResolutionPath = Path.Combine(testRoot, "orientation-low-resolution.png");
+        await SavePlacedSticker(lowResolutionPath, 45, 270, 360, 160, width: 600, height: 800);
+        using (var low = SKBitmap.Decode(lowResolutionPath))
+        using (var resized = low!.Resize(new SKImageInfo(240, 320), new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None)))
+        using (var image = SKImage.FromBitmap(resized))
+        using (var encoded = image.Encode(SKEncodedImageFormat.Jpeg, 55))
+        await using (var output = File.Create(lowResolutionPath))
+            encoded.SaveTo(output);
+        var lowResult = await recognition.RecognizeAsync(lowResolutionPath);
+        Require(lowResult.Identification == "Qr" && lowResult.BarcodeValue == "DOC20261215000001",
+            "A low-resolution, diagonally placed QR sticker was not decoded.");
+
+        var skewPath = Path.Combine(testRoot, "orientation-skewed.png");
+        await SavePlacedSticker(skewPath, 15, 360, 560, 280, skewX: .08f);
+        var skewResult = await recognition.RecognizeAsync(skewPath);
+        Require(skewResult.Identification == "Qr" && skewResult.BarcodeValue == "DOC20261215000001",
+            "A skewed diagonal QR sticker was not decoded.");
+
+        var twoCodesPath = Path.Combine(testRoot, "multiple-stickers.png");
+        using (var multiCodePage = new SKBitmap(1000, 700))
+        using (var canvas = new SKCanvas(multiCodePage))
+        {
+            canvas.Clear(SKColors.White);
+            canvas.DrawBitmap(qrBitmap!, new SKRect(40, 40, 280, 280));
+            canvas.DrawBitmap(secondBitmap!, new SKRect(680, 390, 920, 630));
+            using var image = SKImage.FromBitmap(multiCodePage);
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+            await using var output = File.Create(twoCodesPath);
+            encoded.SaveTo(output);
+        }
+        var twoCodes = await recognition.RecognizeAsync(twoCodesPath);
+        Require(twoCodes.Identification == "Pending" &&
+                twoCodes.Detection?.DetectedTrackingIds.Count == 2 &&
+                twoCodes.ErrorMessage!.Contains("Multiple", StringComparison.OrdinalIgnoreCase),
+            "Multiple application stickers on one page were not routed to review.");
+
+        using (var invalidGenerator = new QRCodeGenerator())
+        using (var invalidData = invalidGenerator.CreateQrCode(
+            "{\"DocumentTrackingId\":\"INVALID\"}", QRCodeGenerator.ECCLevel.Q))
+        using (var invalidQr = new PngByteQRCode(invalidData))
+        {
+            var invalidPath = Path.Combine(testRoot, "invalid-tracking.png");
+            await File.WriteAllBytesAsync(invalidPath, invalidQr.GetGraphic(12));
+            var invalid = await recognition.RecognizeAsync(invalidPath);
+            Require(invalid.Identification == "Pending" &&
+                    invalid.ErrorMessage!.Contains("not a valid application", StringComparison.OrdinalIgnoreCase),
+                "An invalid sticker tracking ID was accepted.");
+        }
     }
 
     var barcodePath = Path.Combine(testRoot, "sticker-barcode.png");
@@ -334,6 +430,56 @@ try
     var barcodeResult = await recognition.RecognizeAsync(barcodePath);
     Require(barcodeResult.Identification == "Barcode" && barcodeResult.BarcodeValue == "DOC20261215000001",
         "ZXing did not decode the generated Code 128 tracking sticker.");
+    using (var barcodeBitmap = SKBitmap.Decode(await File.ReadAllBytesAsync(barcodePath)))
+    {
+        Require(barcodeBitmap != null, "The generated barcode could not be loaded for orientation tests.");
+        foreach (var angle in new[] { 90, 180, 270, -45, 45 })
+        {
+            using var barcodePage = new SKBitmap(1000, 700);
+            using var barcodeCanvas = new SKCanvas(barcodePage);
+            barcodeCanvas.Clear(SKColors.White);
+            barcodeCanvas.Translate(500, 350);
+            barcodeCanvas.RotateDegrees(angle);
+            barcodeCanvas.DrawBitmap(
+                barcodeBitmap!,
+                new SKRect(-350, -100, 350, 100));
+            using var image = SKImage.FromBitmap(barcodePage);
+            using var encoded = image.Encode(SKEncodedImageFormat.Png, 95);
+            var rotatedBarcodePath = Path.Combine(testRoot, $"barcode-{angle}.png");
+            await using (var output = File.Create(rotatedBarcodePath))
+                encoded.SaveTo(output);
+            var rotated = await recognition.RecognizeAsync(rotatedBarcodePath);
+            Require(rotated.Identification == "Barcode" &&
+                    rotated.BarcodeValue == "DOC20261215000001",
+                $"Code 128 was not decoded at {angle} degrees.");
+        }
+    }
+
+    // A repeated tracking ID still creates an explicit boundary. The processing service
+    // applies the configured duplicate policy before either segment is stored.
+    var duplicateStickerPath = Path.Combine(testRoot, "duplicate-sticker-boundaries.pdf");
+    using (var duplicatePdf = new PdfDocument())
+    {
+        foreach (var marker in new[] { 0, 1, 2 })
+        {
+            var duplicatePage = duplicatePdf.AddPage();
+            duplicatePage.Width = XUnit.FromMillimeter(100);
+            duplicatePage.Height = XUnit.FromMillimeter(100);
+            using var graphics = XGraphics.FromPdfPage(duplicatePage);
+            if (marker != 1)
+            {
+                using var qrImage = XImage.FromFile(Path.Combine(testRoot, "sticker-qr.png"));
+                graphics.DrawImage(qrImage, 5, 5, duplicatePage.Width - 10, duplicatePage.Height - 10);
+            }
+        }
+        duplicatePdf.Save(duplicateStickerPath);
+    }
+    var duplicateBoundaries = await recognition.RecognizeAsync(duplicateStickerPath);
+    Require(duplicateBoundaries.Segments?.Count == 2 &&
+            duplicateBoundaries.Segments[0].StartPage == 1 &&
+            duplicateBoundaries.Segments[0].EndPage == 2 &&
+            duplicateBoundaries.Segments[1].StartPage == 3,
+        "Repeated sticker IDs did not create explicit document boundaries.");
 
     // Page text must never classify a document; only decoded stickers are accepted.
     var textOnlyPath = Path.Combine(testRoot, "text-only.png");
@@ -381,6 +527,10 @@ try
         Require(!parameterNames.Contains("query"),
             $"{routeMethod} still uses a complex query argument rejected by the global validator.");
     }
+    var auditParameterNames = controllerType.GetMethod("GetAudits")!.GetParameters()
+        .Select(parameter => parameter.Name!.ToLowerInvariant()).ToArray();
+    Require(auditParameterNames.Contains("trackingid"),
+        "Audit logs do not expose the tracking ID filter expected by the frontend.");
 
     Console.WriteLine("PASS: document storage sanitization, naming collision, and input validation.");
 }

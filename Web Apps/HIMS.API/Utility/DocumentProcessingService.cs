@@ -427,7 +427,10 @@ namespace HIMS.API.Utility
                 await FlushImageGroupAsync(batch, group, root, userId, userName);
                 return new ImageGroup(item, recognition);
             }
-            if (group != null && !IsUnreadableFile(recognition.ErrorMessage))
+            // Consecutive image files are one ordered document only for an explicit scanner
+            // batch. Independently uploaded images must not be merged with each other.
+            if (group != null && batch.Source.Equals("Scan", StringComparison.OrdinalIgnoreCase) &&
+                !IsUnreadableFile(recognition.ErrorMessage))
             {
                 group.Members.Add(item);
                 return group;
@@ -528,7 +531,7 @@ namespace HIMS.API.Utility
                     segmentItem,
                     new DocumentRecognitionResult(
                         segment.Identification, segment.BarcodeValue, segment.Confidence, segment.ErrorMessage,
-                        null, segment.EndPage - segment.StartPage + 1),
+                        null, segment.EndPage - segment.StartPage + 1, segment.Detection),
                     batch.Source, userId, userName);
                 created.Add(segmentItem);
             }
@@ -764,9 +767,17 @@ namespace HIMS.API.Utility
             if (!string.IsNullOrWhiteSpace(query.BatchNumber))
                 source = source.Where(item => (item.FileName ?? "").Contains(query.BatchNumber) ||
                     (item.Details ?? "").Contains(query.BatchNumber));
+            if (!string.IsNullOrWhiteSpace(query.TrackingId))
+                source = source.Where(item => (item.Details ?? "").Contains(query.TrackingId));
             if (!string.IsNullOrWhiteSpace(query.Patient))
                 source = source.Where(item => (item.RegistrationNo ?? "").Contains(query.Patient) ||
                     (item.Details ?? "").Contains(query.Patient));
+            if (!string.IsNullOrWhiteSpace(query.Category))
+                source = source.Where(item => (item.Details ?? "").Contains(query.Category));
+            if (!string.IsNullOrWhiteSpace(query.Status))
+                source = source.Where(item => (item.Details ?? "").Contains(query.Status));
+            if (!string.IsNullOrWhiteSpace(query.Source))
+                source = source.Where(item => (item.Details ?? "").Contains(query.Source));
             var total = await source.CountAsync();
             var items = await source.OrderByDescending(item => item.ActionDate).ThenByDescending(item => item.Id)
                 .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync();
@@ -964,7 +975,12 @@ namespace HIMS.API.Utility
             item.Identification = recognition.Identification;
             item.BarcodeValue = recognition.BarcodeValue;
             item.Confidence = recognition.Confidence;
-            item.OcrText = null;
+            item.DetectionRotationAngle = recognition.Detection?.AppliedRotationAngle;
+            item.DetectionPreprocessingMethod = recognition.Detection?.PreprocessingMethod;
+            item.DetectionAttempts = recognition.Detection?.DetectionAttempts;
+            // Store only recognition telemetry in the existing nullable text field. No patient
+            // document text is captured, and no database schema change is required.
+            item.OcrText = recognition.Detection == null ? null : JsonSerializer.Serialize(recognition.Detection);
             item.DocumentTrackingId = recognition.Identification == "Pending"
                 ? null
                 : DocumentRecognitionService.ExtractTrackingId(recognition.BarcodeValue);
@@ -984,6 +1000,38 @@ namespace HIMS.API.Utility
                 item.ErrorMessage = $"Tracking ID {item.DocumentTrackingId} was not found.";
                 AddClassificationAudit(item, "DocumentReviewRequired", userId, userName);
                 return;
+            }
+            var trackedDuplicate = _context.DocumentProcessingItems.Local.Any(value =>
+                value.Id != item.Id &&
+                value.Status == "Completed" &&
+                string.Equals(value.DocumentTrackingId, item.DocumentTrackingId, StringComparison.OrdinalIgnoreCase));
+            var persistedDuplicate = !trackedDuplicate && await _context.DocumentProcessingItems.AsNoTracking()
+                .AnyAsync(value =>
+                    value.Id != item.Id &&
+                    value.Status == "Completed" &&
+                    value.DocumentTrackingId == item.DocumentTrackingId);
+            if (trackedDuplicate || persistedDuplicate)
+            {
+                if (item.Batch.DuplicateAction.Equals("Skip", StringComparison.OrdinalIgnoreCase))
+                {
+                    item.Status = "Duplicate";
+                    item.Identification = "Manual";
+                    item.ErrorMessage =
+                        $"Tracking ID {item.DocumentTrackingId} was already used by a completed document; duplicate skipped.";
+                    var path = item.PhysicalStoragePath;
+                    item.PhysicalStoragePath = null;
+                    DeleteStagedFile(path);
+                    AddClassificationAudit(item, "DocumentDuplicateSkipped", userId, userName);
+                    return;
+                }
+                if (item.Batch.DuplicateAction.Equals("Replace", StringComparison.OrdinalIgnoreCase))
+                {
+                    item.Status = "ReviewRequired";
+                    item.ErrorMessage =
+                        $"Tracking ID {item.DocumentTrackingId} is already in use. Review is required before replacing the existing document.";
+                    AddClassificationAudit(item, "DocumentReviewRequired", userId, userName);
+                    return;
+                }
             }
             await StoreProcessedDocumentAsync(item, sticker, source, userId, userName);
             AddClassificationAudit(item, "DocumentClassified", userId, userName);
@@ -1050,6 +1098,9 @@ namespace HIMS.API.Utility
                     StoragePath = DisplayStoragePath(item.PhysicalStoragePath),
                     SourcePageStart = item.SourcePageStart,
                     SourcePageEnd = item.SourcePageEnd,
+                    AppliedRotationAngle = item.DetectionRotationAngle,
+                    PreprocessingMethod = item.DetectionPreprocessingMethod,
+                    DetectionAttempts = item.DetectionAttempts,
                     ProcessingMs = item.ProcessingMilliseconds,
                     SaveStatus = item.Status == "Completed" ? "Saved" : "Not saved",
                     Status = item.Status,
@@ -1184,19 +1235,39 @@ namespace HIMS.API.Utility
             };
         }
 
-        private static ProcessingItemResponse ToItemResponse(DocumentProcessingItem item) => new()
+        private static ProcessingItemResponse ToItemResponse(DocumentProcessingItem item)
         {
-            Id = item.Id, FileName = item.FileName, FileSize = item.FileSize, Status = item.Status,
-            Identification = item.Identification, DocumentTrackingId = item.DocumentTrackingId,
-            BarcodeValue = item.BarcodeValue, Confidence = item.Confidence, PatientId = item.PatientId,
-            PatientName = item.PatientName, RegistrationNo = item.RegistrationNo, VisitNo = item.VisitNo,
-            CategoryId = item.CategoryId, Category = item.Category, ErrorMessage = item.ErrorMessage,
-            FailureType = FailureType(item), Pages = PageCount(item),
-            ProcessingMilliseconds = item.ProcessingMilliseconds,
-            SourcePageStart = item.SourcePageStart,
-            SourcePageEnd = item.SourcePageEnd,
-            StoragePath = DisplayStoragePath(item.PhysicalStoragePath)
-        };
+            var detection = DetectionMetadata(item);
+            return new ProcessingItemResponse
+            {
+                Id = item.Id, FileName = item.FileName, FileSize = item.FileSize, Status = item.Status,
+                Identification = item.Identification, DocumentTrackingId = item.DocumentTrackingId,
+                BarcodeValue = item.BarcodeValue, Confidence = item.Confidence, PatientId = item.PatientId,
+                PatientName = item.PatientName, RegistrationNo = item.RegistrationNo, VisitNo = item.VisitNo,
+                CategoryId = item.CategoryId, Category = item.Category, ErrorMessage = item.ErrorMessage,
+                FailureType = FailureType(item), Pages = PageCount(item),
+                DetectionRotationAngle = item.DetectionRotationAngle ?? detection?.AppliedRotationAngle,
+                DetectionPreprocessingMethod = item.DetectionPreprocessingMethod ?? detection?.PreprocessingMethod,
+                DetectionAttempts = item.DetectionAttempts ?? detection?.DetectionAttempts,
+                ProcessingMilliseconds = item.ProcessingMilliseconds,
+                SourcePageStart = item.SourcePageStart,
+                SourcePageEnd = item.SourcePageEnd,
+                StoragePath = DisplayStoragePath(item.PhysicalStoragePath)
+            };
+        }
+
+        private static DocumentDetectionDetails? DetectionMetadata(DocumentProcessingItem item)
+        {
+            if (string.IsNullOrWhiteSpace(item.OcrText)) return null;
+            try
+            {
+                return JsonSerializer.Deserialize<DocumentDetectionDetails>(item.OcrText);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
 
         private static ReviewDocumentResponse ToReviewResponse(DocumentProcessingItem item)
         {
@@ -1209,6 +1280,9 @@ namespace HIMS.API.Utility
                 PatientName = mapped.PatientName, RegistrationNo = mapped.RegistrationNo, VisitNo = mapped.VisitNo,
                 CategoryId = mapped.CategoryId, Category = mapped.Category, ErrorMessage = mapped.ErrorMessage,
                 FailureType = mapped.FailureType, Pages = mapped.Pages,
+                DetectionRotationAngle = mapped.DetectionRotationAngle,
+                DetectionPreprocessingMethod = mapped.DetectionPreprocessingMethod,
+                DetectionAttempts = mapped.DetectionAttempts,
                 ProcessingMilliseconds = mapped.ProcessingMilliseconds,
                 SourcePageStart = mapped.SourcePageStart,
                 SourcePageEnd = mapped.SourcePageEnd,
@@ -1225,8 +1299,10 @@ namespace HIMS.API.Utility
         private static ProcessingAuditResponse ToAuditResponse(DocumentAuditLog item)
         {
             string? batch = null, tracking = null, patient = null, category = null, source = null,
-                status = null, storagePath = null, barcode = null, detection = null, saveStatus = null;
-            int? sourcePageStart = null, sourcePageEnd = null, totalFiles = null, totalPages = null;
+                status = null, storagePath = null, barcode = null, detection = null, saveStatus = null,
+                preprocessingMethod = null;
+            int? sourcePageStart = null, sourcePageEnd = null, totalFiles = null, totalPages = null,
+                appliedRotationAngle = null, detectionAttempts = null;
             long? processingMs = null;
             if (!string.IsNullOrWhiteSpace(item.Details))
             {
@@ -1248,6 +1324,9 @@ namespace HIMS.API.Utility
                     sourcePageEnd = Integer(root, "SourcePageEnd");
                     totalFiles = Integer(root, "TotalFiles");
                     totalPages = Integer(root, "TotalPages");
+                    appliedRotationAngle = Integer(root, "AppliedRotationAngle");
+                    detectionAttempts = Integer(root, "DetectionAttempts");
+                    preprocessingMethod = Text(root, "PreprocessingMethod");
                     processingMs = root.TryGetProperty("ProcessingMs", out var ms) && ms.ValueKind == JsonValueKind.Number &&
                         ms.TryGetInt64(out var parsed) ? parsed : null;
                 }
@@ -1262,7 +1341,9 @@ namespace HIMS.API.Utility
                 Timestamp = item.ActionDate, Details = item.Details, Source = source,
                 StoragePath = storagePath, SourcePageStart = sourcePageStart, SourcePageEnd = sourcePageEnd,
                 VisitNo = item.VisitNo, BarcodeValue = barcode, Detection = detection,
-                ProcessingMilliseconds = processingMs, SaveStatus = saveStatus,
+                ProcessingMilliseconds = processingMs, AppliedRotationAngle = appliedRotationAngle,
+                PreprocessingMethod = preprocessingMethod, DetectionAttempts = detectionAttempts,
+                SaveStatus = saveStatus,
                 TotalFiles = totalFiles, TotalPages = totalPages
             };
         }

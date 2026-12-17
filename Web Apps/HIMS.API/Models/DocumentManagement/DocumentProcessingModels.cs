@@ -87,6 +87,9 @@ namespace HIMS.API.Models.DocumentManagement
         public string? ErrorMessage { get; set; }
         public string? FailureType { get; set; }
         public int Pages { get; set; } = 1;
+        public int? DetectionRotationAngle { get; set; }
+        public string? DetectionPreprocessingMethod { get; set; }
+        public int? DetectionAttempts { get; set; }
         public long? ProcessingMilliseconds { get; set; }
     }
 
@@ -160,6 +163,9 @@ namespace HIMS.API.Models.DocumentManagement
         public string? BarcodeValue { get; set; }
         public string? Detection { get; set; }
         public long? ProcessingMilliseconds { get; set; }
+        public int? AppliedRotationAngle { get; set; }
+        public string? PreprocessingMethod { get; set; }
+        public int? DetectionAttempts { get; set; }
         public string? SaveStatus { get; set; }
         public int? TotalFiles { get; set; }
         public int? TotalPages { get; set; }
@@ -171,6 +177,7 @@ namespace HIMS.API.Models.DocumentManagement
         public DateTime? ToDate { get; set; }
         public string? UploadedBy { get; set; }
         public string? BatchNumber { get; set; }
+        public string? TrackingId { get; set; }
         public string? Patient { get; set; }
         public string? User { get; set; }
         public string? Category { get; set; }

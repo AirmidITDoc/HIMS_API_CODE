@@ -300,11 +300,11 @@ namespace HIMS.API.Controllers.DocumentManagement
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.View)]
         public async Task<ActionResult<ApiResponse>> GetAudits(
             DateTime? FromDate = null, DateTime? ToDate = null, string? BatchNumber = null,
-            string? Patient = null, string? User = null, string? Category = null,
+            string? TrackingId = null, string? Patient = null, string? User = null, string? Category = null,
             string? Status = null, string? Source = null, int Page = 1, int PageSize = 50)
         {
             var query = CreateQuery(
-                FromDate, ToDate, batchNumber: BatchNumber, patient: Patient, user: User,
+                FromDate, ToDate, batchNumber: BatchNumber, trackingId: TrackingId, patient: Patient, user: User,
                 category: Category, status: Status, source: Source, page: Page, pageSize: PageSize);
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
@@ -319,14 +319,14 @@ namespace HIMS.API.Controllers.DocumentManagement
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Export)]
         public async Task<IActionResult> ExportAudits(
             DateTime? FromDate = null, DateTime? ToDate = null, string? BatchNumber = null,
-            string? Patient = null, string? User = null, string? Category = null,
+            string? TrackingId = null, string? Patient = null, string? User = null, string? Category = null,
             string? Status = null, string? Source = null, string format = "xlsx")
         {
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status503ServiceUnavailable, "Document processing database migration is required."));
             var query = CreateQuery(
-                FromDate, ToDate, batchNumber: BatchNumber, patient: Patient, user: User,
+                FromDate, ToDate, batchNumber: BatchNumber, trackingId: TrackingId, patient: Patient, user: User,
                 category: Category, status: Status, source: Source, page: 1, pageSize: 100);
             var rows = new List<ProcessingAuditResponse>();
             while (true)
@@ -350,6 +350,7 @@ namespace HIMS.API.Controllers.DocumentManagement
             DateTime? toDate = null,
             string? uploadedBy = null,
             string? batchNumber = null,
+            string? trackingId = null,
             string? patient = null,
             string? user = null,
             string? category = null,
@@ -362,6 +363,7 @@ namespace HIMS.API.Controllers.DocumentManagement
             ToDate = toDate,
             UploadedBy = uploadedBy,
             BatchNumber = batchNumber,
+            TrackingId = trackingId,
             Patient = patient,
             User = user,
             Category = category,
@@ -374,14 +376,17 @@ namespace HIMS.API.Controllers.DocumentManagement
         private static byte[] CsvBytes(List<ProcessingAuditResponse> rows)
         {
             var builder = new StringBuilder();
-            builder.AppendLine("Timestamp,Action,Status,BatchNumber,TrackingId,Patient,Category,FileName,User,Source,Details");
+            builder.AppendLine("Timestamp,Action,Status,BatchNumber,TrackingId,BarcodeOrQr,Detection,Rotation,Preprocessing,Attempts,Patient,Category,FileName,User,Source,ProcessingMs,Details");
             foreach (var row in rows)
             {
                 string[] cells =
                 {
                     row.Timestamp.ToString("O", CultureInfo.InvariantCulture), row.Action, row.Status,
-                    row.BatchNumber ?? "", row.TrackingId ?? "", row.PatientName ?? "", row.Category ?? "",
-                    row.FileName ?? "", row.UserName, row.Source ?? "", row.Details ?? ""
+                    row.BatchNumber ?? "", row.TrackingId ?? "", row.BarcodeValue ?? "", row.Detection ?? "",
+                    row.AppliedRotationAngle?.ToString(CultureInfo.InvariantCulture) ?? "",
+                    row.PreprocessingMethod ?? "", row.DetectionAttempts?.ToString(CultureInfo.InvariantCulture) ?? "",
+                    row.PatientName ?? "", row.Category ?? "", row.FileName ?? "", row.UserName, row.Source ?? "",
+                    row.ProcessingMilliseconds?.ToString(CultureInfo.InvariantCulture) ?? "", row.Details ?? ""
                 };
                 builder.AppendLine(string.Join(",", cells.Select(Csv)));
             }
@@ -395,7 +400,7 @@ namespace HIMS.API.Controllers.DocumentManagement
         {
             using var workbook = new XLWorkbook();
             var sheet = workbook.Worksheets.Add("Audit Logs");
-            string[] headings = { "Timestamp", "Action", "Status", "Batch", "Tracking ID", "Patient", "Category", "File", "User", "Source", "Details" };
+            string[] headings = { "Timestamp", "Action", "Status", "Batch", "Tracking ID", "Barcode / QR", "Detection", "Rotation", "Preprocessing", "Attempts", "Patient", "Category", "File", "User", "Source", "Processing ms", "Details" };
             for (var index = 0; index < headings.Length; index++)
                 sheet.Cell(1, index + 1).Value = headings[index];
             for (var row = 0; row < rows.Count; row++)
@@ -406,12 +411,18 @@ namespace HIMS.API.Controllers.DocumentManagement
                 sheet.Cell(row + 2, 3).Value = item.Status;
                 sheet.Cell(row + 2, 4).Value = item.BatchNumber ?? "";
                 sheet.Cell(row + 2, 5).Value = item.TrackingId ?? "";
-                sheet.Cell(row + 2, 6).Value = item.PatientName ?? "";
-                sheet.Cell(row + 2, 7).Value = item.Category ?? "";
-                sheet.Cell(row + 2, 8).Value = item.FileName ?? "";
-                sheet.Cell(row + 2, 9).Value = item.UserName;
-                sheet.Cell(row + 2, 10).Value = item.Source ?? "";
-                sheet.Cell(row + 2, 11).Value = item.Details ?? "";
+                sheet.Cell(row + 2, 6).Value = item.BarcodeValue ?? "";
+                sheet.Cell(row + 2, 7).Value = item.Detection ?? "";
+                sheet.Cell(row + 2, 8).Value = item.AppliedRotationAngle?.ToString(CultureInfo.InvariantCulture) ?? "";
+                sheet.Cell(row + 2, 9).Value = item.PreprocessingMethod ?? "";
+                sheet.Cell(row + 2, 10).Value = item.DetectionAttempts?.ToString(CultureInfo.InvariantCulture) ?? "";
+                sheet.Cell(row + 2, 11).Value = item.PatientName ?? "";
+                sheet.Cell(row + 2, 12).Value = item.Category ?? "";
+                sheet.Cell(row + 2, 13).Value = item.FileName ?? "";
+                sheet.Cell(row + 2, 14).Value = item.UserName;
+                sheet.Cell(row + 2, 15).Value = item.Source ?? "";
+                sheet.Cell(row + 2, 16).Value = item.ProcessingMilliseconds?.ToString(CultureInfo.InvariantCulture) ?? "";
+                sheet.Cell(row + 2, 17).Value = item.Details ?? "";
             }
             sheet.Range(1, 1, 1, headings.Length).Style.Font.Bold = true;
             sheet.Columns().AdjustToContents(1, rows.Count + 1);
