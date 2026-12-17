@@ -35,7 +35,7 @@ namespace HIMS.Services.Pathlogy
                 odal.SetConnection(_context.Database.GetDbConnection());
                 odal.SetTransaction(transaction.GetDbTransaction());
 
-                string[] DEntity = { "DoctorId", "UnitId", "PhoneAppointmentDate", "StartTime", "EndTime", "SlotDuration", "SessionType", "CreatedBy" };
+                string[] DEntity = { "DoctorId", "UnitId", "AppointmentDate", "StartTime", "EndTime", "SlotDuration", "SessionType", "CreatedBy","Mode" };
                 var dentity = Obj.ToDictionary();
                 foreach (var rProperty in dentity.Keys.ToList())
                 {
@@ -44,7 +44,7 @@ namespace HIMS.Services.Pathlogy
 
                 }
                 dentity["SlotDuration"] = SlotDuration;
-
+                
                 odal.ExecuteNonQueryNew("ps_Generate_DoctorPhoneAppointmentSlots", CommandType.StoredProcedure, "", dentity);
                 await _context.LogProcedureExecution(dentity, nameof(TDoctorPhoneAppointmentSlot), Obj.DoctorId, Core.Domain.Logging.LogAction.Delete, CurrentUserId, CurrentUserName);
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);

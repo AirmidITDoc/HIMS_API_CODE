@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using System;
+using System.Collections.Generic;
 
 namespace HIMS.Data.Models
 {
@@ -31,9 +32,7 @@ namespace HIMS.Data.Models
         public string? SuggestedUhid { get; set; }
         public int? SourcePageStart { get; set; }
         public int? SourcePageEnd { get; set; }
-        [NotMapped] public int? DetectionRotationAngle { get; set; }
-        [NotMapped] public string? DetectionPreprocessingMethod { get; set; }
-        [NotMapped] public int? DetectionAttempts { get; set; }
+        public string ProcessingLevel { get; set; } = null!;
 
         public virtual DocumentProcessingBatch Batch { get; set; } = null!;
     }
