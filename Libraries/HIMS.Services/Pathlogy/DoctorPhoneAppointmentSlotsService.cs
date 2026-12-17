@@ -6,6 +6,7 @@ using HIMS.Data.Extensions;
 using HIMS.Data.Models;
 using HIMS.Services.Utilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Data;
 
 namespace HIMS.Services.Pathlogy
@@ -21,30 +22,7 @@ namespace HIMS.Services.Pathlogy
 
         public async Task<IPagedList<DoctorAppointmentSlotsListDto>> GetListAsync(GridRequestModel model)
         {
-            var query = from slot in _context.TDoctorAppointmentSlots
-                        where slot.SessionType == "Phone"
-                        select new DoctorAppointmentSlotsListDto
-                        {
-                            SlotId = slot.SlotId,
-                            DoctorId = slot.DoctorId,
-                            UnitId = slot.UnitId,
-                            AppointmentDate = slot.AppointmentDate,
-                            StartTime = slot.StartTime,
-                            EndTime = slot.EndTime,
-                            SlotStatus = slot.SlotStatus,
-                            SessionType = slot.SessionType,
-                            AppointmentId = slot.AppointmentId,
-                            CreatedBy = slot.CreatedBy,
-                            CreatedDate = slot.CreatedDate,
-                            ModifiedBy = slot.ModifiedBy,
-                            ModifiedDate = slot.ModifiedDate,
-                            IsCancelled = slot.IsCancelled,
-                            IsCancelledBy = slot.IsCancelledBy,
-                            IsCancelledDate = slot.IsCancelledDate,
-                            DoctorName = string.Empty
-                        };
-
-            return await query.BuildPredicate(model);
+            return await DatabaseHelper.GetGridDataBySp<DoctorAppointmentSlotsListDto>(model, "ps_Get_DoctorAppointmentSlotsList");
         }
 
         public async Task Insert(TDoctorAppointmentSlot model, int slotDuration, int currentUserId, string currentUserName)
