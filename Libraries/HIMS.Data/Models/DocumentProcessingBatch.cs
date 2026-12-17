@@ -1,7 +1,15 @@
+﻿using System;
+using System.Collections.Generic;
+
 namespace HIMS.Data.Models
 {
     public partial class DocumentProcessingBatch
     {
+        public DocumentProcessingBatch()
+        {
+            DocumentProcessingItems = new HashSet<DocumentProcessingItem>();
+        }
+
         public long Id { get; set; }
         public string BatchNumber { get; set; } = null!;
         public DateTime UploadDate { get; set; }

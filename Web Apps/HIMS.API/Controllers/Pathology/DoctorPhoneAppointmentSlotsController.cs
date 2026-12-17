@@ -10,6 +10,7 @@ using HIMS.Data;
 using HIMS.Data.DTO.Pathology;
 using HIMS.Data.Models;
 using HIMS.Services.Pathlogy;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HIMS.API.Controllers.Pathology
@@ -37,7 +38,8 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("Insert")]
-        [Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.Add)]
+        //[Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.Add)]
+        [AllowAnonymous]
         public async Task<ApiResponse> Insert(DoctorAppointmentSlotsModel obj)
         {
             TDoctorPhoneAppointmentSlot model = obj.MapTo<TDoctorPhoneAppointmentSlot>();

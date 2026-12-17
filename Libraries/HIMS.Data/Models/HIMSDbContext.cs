@@ -2078,6 +2078,10 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.CompletedAt).HasColumnType("datetime");
 
+                entity.Property(e => e.CurrentFileName).HasMaxLength(250);
+
+                entity.Property(e => e.CurrentStage).HasMaxLength(120);
+
                 entity.Property(e => e.DuplicateAction).HasMaxLength(30);
 
                 entity.Property(e => e.ProcessingLevel).HasMaxLength(20).HasDefaultValue("Moderate");
@@ -2124,6 +2128,10 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.PhysicalStoragePath).HasMaxLength(1000);
 
+                entity.Property(e => e.ProcessingLevel)
+                    .HasMaxLength(20)
+                    .HasDefaultValueSql("('Moderate')");
+
                 entity.Property(e => e.RegistrationNo).HasMaxLength(120);
 
                 entity.Property(e => e.Status).HasMaxLength(30);
@@ -2135,7 +2143,7 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.VisitNo).HasMaxLength(120);
 
                 entity.HasOne(d => d.Batch)
-                    .WithMany(p => p.Items)
+                    .WithMany(p => p.DocumentProcessingItems)
                     .HasForeignKey(d => d.BatchId)
                     .HasConstraintName("FK_DocumentProcessingItem_Batch");
             });
@@ -14080,6 +14088,8 @@ namespace HIMS.Data.Models
 
                 entity.ToTable("T_DoctorPhoneAppointmentSlot");
 
+                entity.Property(e => e.AppointmentDate).HasColumnType("date");
+
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.IsCancelledDate).HasColumnType("datetime");
@@ -14087,8 +14097,6 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.Mode).HasMaxLength(50);
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
-
-                entity.Property(e => e.PhoneAppointmentDate).HasColumnType("date");
 
                 entity.Property(e => e.SessionType).HasMaxLength(20);
 
