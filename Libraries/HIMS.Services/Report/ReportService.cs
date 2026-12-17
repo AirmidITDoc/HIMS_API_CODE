@@ -16796,7 +16796,7 @@ namespace HIMS.Services.Report
                         html = html.Replace("{{DiscComments}}", dt.GetColValue("DiscComments"));
                         html = html.Replace("{{PolicyNoList}}", dt.GetColValue("PolicyNoList"));
                         html = html.Replace("{{ApprovedAmount}}", dt.GetColValue("ApprovedAmount").ConvertToDouble().ToString("F2"));
-
+                        html = html.Replace("{{OnlinePayAmount}}",dt.GetColValue("OnlinePayAmount").ConvertToDouble().ToString("0.00"));
                         html = html.Replace("{{GovtApprovedAmt}}", dt.GetColValue("GovtApprovedAmt").ConvertToDouble().ToString("F2"));
                         html = html.Replace("{{GovtApprovedName}}", dt.GetColValue("GovtApprovedName"));
                         html = html.Replace("{{CompanyApprovedAmt}}", dt.GetColValue("CompanyApprovedAmt").ConvertToDouble().ToString("F2"));

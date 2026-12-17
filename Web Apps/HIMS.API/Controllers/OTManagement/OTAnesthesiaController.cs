@@ -53,7 +53,7 @@ namespace HIMS.API.Controllers.OTManagement
 
         
         [HttpGet("{id?}")]
-        [Permission(PageCode = "AnesthesiaRecord", Permission = PagePermission.View)] 
+        [Permission(PageCode = "AnesthesiaRecord|OTReservation|OTManagement", Permission = PagePermission.View)] 
       //  [AllowAnonymous]
         public async Task<ApiResponse> Get(int id)
         {
