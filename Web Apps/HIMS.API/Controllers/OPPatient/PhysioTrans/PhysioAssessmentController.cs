@@ -31,6 +31,16 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
             _context = context;
         }
 
+        [HttpPost("PhysioAssessmentByRegId")]
+        [Permission(PageCode = "PhysioAssessment", Permission = PagePermission.View)]
+        //[AllowAnonymous]
+        public async Task<IActionResult> PhysioAssessmentByRegId(GridRequestModel objGrid)
+        {
+            IPagedList<PhysioAssessmentByRegIdListDto> assessmentList = await _service.PhysioAssessmentByRegIdAsync(objGrid);
+            return Ok(assessmentList.ToGridResponse(objGrid, "PhysioAssessmentByRegId "));
+        }
+
+
         [HttpGet("{id?}")]
         //[AllowAnonymous]
         [Permission(PageCode = "PhysioAssessment", Permission = PagePermission.View)]
