@@ -28,11 +28,6 @@ namespace HIMS.Data.Models
     {
         public object MDoctorPerMaster { get; set; }
 
-        public HIMSDbContext(DbContextOptions<HIMSDbContext> options)
-            : base(options)
-        {
-            ChangeTracker.LazyLoadingEnabled = false;
-        }
         public virtual async Task<int> SaveChangesAsync(int UserId, string Username, bool IsDelete = false, CancellationToken cancellationToken = default)
         {
             if (global::HIMS.Core.Domain.Common.AppSettings.Settings?.AuditLoggingEnabled == true)

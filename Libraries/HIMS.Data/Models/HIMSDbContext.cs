@@ -7,14 +7,14 @@ namespace HIMS.Data.Models
 {
     public partial class HIMSDbContext : DbContext
     {
-        //public HIMSDbContext()
-        //{
-        //}
+        public HIMSDbContext()
+        {
+        }
 
-        //public HIMSDbContext(DbContextOptions<HIMSDbContext> options)
-        //    : base(options)
-        //{
-        //}
+        public HIMSDbContext(DbContextOptions<HIMSDbContext> options)
+            : base(options)
+        {
+        }
 
         public virtual DbSet<AddCharge> AddCharges { get; set; } = null!;
         public virtual DbSet<Admission> Admissions { get; set; } = null!;
@@ -2084,7 +2084,10 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.DuplicateAction).HasMaxLength(30);
 
-                entity.Property(e => e.ProcessingLevel).HasMaxLength(20);
+                entity.Property(e => e.ProcessingLevel)
+                    .HasMaxLength(20)
+                    .HasDefaultValueSql("('Moderate')");
+
                 entity.Property(e => e.Source).HasMaxLength(20);
 
                 entity.Property(e => e.StartedAt).HasColumnType("datetime");
@@ -2124,7 +2127,9 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.PhysicalStoragePath).HasMaxLength(1000);
 
-                entity.Property(e => e.ProcessingLevel).HasMaxLength(20);
+                entity.Property(e => e.ProcessingLevel)
+                    .HasMaxLength(20)
+                    .HasDefaultValueSql("('Moderate')");
 
                 entity.Property(e => e.RegistrationNo).HasMaxLength(120);
 
@@ -2137,7 +2142,7 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.VisitNo).HasMaxLength(120);
 
                 entity.HasOne(d => d.Batch)
-                    .WithMany(p => p.Items)
+                    .WithMany(p => p.DocumentProcessingItems)
                     .HasForeignKey(d => d.BatchId)
                     .HasConstraintName("FK_DocumentProcessingItem_Batch");
             });

@@ -58,6 +58,7 @@ namespace HIMS.API.Models.DocumentManagement
         public decimal AveragePagesPerDocument { get; set; }
         public List<ProcessingCategorySummary> FailureReasons { get; set; } = new();
         public List<ProcessingCategorySummary> CategoryDistribution { get; set; } = new();
+        public List<DashboardPatientSummary> PatientSummary { get; set; } = new();
         public List<DashboardTrendPoint> Trend { get; set; } = new();
         public List<ProcessingCategorySummary> StatusDistribution { get; set; } = new();
         public List<DetectionLevelPerformance> DetectionPerformance { get; set; } = new();
@@ -71,6 +72,32 @@ namespace HIMS.API.Models.DocumentManagement
         public int Completed { get; set; }
         public int Failed { get; set; }
         public int ReviewRequired { get; set; }
+    }
+
+    public sealed class DashboardPatientSummary
+    {
+        public long PatientId { get; set; }
+        public string PatientName { get; set; } = "";
+        public string Uhid { get; set; } = "";
+        public int Uploaded { get; set; }
+        public int Successful { get; set; }
+        public int Failed { get; set; }
+        public int ReviewRequired { get; set; }
+        public long ProcessingMilliseconds { get; set; }
+        public List<DashboardPatientFile> Files { get; set; } = new();
+    }
+
+    public sealed class DashboardPatientFile
+    {
+        public long Id { get; set; }
+        public string FileName { get; set; } = "";
+        public string? TrackingId { get; set; }
+        public string? Category { get; set; }
+        public int? SourcePageStart { get; set; }
+        public int? SourcePageEnd { get; set; }
+        public string Status { get; set; } = "";
+        public string? ErrorMessage { get; set; }
+        public DateTime UploadDate { get; set; }
     }
 
     public sealed class DetectionLevelPerformance

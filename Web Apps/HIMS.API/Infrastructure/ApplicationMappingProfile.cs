@@ -168,6 +168,7 @@ namespace HIMS.API.Infrastructure
             CreateMap<TDoctorAppointmentSlot, DoctorAppointmentSlotsModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TDoctorPhoneAppointmentSlot, DoctorAppointmentSlotsModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TDoctorPhoneAppointmentSlot, DoctorPhoneAppointmentSlotsCancelModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TDoctorAppointmentSlot, DoctorAppointmentSlotsCancelModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 
             CreateMap<TDietPatientRequestHeader, DietPatientRequestCancel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TDietPatReqDetail, DietPatientRequestDetailsCancel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();

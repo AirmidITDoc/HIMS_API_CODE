@@ -333,11 +333,11 @@ namespace HIMS.API.Utility
         public async Task ProcessBatchAsync(long batchId, int userId, string userName)
         {
             var batch = await _context.DocumentProcessingBatches
-                .Include(value => value.Items)
+                .Include(value => value.DocumentProcessingItems)
                 .FirstOrDefaultAsync(value => value.Id == batchId);
             if (batch == null || batch.Status is not ("Queued" or "Processing")) return;
 
-            var queued = batch.Items.Where(item => item.Status == "Queued").OrderBy(item => item.Id).ToList();
+            var queued = batch.DocumentProcessingItems.Where(item => item.Status == "Queued").OrderBy(item => item.Id).ToList();
             batch.Status = "Processing";
             batch.CurrentStage = "Validating Files";
             batch.ProcessedFiles = Math.Max(0, batch.TotalFiles - queued.Count);
@@ -604,7 +604,7 @@ namespace HIMS.API.Utility
         public async Task<ProcessingBatchResponse?> GetBatchAsync(long id)
         {
             var batch = await _context.DocumentProcessingBatches.AsNoTracking()
-                .Include(item => item.Items)
+                .Include(item => item.DocumentProcessingItems)
                 .FirstOrDefaultAsync(item => item.Id == id);
             if (batch == null) return null;
             // Resume work that was interrupted by an application restart.
@@ -626,11 +626,11 @@ namespace HIMS.API.Utility
             if (!string.IsNullOrWhiteSpace(query.ProcessingLevel))
                 source = source.Where(item => item.ProcessingLevel == query.ProcessingLevel);
             if (!string.IsNullOrWhiteSpace(query.Patient))
-                source = source.Where(item => item.Items.Any(document =>
+                source = source.Where(item => item.DocumentProcessingItems.Any(document =>
                     (document.PatientName ?? "").Contains(query.Patient) ||
                     (document.RegistrationNo ?? "").Contains(query.Patient)));
             if (!string.IsNullOrWhiteSpace(query.Category))
-                source = source.Where(item => item.Items.Any(document =>
+                source = source.Where(item => item.DocumentProcessingItems.Any(document =>
                     (document.Category ?? "").Contains(query.Category)));
             var total = await source.CountAsync();
             var items = await source.OrderByDescending(item => item.UploadDate).ThenByDescending(item => item.Id)
@@ -670,7 +670,7 @@ namespace HIMS.API.Utility
             long id, DocumentReassignmentRequest request, int userId, string userName)
         {
             var item = await _context.DocumentProcessingItems.Include(value => value.Batch)
-                .ThenInclude(value => value.Items)
+                .ThenInclude(value => value.DocumentProcessingItems)
                 .FirstOrDefaultAsync(value => value.Id == id);
             if (item == null) return null;
             if (item.DocumentId.HasValue) throw new ArgumentException("This document has already been processed.");
@@ -966,6 +966,49 @@ namespace HIMS.API.Utility
                     FailedDetections = group.Count(item => item.Status == "ReviewRequired" || item.Status == "Failed"),
                     AverageProcessingTimeMs = group.Average(item => (decimal)(item.ProcessingMilliseconds ?? 0))
                 }).OrderBy(item => item.ProcessingLevel).ToListAsync();
+            var patientFiles = await scopedItems
+                .Where(item => item.PatientId.HasValue && item.Status != "Deleted")
+                .Select(item => new
+                {
+                    item.Id,
+                    PatientId = item.PatientId!.Value,
+                    item.PatientName,
+                    item.RegistrationNo,
+                    item.FileName,
+                    item.DocumentTrackingId,
+                    item.Category,
+                    item.SourcePageStart,
+                    item.SourcePageEnd,
+                    item.Status,
+                    item.ErrorMessage,
+                    item.ProcessingMilliseconds,
+                    item.Batch.UploadDate
+                }).OrderByDescending(item => item.UploadDate).ToListAsync();
+            var patientSummary = patientFiles.GroupBy(item => item.PatientId)
+                .Select(group => new DashboardPatientSummary
+                {
+                    PatientId = group.Key,
+                    PatientName = group.Select(item => item.PatientName).FirstOrDefault() ?? "Unknown",
+                    Uhid = group.Select(item => item.RegistrationNo).FirstOrDefault() ?? "",
+                    Uploaded = group.Count(),
+                    Successful = group.Count(item => item.Status == "Completed"),
+                    Failed = group.Count(item => item.Status == "Failed"),
+                    ReviewRequired = group.Count(item => item.Status == "ReviewRequired"),
+                    ProcessingMilliseconds = group.Sum(item => item.ProcessingMilliseconds ?? 0),
+                    Files = group.Select(item => new DashboardPatientFile
+                    {
+                        Id = item.Id,
+                        FileName = item.FileName,
+                        TrackingId = item.DocumentTrackingId,
+                        Category = item.Category,
+                        SourcePageStart = item.SourcePageStart,
+                        SourcePageEnd = item.SourcePageEnd,
+                        Status = item.Status,
+                        ErrorMessage = item.ErrorMessage,
+                        UploadDate = item.UploadDate
+                    }).ToList()
+                }).OrderByDescending(item => item.Uploaded)
+                .ThenBy(item => item.PatientName).ToList();
             var recentBatches = await batches.OrderByDescending(item => item.UploadDate)
                 .Take(8).ToListAsync();
             var processed = (totals?.Completed ?? 0) + (totals?.Review ?? 0) + (totals?.Failed ?? 0);
@@ -1002,6 +1045,7 @@ namespace HIMS.API.Utility
                     .Select(group => new ProcessingCategorySummary { Category = group.Key ?? "Manual Review", Count = group.Count() })
                     .OrderByDescending(group => group.Count).ToList(),
                 CategoryDistribution = categoryDistribution,
+                PatientSummary = patientSummary,
                 Trend = trendPoints,
                 StatusDistribution = statusDistribution,
                 DetectionPerformance = detectionPerformance,
@@ -1012,7 +1056,7 @@ namespace HIMS.API.Utility
         private Task<DocumentProcessingItem?> LoadReviewItemAsync(long id) =>
             _context.DocumentProcessingItems
                 .Include(value => value.Batch)
-                .ThenInclude(value => value.Items)
+                .ThenInclude(value => value.DocumentProcessingItems)
                 .FirstOrDefaultAsync(value => value.Id == id);
 
         private static bool StagedFileExists(DocumentProcessingItem item) =>

@@ -213,8 +213,8 @@ namespace HIMS.API.Controllers.Mobile
                 //long UnitId = 1;
                 //long StoreId = 2;
 
-                long StoreId = Context.StoreId;
-                long UnitId = Context.UnitId;
+                //long StoreId = Context.StoreId;
+                //long UnitId = Context.UnitId;
                 // Read Report Settings from appsettings.json
                 model.BaseUrl = _configuration["ReportSettings:BaseUrl"];
                 model.StorageBaseUrl = _configuration["ReportSettings:StorageBaseUrl"];
@@ -223,9 +223,9 @@ namespace HIMS.API.Controllers.Mobile
 
                 byteFile = await _reportService.GetReportSetByProcDB(
                     model,
-                    PdfFontPath,
-                    UnitId,
-                    StoreId
+                    PdfFontPath
+                    //UnitId,
+                    //StoreId
                 );
 
                 if (byteFile?.Item1 == null || byteFile.Item1.Length < 100)
