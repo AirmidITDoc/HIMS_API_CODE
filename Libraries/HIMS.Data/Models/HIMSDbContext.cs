@@ -2084,7 +2084,10 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.DuplicateAction).HasMaxLength(30);
 
-                entity.Property(e => e.ProcessingLevel).HasMaxLength(20);
+                entity.Property(e => e.ProcessingLevel)
+                    .HasMaxLength(20)
+                    .HasDefaultValueSql("('Moderate')");
+
                 entity.Property(e => e.Source).HasMaxLength(20);
 
                 entity.Property(e => e.StartedAt).HasColumnType("datetime");
@@ -2124,7 +2127,9 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.PhysicalStoragePath).HasMaxLength(1000);
 
-                entity.Property(e => e.ProcessingLevel).HasMaxLength(20);
+                entity.Property(e => e.ProcessingLevel)
+                    .HasMaxLength(20)
+                    .HasDefaultValueSql("('Moderate')");
 
                 entity.Property(e => e.RegistrationNo).HasMaxLength(120);
 

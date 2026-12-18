@@ -966,6 +966,49 @@ namespace HIMS.API.Utility
                     FailedDetections = group.Count(item => item.Status == "ReviewRequired" || item.Status == "Failed"),
                     AverageProcessingTimeMs = group.Average(item => (decimal)(item.ProcessingMilliseconds ?? 0))
                 }).OrderBy(item => item.ProcessingLevel).ToListAsync();
+            var patientFiles = await scopedItems
+                .Where(item => item.PatientId.HasValue && item.Status != "Deleted")
+                .Select(item => new
+                {
+                    item.Id,
+                    PatientId = item.PatientId!.Value,
+                    item.PatientName,
+                    item.RegistrationNo,
+                    item.FileName,
+                    item.DocumentTrackingId,
+                    item.Category,
+                    item.SourcePageStart,
+                    item.SourcePageEnd,
+                    item.Status,
+                    item.ErrorMessage,
+                    item.ProcessingMilliseconds,
+                    item.Batch.UploadDate
+                }).OrderByDescending(item => item.UploadDate).ToListAsync();
+            var patientSummary = patientFiles.GroupBy(item => item.PatientId)
+                .Select(group => new DashboardPatientSummary
+                {
+                    PatientId = group.Key,
+                    PatientName = group.Select(item => item.PatientName).FirstOrDefault() ?? "Unknown",
+                    Uhid = group.Select(item => item.RegistrationNo).FirstOrDefault() ?? "",
+                    Uploaded = group.Count(),
+                    Successful = group.Count(item => item.Status == "Completed"),
+                    Failed = group.Count(item => item.Status == "Failed"),
+                    ReviewRequired = group.Count(item => item.Status == "ReviewRequired"),
+                    ProcessingMilliseconds = group.Sum(item => item.ProcessingMilliseconds ?? 0),
+                    Files = group.Select(item => new DashboardPatientFile
+                    {
+                        Id = item.Id,
+                        FileName = item.FileName,
+                        TrackingId = item.DocumentTrackingId,
+                        Category = item.Category,
+                        SourcePageStart = item.SourcePageStart,
+                        SourcePageEnd = item.SourcePageEnd,
+                        Status = item.Status,
+                        ErrorMessage = item.ErrorMessage,
+                        UploadDate = item.UploadDate
+                    }).ToList()
+                }).OrderByDescending(item => item.Uploaded)
+                .ThenBy(item => item.PatientName).ToList();
             var recentBatches = await batches.OrderByDescending(item => item.UploadDate)
                 .Take(8).ToListAsync();
             var processed = (totals?.Completed ?? 0) + (totals?.Review ?? 0) + (totals?.Failed ?? 0);
@@ -1002,6 +1045,7 @@ namespace HIMS.API.Utility
                     .Select(group => new ProcessingCategorySummary { Category = group.Key ?? "Manual Review", Count = group.Count() })
                     .OrderByDescending(group => group.Count).ToList(),
                 CategoryDistribution = categoryDistribution,
+                PatientSummary = patientSummary,
                 Trend = trendPoints,
                 StatusDistribution = statusDistribution,
                 DetectionPerformance = detectionPerformance,

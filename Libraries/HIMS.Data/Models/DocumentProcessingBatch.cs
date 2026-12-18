@@ -34,6 +34,7 @@ namespace HIMS.Data.Models
         public int? CurrentPage { get; set; }
         public string? CurrentStage { get; set; }
         public long EventSequence { get; set; }
-        public virtual ICollection<DocumentProcessingItem> Items { get; set; } = new List<DocumentProcessingItem>();
+
+        public virtual ICollection<DocumentProcessingItem> Items { get; set; }
     }
 }
