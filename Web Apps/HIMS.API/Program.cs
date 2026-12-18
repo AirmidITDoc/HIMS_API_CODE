@@ -73,7 +73,7 @@ builder.Services.Configure<FormOptions>(o =>
 });
 //Entity Framework  
 builder.Services.AddEntityFrameworkSqlServer();
-builder.Services.AddDbContextPool<HIMSDbContext>((provider, options) =>
+builder.Services.AddDbContext<HIMSDbContext>((provider, options) =>
 {
     options.UseSqlServer(AppSettings.Settings.CONNECTION_STRING);
     //options.UseSqlServer(EncryptionUtility.DecryptText(AppSettings.Settings.CONNECTION_STRING, SecurityKeys.EnDeKey));

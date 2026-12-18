@@ -51,7 +51,7 @@ namespace HIMS.ScheduleJobs
                 AppSettings.Initialize(configuration);
                 SecurityKeys.Configure(Environment.GetEnvironmentVariable("HIMS_ENCRYPTION_KEY") ??
                     configuration["EncryptionKey"]);
-                services.AddDbContextPool<HIMSDbContext>((provider, options) =>
+                services.AddDbContext<HIMSDbContext>((provider, options) =>
                 {
                     options.UseSqlServer(AppSettings.Settings.CONNECTION_STRING);
                     //options.UseSqlServer(EncryptionUtility.DecryptText(AppSettings.Settings.CONNECTION_STRING, SecurityKeys.EnDeKey));
