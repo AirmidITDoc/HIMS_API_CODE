@@ -333,11 +333,11 @@ namespace HIMS.API.Utility
         public async Task ProcessBatchAsync(long batchId, int userId, string userName)
         {
             var batch = await _context.DocumentProcessingBatches
-                .Include(value => value.Items)
+                .Include(value => value.DocumentProcessingItems)
                 .FirstOrDefaultAsync(value => value.Id == batchId);
             if (batch == null || batch.Status is not ("Queued" or "Processing")) return;
 
-            var queued = batch.Items.Where(item => item.Status == "Queued").OrderBy(item => item.Id).ToList();
+            var queued = batch.DocumentProcessingItems.Where(item => item.Status == "Queued").OrderBy(item => item.Id).ToList();
             batch.Status = "Processing";
             batch.CurrentStage = "Validating Files";
             batch.ProcessedFiles = Math.Max(0, batch.TotalFiles - queued.Count);
@@ -604,7 +604,7 @@ namespace HIMS.API.Utility
         public async Task<ProcessingBatchResponse?> GetBatchAsync(long id)
         {
             var batch = await _context.DocumentProcessingBatches.AsNoTracking()
-                .Include(item => item.Items)
+                .Include(item => item.DocumentProcessingItems)
                 .FirstOrDefaultAsync(item => item.Id == id);
             if (batch == null) return null;
             // Resume work that was interrupted by an application restart.
@@ -626,11 +626,11 @@ namespace HIMS.API.Utility
             if (!string.IsNullOrWhiteSpace(query.ProcessingLevel))
                 source = source.Where(item => item.ProcessingLevel == query.ProcessingLevel);
             if (!string.IsNullOrWhiteSpace(query.Patient))
-                source = source.Where(item => item.Items.Any(document =>
+                source = source.Where(item => item.DocumentProcessingItems.Any(document =>
                     (document.PatientName ?? "").Contains(query.Patient) ||
                     (document.RegistrationNo ?? "").Contains(query.Patient)));
             if (!string.IsNullOrWhiteSpace(query.Category))
-                source = source.Where(item => item.Items.Any(document =>
+                source = source.Where(item => item.DocumentProcessingItems.Any(document =>
                     (document.Category ?? "").Contains(query.Category)));
             var total = await source.CountAsync();
             var items = await source.OrderByDescending(item => item.UploadDate).ThenByDescending(item => item.Id)
@@ -670,7 +670,7 @@ namespace HIMS.API.Utility
             long id, DocumentReassignmentRequest request, int userId, string userName)
         {
             var item = await _context.DocumentProcessingItems.Include(value => value.Batch)
-                .ThenInclude(value => value.Items)
+                .ThenInclude(value => value.DocumentProcessingItems)
                 .FirstOrDefaultAsync(value => value.Id == id);
             if (item == null) return null;
             if (item.DocumentId.HasValue) throw new ArgumentException("This document has already been processed.");
@@ -1056,7 +1056,7 @@ namespace HIMS.API.Utility
         private Task<DocumentProcessingItem?> LoadReviewItemAsync(long id) =>
             _context.DocumentProcessingItems
                 .Include(value => value.Batch)
-                .ThenInclude(value => value.Items)
+                .ThenInclude(value => value.DocumentProcessingItems)
                 .FirstOrDefaultAsync(value => value.Id == id);
 
         private static bool StagedFileExists(DocumentProcessingItem item) =>
