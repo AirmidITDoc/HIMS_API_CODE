@@ -284,7 +284,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpGet("search-patient-1")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission]
         public ApiResponse SearchPatientNew( [FromQuery] long UnitId,  [FromQuery] string Keyword)
         {
             var data = _ILabPatientRegistrationService.SearchlabRegistration(UnitId, Keyword);
@@ -294,7 +293,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpGet("Labauto-complete")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<ApiResponse> GetAutoComplete(string Keyword)
         {
             var data = await _ILabPatientRegistrationService.SearchLabRegistration(Keyword);
@@ -314,7 +312,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("LabPatientWhatsappSendoutList")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "Sales", Permission = PagePermission.View)]
         public async Task<IActionResult> LabPaienWhatsappList(GridRequestModel objGrid)
         {
             IPagedList<WhatsAppsendOutListDto> List = await _ILabPatientRegistrationService.GetLabPatientWhatsAppconfig(objGrid);
@@ -323,7 +320,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("LabPatientEmailOutgoingList")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "Sales", Permission = PagePermission.View)]
         public async Task<IActionResult> LabPatientemailList(GridRequestModel objGrid)
         {
             IPagedList<EmailSendoutListDto> List = await _ILabPatientRegistrationService.GetLabPatientEmailSconfig(objGrid);
@@ -332,7 +328,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("LabApprovaltList")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<IActionResult> LabApprovalResultList(GridRequestModel objGrid)
         {
             IPagedList<LabResultDetailsListDto> LabResultList = await _ILabPatientRegistrationService.LabApprovalResultListAsync(objGrid);
@@ -342,7 +337,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("LabDiscountDetailList")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-       // [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<IActionResult> LabDiscountDetailList(GridRequestModel objGrid)
         {
             IPagedList<LabDiscountDetailListDto> LabDiscountDetailList = await _ILabPatientRegistrationService.LabDiscountDetailListAsync(objGrid);
@@ -351,7 +345,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("LabPaymentDetailList")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<IActionResult> LabPaymentDetailList(GridRequestModel objGrid)
         {
             IPagedList<LabPaymentDetailListDto> LabPaymentDetailList = await _ILabPatientRegistrationService.LabPaymentDetailListAsync(objGrid);
@@ -360,7 +353,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("LabCreditDetailList")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
         public async Task<IActionResult> LabCreditDetailList(GridRequestModel objGrid)
         {
             IPagedList<LabCreditDetailDto> LabCreditDetailList = await _ILabPatientRegistrationService.LabCreditDetailListAsync(objGrid);
@@ -369,7 +361,6 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("DiscApprovalDetails")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.Add)]
         public async Task<ApiResponse> InsertDiscApprovalDetails(DiscApprovalDetailsModel obj)
         {
             TDiscApprovalDetail model = obj.MapTo<TDiscApprovalDetail>();
@@ -384,7 +375,6 @@ namespace HIMS.API.Controllers.Pathology
         }
         [HttpGet("search-LabServiceListwithTraiff")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.View)]
-        //[Permission(PageCode = "Appointment", Permission = PagePermission.View)]
         public ApiResponse SearchGetServiceListwithTraiff(int TariffId, int ClassId, int GroupId, int SubGroupId,int IsPackage, string SrvcName)
         {
             var data = _ILabPatientRegistrationService.SearchLabServiceListwithTraiff(TariffId, ClassId, GroupId, SubGroupId, IsPackage, SrvcName);
