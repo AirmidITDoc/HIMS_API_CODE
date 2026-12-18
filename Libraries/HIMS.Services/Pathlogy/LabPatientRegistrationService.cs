@@ -366,7 +366,7 @@ namespace HIMS.Services.Pathlogy
         "DateofBirth","AgeYear","AgeMonth","AgeDay","Address","CityId","StateId","CountryId","PatientTypeId",
         "TariffId","ClassId","DepartmentId","DoctorId","RefDocId","CreatedBy","LabPatientId","LabPatRegId",
         "AdharCardNo","CompanyId","SubCompanyId","CampId","PatientType","Comments","ReferByName",
-        "CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId"
+        "CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId","EstimateId"
     };
 
             var BEntity = new HashSet<string>(StringComparer.Ordinal)
@@ -622,7 +622,7 @@ namespace HIMS.Services.Pathlogy
                     "DateofBirth","AgeYear","AgeMonth","AgeDay","Address","CityId","StateId","CountryId","PatientTypeId",
                     "TariffId","ClassId","DepartmentId","DoctorId","RefDocId","CreatedBy","LabPatientId","LabPatRegId",
                     "AdharCardNo","CompanyId","SubCompanyId","CampId","PatientType","Comments","ReferByName",
-                    "CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId"
+                    "CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId","EstimateId"
                 };
 
             // Open ONE connection, use ONE local transaction. No TransactionScope, no MSDTC.

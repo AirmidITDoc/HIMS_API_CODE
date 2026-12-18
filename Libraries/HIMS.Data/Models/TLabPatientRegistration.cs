@@ -48,5 +48,6 @@ namespace HIMS.Data.Models
         public bool? IsSync { get; set; }
         public long? HomeCollectionId { get; set; }
         public long? SlotId { get; set; }
+        public long? EstimateId { get; set; }
     }
 }
