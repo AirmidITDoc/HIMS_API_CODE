@@ -102,6 +102,8 @@ namespace HIMS.API.Infrastructure
             CreateMap<MOtBillTemplateDetail, BillTemplateDetailsModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 
             CreateMap<TVaccineInformation, VaccineInformationModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TPhysioTreatmentSession, PhysioTreatmentSessionSaveModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TPhysioTreatmentSessionDetail, PhysioTreatmentSessionSaveDetailModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 
 
 

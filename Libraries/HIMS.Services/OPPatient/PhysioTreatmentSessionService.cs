@@ -5,6 +5,8 @@ using HIMS.Data.DTO.Administration;
 using HIMS.Data.DTO.OPPatient.PhysioTherapy;
 using HIMS.Data.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using System.Data;
 using System.Transactions;
 
 namespace HIMS.Services.OPPatient
@@ -197,6 +199,66 @@ namespace HIMS.Services.OPPatient
         {
             return await DatabaseHelper.GetGridDataBySp<PhysioTreatmentSessionHeaderDetailDto>(model, "ps_rtrv_PhysioTreatmentSessionDetail_List");
         }
+        public async Task GenerateSessions(int PlanId, int CurrentUserId)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
 
+            try
+            {
+                DatabaseHelper odal = new();
+                odal.SetConnection(_context.Database.GetDbConnection());
+                odal.SetTransaction(transaction.GetDbTransaction());
+
+                var param = new Dictionary<string, object>
+                {
+                    { "PlanId", PlanId },
+                    { "CreatedBy", CurrentUserId }
+                };
+
+                odal.ExecuteNonQueryNew("ps_GeneratePhysioSessions", CommandType.StoredProcedure, "", param);
+
+                await transaction.CommitAsync();
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        public async Task SaveSessionAsync(TPhysioTreatmentSession model, long userId, string userName)
+        {
+            using var scope = new TransactionScope(TransactionScopeOption.Required,new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted },TransactionScopeAsyncFlowOption.Enabled);
+
+            var session = await _context.TPhysioTreatmentSessions.FirstOrDefaultAsync(x => x.SessionId == model.SessionId)
+                ?? throw new KeyNotFoundException("Session record not found.");
+
+            if (session.IsCancel == 1)
+                throw new InvalidOperationException("Cancelled session cannot be updated.");
+
+            session.SessionDate = model.SessionDate;
+            session.TherapistId = model.TherapistId;
+            session.SessionStatus = model.SessionStatus;
+            session.PainScoreBefore = model.PainScoreBefore;
+            session.PainScoreAfter = model.PainScoreAfter;
+            session.PatientFeedback = model.PatientFeedback;
+            session.Remarks = model.Remarks;
+            session.ModifiedBy = Convert.ToInt32(userId);
+            session.ModifiedDate = AppTime.Now;
+
+            var oldDetails = await _context.TPhysioTreatmentSessionDetails.Where(x => x.SessionId == model.SessionId).ToListAsync();
+            _context.TPhysioTreatmentSessionDetails.RemoveRange(oldDetails);
+
+            var newDetails = model.TPhysioTreatmentSessionDetails.ToList();
+            foreach (var d in newDetails)
+            {
+                d.SessionDetailId = 0;
+                d.SessionId = model.SessionId;
+            }
+            _context.TPhysioTreatmentSessionDetails.AddRange(newDetails);
+
+            await _context.SaveChangesAsync();  
+            scope.Complete();
+        }
     }
 }

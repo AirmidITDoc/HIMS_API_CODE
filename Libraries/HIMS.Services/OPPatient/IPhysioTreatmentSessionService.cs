@@ -17,6 +17,8 @@ namespace HIMS.Services.OPPatient
         Task CancelAsync(long sessionId, string? cancelReason, long userId, string userName);
         Task<IPagedList<PhysioTreatmentSessionHeaderListDto>> PhysioTreatmentSessionListAsync(GridRequestModel model);
         Task<IPagedList<PhysioTreatmentSessionHeaderDetailDto>> PhysioTreatmentSessionDetailListAsync(GridRequestModel model);
+        Task GenerateSessions(int PlanId, int CurrentUserId);
+        Task SaveSessionAsync(TPhysioTreatmentSession model, long userId, string userName);
 
     }
 }
