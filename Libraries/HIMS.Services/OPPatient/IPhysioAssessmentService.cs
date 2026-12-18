@@ -8,8 +8,9 @@ using System.Threading.Tasks;
 
 namespace HIMS.Services.OPPatient
 {
-    public interface IPhysioAssessmentService 
+    public interface IPhysioAssessmentService
     {
         Task<IPagedList<PhysioAssessmentListDto>> PhysioAssessmentListAsync(GridRequestModel model);
+        Task<IPagedList<PhysioAssessmentByRegIdListDto>> PhysioAssessmentByRegIdAsync(GridRequestModel model);
     }
 }
