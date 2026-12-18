@@ -27,25 +27,22 @@ namespace HIMS.API.Controllers.Pathology
             _ICouponService = ICouponService;
         }
 
-        [HttpPost("CouponPatientList")]
-        [AllowAnonymous]
-        //[Permission(PageCode = "TallyInterface", Permission = PagePermission.View)]
+        [HttpPost("CouponPatientList")]      
+        [Permission(PageCode = "Coupon", Permission = PagePermission.View)]
         public async Task<IActionResult> CouponPatientList(GridRequestModel objGrid)
         {
             IPagedList<CouponPatientListDto> CouponPatientList = await _ICouponService.CouponPatientListAsync(objGrid);
             return Ok(CouponPatientList.ToGridResponse(objGrid, "Coupon Patient List "));
         }
         [HttpPost("CouponDetailList")]
-        [AllowAnonymous]
-        //[Permission(PageCode = "TallyInterface", Permission = PagePermission.View)]
+        [Permission(PageCode = "Coupon", Permission = PagePermission.View)]
         public async Task<IActionResult> CouponDetailList(GridRequestModel objGrid)
         {
             IPagedList<CouponDetailListDto> CouponDetailList = await _ICouponService.CouponDetailListAsync(objGrid);
             return Ok(CouponDetailList.ToGridResponse(objGrid, "Coupon Detail List "));
         }
         [HttpPost("CouponServiceDetailList")]
-        [AllowAnonymous]
-        //[Permission(PageCode = "TallyInterface", Permission = PagePermission.View)]
+        [Permission(PageCode = "Coupon", Permission = PagePermission.View)]
         public async Task<IActionResult> CouponServiceDetailList(GridRequestModel objGrid)
         {
             IPagedList<CouponServiceDetailListDto> CouponServiceDetailList = await _ICouponService.CouponServiceDetailListAsync(objGrid);
@@ -53,7 +50,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("Insert")]
-        [AllowAnonymous]
+        [Permission(PageCode = "Coupon", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(CouponModel obj)
         {
             if (obj.BillNo != 0)
