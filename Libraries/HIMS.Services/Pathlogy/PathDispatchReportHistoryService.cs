@@ -83,6 +83,11 @@ namespace HIMS.Services.Pathlogy
             }
         }
 
+        public virtual async Task<IPagedList<ReportDispatchListDto>> GetDispatchListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<ReportDispatchListDto>(model, "ps_Rtrv_ReportDispatchList");
+        }
+
 
 
     }

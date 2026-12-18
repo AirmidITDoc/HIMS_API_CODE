@@ -130,5 +130,15 @@ namespace HIMS.API.Controllers.Pathology
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.", model.DispatchId);
         }
 
+        [HttpPost("DispatchReportList")]
+        [Permission(PageCode = "Pathology|ExternalInvestigation", Permission = PagePermission.View)]
+        public async Task<IActionResult> DispatchReportList(GridRequestModel objGrid)
+        {
+            IPagedList<ReportDispatchListDto> DispatchReportList = await _IPathDispatchReportHistoryService.GetDispatchListAsync(objGrid);
+            return Ok(DispatchReportList.ToGridResponse(objGrid, "Dispatch Report List"));
+
+        }
+
+
     }
 }
