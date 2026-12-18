@@ -31,6 +31,7 @@ namespace HIMS.API.Controllers.Pathology
 
         [HttpPost("DoctorPhoneAppointmentSlotsList")]
         [Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.View)]
+        //[AllowAnonymous]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             IPagedList<DoctorAppointmentSlotsListDto> list = await _slotService.GetListAsync(objGrid);
@@ -38,8 +39,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("Insert")]
-        //[Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.Add)]
-        [AllowAnonymous]
+        [Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(DoctorAppointmentSlotsModel obj)
         {
             TDoctorPhoneAppointmentSlot model = obj.MapTo<TDoctorPhoneAppointmentSlot>();
@@ -52,5 +52,21 @@ namespace HIMS.API.Controllers.Pathology
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record Added successfully.");
         }
+
+        [HttpPost("Cancel")]
+        [Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.Delete)]
+        public async Task<ApiResponse> Cancel(DoctorPhoneAppointmentSlotsCancelModel obj)
+        {
+            TDoctorPhoneAppointmentSlot model = obj.MapTo<TDoctorPhoneAppointmentSlot>();
+            if (obj.PhoneAppSlotId != 0)
+            {
+                model.IsCancelledBy = CurrentUserId;
+                await _slotService.Cancel(model, CurrentUserId, CurrentUserName);
+            }
+            else
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record Cancelled successfully.");
+        }
+
     }
 }

@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using HIMS.API.Models.Inventory;
 using HIMS.API.Models.OPPatient;
+using HIMS.API.Validator;
 using HIMS.Data.Models;
 
 namespace HIMS.API.Models.Pathology
@@ -117,7 +118,23 @@ namespace HIMS.API.Models.Pathology
         public long? LabAppointmentId { get; set; }
         public long? HomeCollectionId { get; set; }
         public long? SlotId { get; set; }
+        public long? EstimateId { get; set; }
 
+    }
+
+    public class LabPatientRegistrationModelValidator : CommonDynamicValidator<LabPatientRegistrationModel>
+    {
+        public LabPatientRegistrationModelValidator()
+        {
+            RuleFor(x => x.PrefixId).NotNull().NotEmpty().WithMessage("PrefixId is required");
+            RuleFor(x => x.RegDate).NotNull().NotEmpty().WithMessage("RegDate is required");
+            RuleFor(x => x.GenderId).NotNull().NotEmpty().WithMessage("GenderId is required");
+            RuleFor(x => x.FirstName).NotNull().NotEmpty().WithMessage("FirstName is required");
+            RuleFor(x => x.PatientTypeId).NotNull().NotEmpty().WithMessage("PatientTypeId is required");
+            RuleFor(x => x.TariffId).NotNull().NotEmpty().WithMessage("TariffId is required");
+            RuleFor(x => x.ClassId).NotNull().NotEmpty().WithMessage("ClassId is required");
+            RuleFor(x => x.LabPatRegId).NotNull().NotEmpty().WithMessage("LabPatRegId is required");
+        }
     }
     public class OPBillIngLabModel
     {

@@ -75,7 +75,8 @@ namespace HIMS.API.Controllers.Pathology
 
         //Add API
         [HttpPost("Insert")]
-        [Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]
+        //[Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]
+        [AllowAnonymous]
         public async Task<ApiResponse> Insert(EstimateModel obj)
         {
             TEstimateHeader model = obj.MapTo<TEstimateHeader>();
@@ -99,7 +100,7 @@ namespace HIMS.API.Controllers.Pathology
         }
         [HttpPut("Edit/{id:int}")]
         [Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]
-        public async Task<ApiResponse> Edit( EstimateModel obj)
+        public async Task<ApiResponse> Edit(EstimateModel obj)
         {
             if (obj.EstimateId == 0 )
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
