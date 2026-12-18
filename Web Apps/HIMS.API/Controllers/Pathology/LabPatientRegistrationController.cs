@@ -240,10 +240,29 @@ namespace HIMS.API.Controllers.Pathology
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.",model2.BillNo);
         }
 
+        [HttpPost("PatientRegLabVisit")]
+        [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.Add)]
+        [AllowAnonymous]
+        public async Task<ApiResponse> InsertPatientRegistration(LabPatientRegistrationModel obj)
+        {
+            TLabPatientRegistration model = obj.MapTo<TLabPatientRegistration>();
+
+            if (obj.LabPatientId == 0)
+            {
+                model.CreatedDate = AppTime.Now;
+                model.CreatedBy = CurrentUserId;
+                model.ModifiedDate = AppTime.Now;
+                model.ModifiedBy = CurrentUserId;
+                await _ILabPatientRegistrationService.InsertPatientRegistration(model, CurrentUserId, CurrentUserName);
+            }
+            else
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.");
+        }
+
 
         [HttpPut("Edit/{id:int}")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.Edit)]
-       // [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(LabPatientRegnewModel obj)
         {
             TLabPatientRegisteredMaster model = obj.LabPatientRegistrationMaster.MapTo<TLabPatientRegisteredMaster>();

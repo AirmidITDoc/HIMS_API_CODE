@@ -612,6 +612,79 @@ namespace HIMS.Services.Pathlogy
                         dict.Remove(key);
             }
         }
+
+        public virtual async Task InsertPatientRegistration(TLabPatientRegistration ObjTLabPatientRegistration, int CurrentUserId, string CurrentUserName, CancellationToken cancellationToken = default)
+        {
+            // Whitelists declared once (avoid per-call allocation churn)
+            var rEntity = new HashSet<string>(StringComparer.Ordinal)
+                {
+                    "RegDate","RegTime","UnitId","PrefixId","FirstName","MiddleName","LastName","GenderId","MobileNo",
+                    "DateofBirth","AgeYear","AgeMonth","AgeDay","Address","CityId","StateId","CountryId","PatientTypeId",
+                    "TariffId","ClassId","DepartmentId","DoctorId","RefDocId","CreatedBy","LabPatientId","LabPatRegId",
+                    "AdharCardNo","CompanyId","SubCompanyId","CampId","PatientType","Comments","ReferByName",
+                    "CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId"
+                };
+
+            // Open ONE connection, use ONE local transaction. No TransactionScope, no MSDTC.
+            // Use the EF Core context's connection so EF and ADO.NET share the same transaction.
+            var dbConnection = _context.Database.GetDbConnection();
+            var wasClosed = dbConnection.State != ConnectionState.Open;
+
+            if (wasClosed)
+                await dbConnection.OpenAsync(cancellationToken);
+
+            // Use READ COMMITTED + small timeout to FAIL FAST instead of hanging
+            using var efTransaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.ReadCommitted, cancellationToken);
+
+            try
+            {
+                var odal = new DatabaseHelper();
+                odal.SetConnection(dbConnection);
+                odal.SetTransaction(efTransaction.GetDbTransaction());
+
+                // Tell EF to use the same transaction (already done by BeginTransactionAsync on context)
+
+                // ---------- 1) Insert LabPatientRegistration ----------
+                var lentity = ObjTLabPatientRegistration.ToDictionary();
+                FilterDict(lentity, rEntity);
+
+                string vLabPatientId = odal.ExecuteNonQueryNew("ps_Insert_LabPatientRegistration", CommandType.StoredProcedure, "LabPatientId", lentity);
+
+                ObjTLabPatientRegistration.LabPatientId = Convert.ToInt32(vLabPatientId);
+
+                await _context.LogProcedureExecution(lentity, nameof(TLabPatientRegistration), ObjTLabPatientRegistration.LabPatientId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
+
+                //objBill.OpdIpdId = ObjTLabPatientRegistration.LabPatientId;
+
+                // SaveChanges so AddCharges get their identity IDs (needed for BillDetails / Patho / Radio)
+                await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
+
+                // ---------- COMMIT ----------
+                await efTransaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                // Rollback EVERYTHING (LabPatient, Bill, Charges, Payments) atomically
+                try { await efTransaction.RollbackAsync(cancellationToken); } catch { /* swallow rollback errors */ }
+                throw; // surface the real error to the caller — never swallow silently
+            }
+            finally
+            {
+                if (wasClosed && dbConnection.State == ConnectionState.Open)
+                    await dbConnection.CloseAsync();
+            }
+
+            // Local helper
+            static void FilterDict(Dictionary<string, object> dict, HashSet<string> allowed)
+            {
+                foreach (var key in dict.Keys.ToList())
+                    if (!allowed.Contains(key))
+                        dict.Remove(key);
+            }
+        }
+
+
         //public virtual async Task InsertPaidBillAsync(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge, List<TPayment> ObjTPayment, int CurrentUserId, string CurrentUserName)
         //{
 
