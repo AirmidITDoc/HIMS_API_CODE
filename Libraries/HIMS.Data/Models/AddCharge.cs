@@ -6,14 +6,14 @@ namespace HIMS.Data.Models
     public partial class AddCharge
     {
         public long ChargesId { get; set; }
-        public DateTime? ChargesDate { get; set; }
-        public DateTime? ChargesTime { get; set; }
-        public byte? OpdIpdType { get; set; }
-        public long? OpdIpdId { get; set; }
-        public long? UnitId { get; set; }
-        public long? ServiceId { get; set; }
-        public long? ClassId { get; set; }
-        public long? TariffId { get; set; }
+        public DateTime ChargesDate { get; set; }
+        public DateTime ChargesTime { get; set; }
+        public byte OpdIpdType { get; set; }
+        public long OpdIpdId { get; set; }
+        public long UnitId { get; set; }
+        public long ServiceId { get; set; }
+        public long ClassId { get; set; }
+        public long TariffId { get; set; }
         public decimal? Price { get; set; }
         public double? Qty { get; set; }
         public decimal? TotalAmt { get; set; }
@@ -60,8 +60,8 @@ namespace HIMS.Data.Models
         public DateTime? IsCancelledDate { get; set; }
         public bool? IsUrgent { get; set; }
         public long? AddedBy { get; set; }
-        public int? CreatedBy { get; set; }
-        public DateTime? CreatedDate { get; set; }
+        public int CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
