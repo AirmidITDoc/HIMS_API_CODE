@@ -17,13 +17,15 @@ namespace HIMS.Services.OutPatient
         {
             _context = HIMSDbContext;
         }
-        public virtual async Task<IPagedList<OPBillListSettlementListDto>> OPBillListSettlementList(GridRequestModel objGrid, long UnitId)
+        public virtual async Task<IPagedList<OPBillListSettlementListDto>> OPBillListSettlementList(GridRequestModel objGrid)
         {
-            var extraParams = new List<SqlParameter>
-            {
-                new SqlParameter("@UnitId", SqlDbType.BigInt) { Value = UnitId }
-            };
-            return await DatabaseHelper.GetGridDataBySp<OPBillListSettlementListDto>(objGrid, "ps_Rtrv_OP_Bill_List_Settlement", extraParams);
+           
+            return await DatabaseHelper.GetGridDataBySp<OPBillListSettlementListDto>(objGrid, "ps_Rtrv_OP_Bill_List_Settlement");
+        }
+
+        public virtual async Task<IPagedList<OPAdvanceListDto>> GetOPAdvanceListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<OPAdvanceListDto>(model, "ps_Rtrv_BrowseOPAdvanceList");
         }
         public virtual async Task InsertAsyncSP(Payment objpayment, Bill objBill, List<TPayment> ObjTPayment,  int CurrentUserId, string CurrentUserName)
 

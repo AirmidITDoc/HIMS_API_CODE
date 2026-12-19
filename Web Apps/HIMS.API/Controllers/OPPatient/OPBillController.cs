@@ -91,8 +91,7 @@ namespace HIMS.API.Controllers.OPPatient
         [Permission(PageCode = "Bill|ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
-            long UnitId = Context.UnitId;
-            IPagedList<OPBillListSettlementListDto> OPBillListSettlementList = await _IOPSettlementService.OPBillListSettlementList(objGrid, UnitId);
+            IPagedList<OPBillListSettlementListDto> OPBillListSettlementList = await _IOPSettlementService.OPBillListSettlementList(objGrid);
             return Ok(OPBillListSettlementList.ToGridResponse(objGrid, "OP Patient Bill List "));
         }
 
