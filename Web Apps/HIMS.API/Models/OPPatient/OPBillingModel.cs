@@ -138,7 +138,7 @@ namespace HIMS.API.Models.OPPatient
         public long? CreatedBy { get; set; }
         public bool? IsOtherService { get; set; }
         public long? SalesId { get; set; }
-
+        public bool? IsUrgent { get; set; }
 
 
     }
