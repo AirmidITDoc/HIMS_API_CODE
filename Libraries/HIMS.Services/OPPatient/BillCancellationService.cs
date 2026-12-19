@@ -1,4 +1,5 @@
-﻿using HIMS.Data.DataProviders;
+﻿using HIMS.Core.Infrastructure;
+using HIMS.Data.DataProviders;
 using HIMS.Data.Extensions;
 using HIMS.Data.Models;
 using HIMS.Services.Utilities;
@@ -36,7 +37,17 @@ namespace HIMS.Services.OPPatient
             }
 
             odal.ExecuteNonQuery("ps_OP_BILL_CANCELLATION", CommandType.StoredProcedure, entity);
-            await _context.LogProcedureExecution(entity, nameof(Bill), objOpBillCancellation.BillNo.ToInt(), Core.Domain.Logging.LogAction.Delete, CurrentUserId, CurrentUserName);
+
+                var bill = await _context.Bills.FirstOrDefaultAsync(x => x.BillNo == objOpBillCancellation.BillNo);
+
+                if (bill != null)
+                {
+                    bill.ModifiedBy = CurrentUserId;
+                    bill.ModifiedDate = AppTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
+                await _context.LogProcedureExecution(entity, nameof(Bill), objOpBillCancellation.BillNo.ToInt(), Core.Domain.Logging.LogAction.Delete, CurrentUserId, CurrentUserName);
             // Save & Commit
             await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
             await transaction.CommitAsync();
@@ -67,7 +78,17 @@ namespace HIMS.Services.OPPatient
             }
 
             odal.ExecuteNonQuery("ps_LabBILL_CANCELLATION", CommandType.StoredProcedure, entity);
-            await _context.LogProcedureExecution(entity, nameof(Bill), objOpBillCancellation.BillNo.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+                var bill = await _context.Bills.FirstOrDefaultAsync(x => x.BillNo == objOpBillCancellation.BillNo);
+
+                if (bill != null)
+                {
+                    bill.ModifiedBy = CurrentUserId;
+                    bill.ModifiedDate = AppTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
+                await _context.LogProcedureExecution(entity, nameof(Bill), objOpBillCancellation.BillNo.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
             // Save & Commit
             await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
             await transaction.CommitAsync();
@@ -97,7 +118,17 @@ namespace HIMS.Services.OPPatient
             }
 
             odal.ExecuteNonQuery("ps_IP_BILL_CANCELLATION", CommandType.StoredProcedure, bentity);
-            await _context.LogProcedureExecution(bentity, nameof(Bill), objIPBillCancellation.BillNo.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+                var bill = await _context.Bills.FirstOrDefaultAsync(x => x.BillNo == objIPBillCancellation.BillNo);
+
+                if (bill != null)
+                {
+                    bill.ModifiedBy = CurrentUserId;
+                    bill.ModifiedDate = AppTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
+                await _context.LogProcedureExecution(bentity, nameof(Bill), objIPBillCancellation.BillNo.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
             // Save & Commit
             await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
             await transaction.CommitAsync();
