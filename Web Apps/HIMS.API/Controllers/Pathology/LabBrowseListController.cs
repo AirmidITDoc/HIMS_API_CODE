@@ -32,7 +32,8 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
-            IPagedList<LabBrowsListDto> LabBillList = await _ILabBrowseList.GetLabListListAsync(objGrid);
+            long UnitId = Context.UnitId;
+            IPagedList<LabBrowsListDto> LabBillList = await _ILabBrowseList.GetLabListListAsync(objGrid, UnitId);
             return Ok(LabBillList.ToGridResponse(objGrid, "LabBill List"));
         }
         [HttpPost("LabPaymentList")]
@@ -40,7 +41,8 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> PaymentList(GridRequestModel objGrid)
         {
-            IPagedList<LabBrowsePaymentListDto> LabBillList = await _ILabBrowseList.GetLabPaymentListListAsync(objGrid);
+            long UnitId = Context.UnitId;
+            IPagedList<LabBrowsePaymentListDto> LabBillList = await _ILabBrowseList.GetLabPaymentListListAsync(objGrid, UnitId);
             return Ok(LabBillList.ToGridResponse(objGrid, "Lab payment List"));
         }
 
@@ -49,7 +51,8 @@ namespace HIMS.API.Controllers.Pathology
         [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<IActionResult> RefundList(GridRequestModel objGrid)
         {
-            IPagedList<LabBrowseRefundListDto> LabBillList = await _ILabBrowseList.GetLabRefundListListAsync(objGrid);
+            long UnitId = Context.UnitId;
+            IPagedList<LabBrowseRefundListDto> LabBillList = await _ILabBrowseList.GetLabRefundListListAsync(objGrid, UnitId);
             return Ok(LabBillList.ToGridResponse(objGrid, "Lab Refund List"));
         }
 

@@ -64,23 +64,39 @@ namespace HIMS.Services.Pathlogy
         }
 
 
-        public virtual async Task<IPagedList<BranchWiseTestSummaryDto>> BranchWiseTestSummaryList(GridRequestModel model)
+        public virtual async Task<IPagedList<BranchWiseTestSummaryDto>> BranchWiseTestSummaryList(GridRequestModel model, long UnitId)
         {
-            return await DatabaseHelper.GetGridDataBySp<BranchWiseTestSummaryDto>(model, "ps_BranchWiseTest__Summary");
+            var extraParams = new List<SqlParameter>
+            {
+                new SqlParameter("@UnitId", SqlDbType.BigInt) { Value = UnitId }
+            };
+            return await DatabaseHelper.GetGridDataBySp<BranchWiseTestSummaryDto>(model, "ps_BranchWiseTest__Summary", extraParams);
         }
 
-        public virtual async Task<IPagedList<BranchWiseDoctorSummaryDto>> BranchWiseDoctorSummaryList(GridRequestModel model)
+        public virtual async Task<IPagedList<BranchWiseDoctorSummaryDto>> BranchWiseDoctorSummaryList(GridRequestModel model, long UnitId)
         {
-            return await DatabaseHelper.GetGridDataBySp<BranchWiseDoctorSummaryDto>(model, "ps_BranchWise__DoctorSummary");
+            var extraParams = new List<SqlParameter>
+            {
+                new SqlParameter("@UnitId", SqlDbType.BigInt) { Value = UnitId }
+            };
+            return await DatabaseHelper.GetGridDataBySp<BranchWiseDoctorSummaryDto>(model, "ps_BranchWise__DoctorSummary", extraParams);
         }
 
-        public virtual async Task<IPagedList<BranchWiseCompanySummaryDto>> BranchWiseCompanySummaryList(GridRequestModel model)
+        public virtual async Task<IPagedList<BranchWiseCompanySummaryDto>> BranchWiseCompanySummaryList(GridRequestModel model, long UnitId)
         {
-            return await DatabaseHelper.GetGridDataBySp<BranchWiseCompanySummaryDto>(model, "ps_BranchWise__CompanySummary");
+            var extraParams = new List<SqlParameter>
+            {
+                new SqlParameter("@UnitId", SqlDbType.BigInt) { Value = UnitId }
+            };
+            return await DatabaseHelper.GetGridDataBySp<BranchWiseCompanySummaryDto>(model, "ps_BranchWise__CompanySummary", extraParams);
         }
-        public virtual async Task<IPagedList<BranchWiseCategorySummaryDto>> BranchWiseCategorySummaryList(GridRequestModel model)
+        public virtual async Task<IPagedList<BranchWiseCategorySummaryDto>> BranchWiseCategorySummaryList(GridRequestModel model, long UnitId)
         {
-            return await DatabaseHelper.GetGridDataBySp<BranchWiseCategorySummaryDto>(model, "ps_BranchWise__CategorySummary");
+            var extraParams = new List<SqlParameter>
+            {
+                new SqlParameter("@UnitId", SqlDbType.BigInt) { Value = UnitId }
+            };
+            return await DatabaseHelper.GetGridDataBySp<BranchWiseCategorySummaryDto>(model, "ps_BranchWise__CategorySummary", extraParams);
         }
         public virtual async Task<IPagedList<DailyCollectionDetailList>> DailyCollectionDetailList(GridRequestModel model, long UnitId)
         {
