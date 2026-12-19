@@ -1,5 +1,6 @@
 ﻿using HIMS.Core.Domain.Grid;
 using HIMS.Data.DataProviders;
+using HIMS.Data.DTO.Administration;
 using HIMS.Data.DTO.OTManagement;
 using HIMS.Data.Extensions;
 using HIMS.Data.Models;
@@ -30,7 +31,7 @@ namespace HIMS.Services.OTManagment
             return await DatabaseHelper.GetGridDataBySp<OTBillingListDto>(model, "ps_Rtrv_OT_BillingDetails");
         }
 
-        public virtual async Task Insert(TOtBilling objOTBilling, int CurrentUserId, string CurrentUserName)
+        public virtual async Task Insert(TOtBilling objOTBilling, int CurrentUserId, string CurrentUserName, List<TOtBillingDoctorInfo>? doctorInfos = null)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -67,7 +68,37 @@ namespace HIMS.Services.OTManagment
                 _context.TOtBillingDetails.AddRange(objOTBilling.TOtBillingDetails);
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
 
-                await transaction.CommitAsync();
+                // 3) Doctor info (stored procedure, in loop)  <-- NEW BLOCK
+                if (doctorInfos != null && doctorInfos.Count > 0)
+                {
+                    string[] ADocEntity = { "Opipid", "Opiptype", "OtbillingDetId", "OtbillingId","SurgeryId", "ServiceId", "DoctorId", "NetAmount", "IsPrimary", "CreatedBy" };
+
+                    foreach (var doc in doctorInfos)
+                    {
+                        doc.OtbillingId = objOTBilling.OtbillingId;
+                        doc.Opipid = objOTBilling.Opipid;
+                        doc.Opiptype = objOTBilling.Opiptype;
+
+                        var detail = objOTBilling.TOtBillingDetails.FirstOrDefault(d =>d.OtbillingId == doc.OtbillingId && d.SurgeryId == doc.SurgeryId && d.ServiceId == doc.ServiceId);
+
+                        if (detail == null)
+                            throw new InvalidOperationException(
+                                $"No billing detail found for OtbillingId {doc.OtbillingId}, SurgeryId {doc.SurgeryId}, ServiceId {doc.ServiceId}.");
+
+                        doc.OtbillingDetId = detail.OtbillingDetId;
+                        var docEntity = doc.ToDictionary();
+                        foreach (var key in docEntity.Keys.ToList())
+                        {
+                            if (!ADocEntity.Contains(key))
+                                docEntity.Remove(key);
+                        }
+                        docEntity.Add("Mode", "INSERT");
+                        string docId = odal.ExecuteNonQueryNew("ps_Insert_Update_OT_BillingDoctorInfo", CommandType.StoredProcedure, "OTBillDetDetId", docEntity);
+                        doc.OtbillDetDetId = Convert.ToInt64(docId);
+                        await _context.LogProcedureExecution(docEntity, nameof(TOtBillingDoctorInfo),doc.OtbillDetDetId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
+                    }
+                }
+                await transaction.CommitAsync();   
             }
             catch
             {
@@ -75,7 +106,8 @@ namespace HIMS.Services.OTManagment
                 throw;
             }
         }
-        public virtual async Task Update(TOtBilling objOTBilling, int CurrentUserId, string CurrentUserName)
+        public virtual async Task Update(TOtBilling objOTBilling, int CurrentUserId, string CurrentUserName,
+            List<TOtBillingDoctorInfo>? doctorInfos = null)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -103,6 +135,21 @@ namespace HIMS.Services.OTManagment
                     objOTBilling.OtbillingId.ToInt(), Core.Domain.Logging.LogAction.Edit,   // Add nahi, Edit
                     CurrentUserId, CurrentUserName);
 
+                var incomingDocIds = (doctorInfos ?? new List<TOtBillingDoctorInfo>())
+                .Where(x => x.OtbillDetDetId > 0)
+                .Select(x => x.OtbillDetDetId)
+                .ToList();
+
+                var deletedDocs = await _context.TOtBillingDoctorInfos
+                    .Where(x => x.OtbillingId == objOTBilling.OtbillingId
+                             && !incomingDocIds.Contains(x.OtbillDetDetId))
+                    .ToListAsync();
+
+                if (deletedDocs.Any())
+                {
+                    _context.TOtBillingDoctorInfos.RemoveRange(deletedDocs);
+                    await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
+                }
                 // 2) Details (EF)
                 var existingDetails = await _context.TOtBillingDetails
                     .Where(x => x.OtbillingId == objOTBilling.OtbillingId)
@@ -147,13 +194,50 @@ namespace HIMS.Services.OTManagment
                 }
 
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
-                await transaction.CommitAsync();
+
+                if (doctorInfos != null && doctorInfos.Count > 0)
+                {
+                    string[] ADocEntity = { "OtbillDetDetId", "Opipid", "Opiptype", "OtbillingDetId", "OtbillingId","SurgeryId", "ServiceId", "DoctorId", "NetAmount", "IsPrimary", "CreatedBy" };
+
+                    foreach (var doc in doctorInfos)
+                    {
+                        doc.OtbillingId = objOTBilling.OtbillingId;
+                        doc.Opipid = objOTBilling.Opipid;
+                        doc.Opiptype = objOTBilling.Opiptype;
+
+                        var docEntity = doc.ToDictionary();
+                        foreach (var key in docEntity.Keys.ToList())
+                            if (!ADocEntity.Contains(key))
+                                docEntity.Remove(key);
+
+                        if (doc.OtbillDetDetId == 0)
+                        {
+                            docEntity.Remove("OtbillDetDetId");
+                            docEntity.Add("Mode", "INSERT");
+
+                            string docId = odal.ExecuteNonQueryNew("ps_Insert_Update_OT_BillingDoctorInfo",CommandType.StoredProcedure, "OTBillDetDetId", docEntity);
+                            doc.OtbillDetDetId = Convert.ToInt64(docId);
+                            await _context.LogProcedureExecution(docEntity, nameof(TOtBillingDoctorInfo),doc.OtbillDetDetId.ToInt(), Core.Domain.Logging.LogAction.Add,CurrentUserId, CurrentUserName);
+                        }
+                        else
+                        {
+                            docEntity.Add("Mode", "UPDATE");
+                            odal.ExecuteNonQuery("ps_Insert_Update_OT_BillingDoctorInfo",CommandType.StoredProcedure, docEntity);
+                            await _context.LogProcedureExecution(docEntity, nameof(TOtBillingDoctorInfo),doc.OtbillDetDetId.ToInt(), Core.Domain.Logging.LogAction.Edit,CurrentUserId, CurrentUserName);
+                        }
+                    }
+                }
+                await transaction.CommitAsync();   
             }
             catch
             {
                 await transaction.RollbackAsync();
                 throw;
             }
+        }
+        public virtual async Task<IPagedList<OtBillingDoctorInfoListDto>> OtBillingDoctorInfoListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<OtBillingDoctorInfoListDto>(model, "ps_rtrv_OT_BillingDoctorInfo_List");
         }
 
     }
