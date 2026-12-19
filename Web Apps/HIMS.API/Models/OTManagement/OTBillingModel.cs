@@ -28,6 +28,7 @@ namespace HIMS.API.Models.OTManagement
         public int CreatedBy { get; set; }
         public long? ChargeId { get; set; }
         public ICollection<OTBillingDetailsModel>? TOtBillingDetails { get; set; } = new List<OTBillingDetailsModel>();
+        public ICollection<OTBillingDoctorInfoModel>? TOtBillingDoctorInfos { get; set; } = new List<OTBillingDoctorInfoModel>();
     }
 
     public class OTBillingModelValidator : CommonDynamicValidator<OTBillingModel>
@@ -49,6 +50,25 @@ namespace HIMS.API.Models.OTManagement
         {
             RuleFor(x => x.Otbilling).NotNull().WithMessage("otbilling is required")
                 .SetValidator(new OTBillingModelValidator()!);
+        }
+    }
+    public class OTBillingDoctorInfoModel
+    {
+        public long OtbillDetDetId { get; set; }
+        public long OtbillingDetId { get; set; }
+        public long SurgeryId { get; set; }
+        public long? ServiceId { get; set; }
+        public long DoctorId { get; set; }
+        public decimal? NetAmount { get; set; }
+        public bool? IsPrimary { get; set; }
+    }
+    public class OTBillingDoctorInfoModelValidator : CommonDynamicValidator<OTBillingDoctorInfoModel>
+    {
+        public OTBillingDoctorInfoModelValidator()
+        {
+            RuleFor(x => x.SurgeryId).GreaterThan(0).WithMessage("SurgeryId is required");
+            RuleFor(x => x.DoctorId).GreaterThan(0).WithMessage("DoctorId is required");
+            RuleFor(x => x.ServiceId).NotEmpty().WithMessage("ServiceId is required");
         }
     }
 }

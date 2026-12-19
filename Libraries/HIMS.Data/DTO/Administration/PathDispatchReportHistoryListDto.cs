@@ -81,4 +81,40 @@ namespace HIMS.Data.DTO.Administration
         public DateTime? CreatedDate { get; set; }
         public int? TestCount { get; set; }
     }
+
+    public class ReportDispatchListDto
+    {
+        public long LabPatientId { get; set; }
+        public long PathReportId { get; set; }
+        public string? LBL { get; set; }
+        public string? PBillNo { get; set; }
+        public string? BillNo { get; set; }
+        public DateTime? PathDate { get; set; }
+        public string? PatientType { get; set; }
+        public DateTime? VADate { get; set; }
+        public DateTime? VATime { get; set; }
+        public string? LabRequestNo { get; set; }
+        public string? PatientName { get; set; }
+        public DateTime? DateofBirth { get; set; }
+        public string? MobileNo { get; set; }
+        public string? AgeYear { get; set; }
+        public string? AgeMonth { get; set; }
+        public string? AgeDay { get; set; }
+        public long OPDIPDType { get; set; }
+        public string? GenderName { get; set; }
+        public string? TestServiceName { get; set; }
+        public string? TestCountStatus { get; set; }
+        public long? IsVerifyid { get; set; }
+        public string? VerifiedBy { get; set; }
+        public DateTime? IsVerifyedDate { get; set; }
+        public long? DispatchId { get; set; }
+        public long? DispatchModeId { get; set; }
+        public DateTime? DispatchOn { get; set; }
+        public string? DispatchMode { get; set; }
+        public string? DispatchByName { get; set; }
+        public string? CreatedByName { get; set; }
+        public DateTime? CreatedDate { get; set; }
+        public string? DispatchComments { get; set; }
+        public int IsDispatched { get; set; }
+    }
 }

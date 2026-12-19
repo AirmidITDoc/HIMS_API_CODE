@@ -18,10 +18,10 @@ namespace HIMS.Services.Pathlogy
         Task<IPagedList<UnitCompanyTestSummaryDto>> UnitBranchWiseCompanySummaryListAsync(GridRequestModel objGrid,long UnitId);
 
 
-        Task<IPagedList<BranchWiseTestSummaryDto>> BranchWiseTestSummaryList(GridRequestModel objGrid);
-        Task<IPagedList<BranchWiseDoctorSummaryDto>> BranchWiseDoctorSummaryList(GridRequestModel objGrid);
-        Task<IPagedList<BranchWiseCompanySummaryDto>> BranchWiseCompanySummaryList(GridRequestModel objGrid);
-        Task<IPagedList<BranchWiseCategorySummaryDto>> BranchWiseCategorySummaryList(GridRequestModel objGrid);
+        Task<IPagedList<BranchWiseTestSummaryDto>> BranchWiseTestSummaryList(GridRequestModel objGrid, long UnitId);
+        Task<IPagedList<BranchWiseDoctorSummaryDto>> BranchWiseDoctorSummaryList(GridRequestModel objGrid, long UnitId);
+        Task<IPagedList<BranchWiseCompanySummaryDto>> BranchWiseCompanySummaryList(GridRequestModel objGrid, long UnitId);
+        Task<IPagedList<BranchWiseCategorySummaryDto>> BranchWiseCategorySummaryList(GridRequestModel objGrid, long UnitId);
         Task<IPagedList<DailyCollectionDetailList>> DailyCollectionDetailList(GridRequestModel objGrid, long UnitId);
 
 

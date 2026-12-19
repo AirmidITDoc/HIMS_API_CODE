@@ -139,7 +139,7 @@ namespace HIMS.Services.Pathlogy
                 DatabaseHelper odal = new();
                 string[] rEntity = { "RegDate", "RegTime", "UnitId", "PrefixId", "FirstName", "MiddleName", "LastName", "GenderId", "MobileNo", "DateofBirth", "AgeYear", "AgeMonth", "AgeDay", "Address", "CityId",
                     "StateId", "CountryId", "PatientTypeId", "TariffId", "ClassId", "DepartmentId", "DoctorId", "RefDocId", "CreatedBy", "LabPatientId", "LabPatRegId", "AdharCardNo", "CompanyId", "SubCompanyId", "CampId",
-                    "PatientType","Comments","ReferByName","CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId"};
+                    "PatientType","Comments","ReferByName","CompanyExecutiveId","LabAppointmentId","HomeCollectionId","SlotId","EstimateId"};
 
                 var lentity = ObjTLabPatientRegistration.ToDictionary();
                 foreach (var rProperty in lentity.Keys.ToList())
@@ -286,7 +286,7 @@ namespace HIMS.Services.Pathlogy
                             {
                                 string[] AEntity = { "ChargesId", "ChargesDate", "OpdIpdType","OpdIpdId", "ServiceId", "Price", "Qty", "UnitId", "TotalAmt", "ConcessionPercentage", "ConcessionAmount", "NetAmount", "DoctorId", "DoctorName",
                                     "DocPercentage", "DocAmt", "HospitalAmt", "RefundAmount", "IsGenerated", "IsComServ", "IsPrintCompSer", "AddedBy", "IsCancelled", "IsCancelledBy", "IsCancelledDate", "IsPathology", "IsRadiology",
-                                    "IsPackage", "WardId", "BedId", "ServiceCode", "ServiceName", "CompanyServiceName", "IsInclusionExclusion", "IsHospMrk", "PackageMainChargeID", "IsSelfOrCompanyService", "PackageId", "ChargesTime", "ClassId", "TariffId", "BillNo", "CreatedBy","IsOtherService" };
+                                    "IsPackage", "WardId", "BedId", "ServiceCode", "ServiceName", "CompanyServiceName", "IsInclusionExclusion", "IsHospMrk", "PackageMainChargeID", "IsSelfOrCompanyService", "PackageId", "ChargesTime", "ClassId", "TariffId", "BillNo", "CreatedBy","IsOtherService","IsUrgent" };
                                 var Packagescharge = item.ToDictionary();
 
                                 foreach (var rProperty in Packagescharge.Keys.ToList())
@@ -387,7 +387,7 @@ namespace HIMS.Services.Pathlogy
         "IsCancelled","IsCancelledBy","IsCancelledDate","IsPathology","IsRadiology","IsPackage","WardId",
         "BedId","ServiceCode","ServiceName","CompanyServiceName","IsInclusionExclusion","IsHospMrk",
         "PackageMainChargeID","IsSelfOrCompanyService","PackageId","ChargesTime","ClassId","TariffId",
-        "BillNo","CreatedBy","IsOtherService"
+        "BillNo","CreatedBy","IsOtherService","IsUrgent"
     };
 
             var rPaymentEntity = new HashSet<string>(StringComparer.Ordinal)

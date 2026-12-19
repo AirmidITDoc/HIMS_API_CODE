@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using HIMS.API.Validator;
 
 namespace HIMS.API.Models.OutPatient
 {
@@ -56,18 +57,24 @@ namespace HIMS.API.Models.OutPatient
         public bool? IsInclusionExclusion { get; set; }
         public int? IsHospMrk { get; set; }
         public long? CreatedBy { get; set; }
-
+        public bool? IsUrgent { get; set; }
         public List<Packcagechargemodel?> Packcagecharges { get; set; }
 
     }
 
-    public class AddChargesModelValidator : AbstractValidator<AddChargesModel>
+    public class AddChargesModelValidator : CommonDynamicValidator<AddChargesModel>
     {
         public AddChargesModelValidator()
         {
             RuleFor(x => x.OpdIpdId).NotNull().NotEmpty().WithMessage("OpdIpdId is required");
-
-        }
+            RuleFor(x => x.ChargesDate).NotNull().NotEmpty().WithMessage("ChargesDate is required");
+            RuleFor(x => x.ChargesTime).NotNull().NotEmpty().WithMessage("ChargesTime is required");
+            RuleFor(x => x.OpdIpdType).NotNull().NotEmpty().WithMessage("OpdIpdType is required");
+            RuleFor(x => x.OpdIpdId).NotNull().NotEmpty().WithMessage("OpdIpdId is required");
+            RuleFor(x => x.UnitId).NotNull().NotEmpty().WithMessage("UnitId is required");
+            RuleFor(x => x.ServiceId).NotNull().NotEmpty().WithMessage("ServiceId is required");
+            RuleFor(x => x.ClassId).NotNull().NotEmpty().WithMessage("ClassId is required");
+    }
     }
 
 

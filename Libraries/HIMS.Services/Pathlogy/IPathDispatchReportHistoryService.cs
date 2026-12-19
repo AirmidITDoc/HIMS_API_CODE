@@ -16,6 +16,7 @@ namespace HIMS.Services.Pathlogy
         Task<IPagedList<TestDispatchModelDto>> TestGetListAsync(GridRequestModel objGrid);
         Task InsertAsync(TPathDispatchReportHistory ObjTPathDispatchReportHistory, int UserId, string Username);
         Task UpdateAsync(TPathDispatchReportHistory ObjTPathDispatchReportHistory, int UserId, string Username, string[]? references);
+        Task<IPagedList<ReportDispatchListDto>> GetDispatchListAsync(GridRequestModel model);
 
 
 
