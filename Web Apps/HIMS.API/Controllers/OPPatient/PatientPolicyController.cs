@@ -10,6 +10,7 @@ using HIMS.Api.Models.Common;
 using HIMS.API.Models.Masters;
 using HIMS.API.Models.OPPatient;
 using HIMS.Core.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HIMS.API.Controllers.OPPatient
 {
@@ -52,6 +53,7 @@ namespace HIMS.API.Controllers.OPPatient
         [HttpPost]
 
         [Permission(PageCode = "PatientPolicy", Permission = PagePermission.Add)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Post(PatientPolicyModel obj)
         {
             TPatientPolicyInformation model = obj.MapTo<TPatientPolicyInformation>();
