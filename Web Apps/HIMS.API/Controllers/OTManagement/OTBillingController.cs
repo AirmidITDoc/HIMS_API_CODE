@@ -8,6 +8,8 @@ using HIMS.API.Models.OTManagement;
 using HIMS.Core;
 using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
+using HIMS.Data.DTO.Administration;
+using HIMS.Data.DTO.OTManagement;
 using HIMS.Data.Models;
 using HIMS.Services.OPPatient;
 using HIMS.Services.OTManagment;
@@ -43,7 +45,7 @@ namespace HIMS.API.Controllers.OTManagement
 
         [HttpPost("Insert")]
         [Permission(PageCode = "OTBilling", Permission = PagePermission.Add)]
-     //   [AllowAnonymous]
+       //[AllowAnonymous]
         public async Task<ApiResponse> Insert([FromBody] OTBillingRequest request)
         {
             var obj = request?.Otbilling;
@@ -73,13 +75,26 @@ namespace HIMS.API.Controllers.OTManagement
                     d.CreatedDate = AppTime.Now;
                 }
 
-            await _IOTBillingService.Insert(model, CurrentUserId, CurrentUserName);
+            //await _IOTBillingService.Insert(model, CurrentUserId, CurrentUserName);
+            var doctorInfos = obj.TOtBillingDoctorInfos?.Where(x => x.DoctorId > 0).Select(x => new TOtBillingDoctorInfo
+            {
+                OtbillingDetId = x.OtbillingDetId,
+                SurgeryId = x.SurgeryId,
+                ServiceId = x.ServiceId,
+                DoctorId = x.DoctorId,
+                NetAmount = x.NetAmount,
+                IsPrimary = x.IsPrimary,
+                CreatedBy = userId,
+                CreatedDate = AppTime.Now
+            }).ToList() ?? new List<TOtBillingDoctorInfo>();
+
+            await _IOTBillingService.Insert(model, CurrentUserId, CurrentUserName, doctorInfos);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.",model.OtbillingId);
         }
 
         [HttpPost("Update")]
         [Permission(PageCode = "OTBilling", Permission = PagePermission.Edit)]
-      //  [AllowAnonymous]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Update([FromBody] OTBillingRequest request)
         {
             var obj = request?.Otbilling;
@@ -121,8 +136,33 @@ namespace HIMS.API.Controllers.OTManagement
                 }
             }
 
-            await _IOTBillingService.Update(model, CurrentUserId, CurrentUserName);
+            //await _IOTBillingService.Update(model, CurrentUserId, CurrentUserName);
+
+            var doctorInfos = obj.TOtBillingDoctorInfos?
+                .Where(x => x.DoctorId > 0)
+                .Select(x => new TOtBillingDoctorInfo
+                {
+                    OtbillDetDetId = x.OtbillDetDetId,   
+                    OtbillingId = obj.otbillingId,
+                    OtbillingDetId = x.OtbillingDetId,   
+                    SurgeryId = x.SurgeryId,
+                    ServiceId = x.ServiceId,
+                    DoctorId = x.DoctorId,
+                    NetAmount = x.NetAmount,
+                    IsPrimary = x.IsPrimary,
+                    CreatedBy = userId
+                }).ToList() ?? new List<TOtBillingDoctorInfo>();
+
+            await _IOTBillingService.Update(model, CurrentUserId, CurrentUserName, doctorInfos);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record updated successfully.",model.OtbillingId);
+        }
+
+        [HttpPost("OtBillingDoctorInfoList")]
+        [Permission(PageCode = "OTBilling", Permission = PagePermission.View)]
+        public async Task<IActionResult> OtBillingDoctorInfoList(GridRequestModel objGrid)
+        {
+            IPagedList<OtBillingDoctorInfoListDto> OtBillingDoctorInfoList = await _IOTBillingService.OtBillingDoctorInfoListAsync(objGrid);
+            return Ok(OtBillingDoctorInfoList.ToGridResponse(objGrid, "OtBillingDoctorInfo List "));
         }
     }
 }

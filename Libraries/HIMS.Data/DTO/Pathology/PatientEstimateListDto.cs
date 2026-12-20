@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HIMS.Data.DTO.Pathology
 {
@@ -13,6 +9,10 @@ namespace HIMS.Data.DTO.Pathology
         public string? EstimateNo { get; set; }
         public long? PatientId { get; set; }
         public string? PatientName { get; set; }
+        public string? PrefixName { get; set; }
+        public string? GenderName { get; set; }
+        public long? PrefixId { get; set; }
+        public long? GenderId { get; set; }
         public string? MobileNo { get; set; }
         public string? EmailId { get; set; }
         public string? CityId { get; set; }
@@ -32,11 +32,10 @@ namespace HIMS.Data.DTO.Pathology
         public string? HospitalName { get; set; }
         public string? CompanyName { get; set; }
         public long? IsConverted { get; set; }
-        public long IsCancelled { get; set; }
-        public long IsCancelledBy { get; set; }
+        public long? IsCancelled { get; set; }
+        public long? IsCancelledBy { get; set; }
         public string? CancelledByUserName { get; set; }
-        public DateTime IsCancelledDate { get; set; }
-        public string CancelledReason { get; set; } = null!;
-
+        public DateTime? IsCancelledDate { get; set; }
+        public string? CancelledReason { get; set; }
     }
 }
