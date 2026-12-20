@@ -12,18 +12,19 @@ namespace HIMS.Data.Models
         }
 
         public long BillNo { get; set; }
-        public DateTime? BillDate { get; set; }
+        public DateTime BillDate { get; set; }
         public DateTime? BillTime { get; set; }
-        public long? RegNo { get; set; }
-        public long? OpdIpdId { get; set; }
-        public byte? OpdIpdType { get; set; }
-        public string? PatientName { get; set; }
-        public string? Ipdno { get; set; }
-        public long? AgeYear { get; set; }
-        public long? AgeMonth { get; set; }
-        public long? AgeDays { get; set; }
-        public long? DoctorId { get; set; }
+        public long RegNo { get; set; }
+        public long OpdIpdId { get; set; }
+        public byte OpdIpdType { get; set; }
+        public string PatientName { get; set; } = null!;
+        public string Ipdno { get; set; } = null!;
+        public long AgeYear { get; set; }
+        public long AgeMonth { get; set; }
+        public long AgeDays { get; set; }
+        public long DoctorId { get; set; }
         public string? DoctorName { get; set; }
+        public int? RefDoctorId { get; set; }
         public decimal? TotalAmt { get; set; }
         public double? ConcessionAmt { get; set; }
         public decimal? CompDiscAmt { get; set; }
@@ -32,11 +33,12 @@ namespace HIMS.Data.Models
         public decimal? BalanceAmt { get; set; }
         public decimal? TotalAdvanceAmount { get; set; }
         public decimal? AdvanceUsedAmount { get; set; }
-        public bool? PatientType { get; set; }
+        public int? PatientType { get; set; }
+        public long? CompanyId { get; set; }
         public string? CompanyName { get; set; }
         public decimal? CompanyAmt { get; set; }
         public decimal? PatientAmt { get; set; }
-        public long? TariffId { get; set; }
+        public long TariffId { get; set; }
         public long? WardId { get; set; }
         public long? BedId { get; set; }
         public long? UnitId { get; set; }
@@ -51,7 +53,6 @@ namespace HIMS.Data.Models
         public bool? IsSettled { get; set; }
         public bool? IsPrinted { get; set; }
         public bool? IsFree { get; set; }
-        public long? CompanyId { get; set; }
         public long? InterimOrFinal { get; set; }
         public int? LoyaltyPoints { get; set; }
         public string? CompanyRefNo { get; set; }
