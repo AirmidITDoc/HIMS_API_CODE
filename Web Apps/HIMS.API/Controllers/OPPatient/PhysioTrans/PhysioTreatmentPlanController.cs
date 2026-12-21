@@ -8,6 +8,8 @@ using HIMS.Core;
 using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
 using HIMS.Data;
+using HIMS.Data.DTO.Administration;
+using HIMS.Data.DTO.OPPatient.PhysioTherapy;
 using HIMS.Data.Models;
 using HIMS.Services.OPPatient;
 using Microsoft.AspNetCore.Authorization;
@@ -68,7 +70,13 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
 
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Data loaded", result);
         }
-
+        [HttpPost("PhysioTreatmentPlanList")]
+        [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.View)]
+        public async Task<IActionResult> PhysioTreatmentPlanList(GridRequestModel objGrid)
+        {
+            IPagedList<PhysioTreatmentPlanListDto> PhysioTreatmentPlanList = await _service.PhysioTreatmentPlanListAsync(objGrid);
+            return Ok(PhysioTreatmentPlanList.ToGridResponse(objGrid, "Physio Treatment Plan List "));
+        }
         [HttpPost]
         [Permission(PageCode = "PhysioSchedule", Permission = PagePermission.Add)]
        // [AllowAnonymous]
