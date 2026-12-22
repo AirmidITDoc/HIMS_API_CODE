@@ -199,7 +199,7 @@ namespace HIMS.API.Controllers.Dashboard
         }
 
         [HttpGet("OT-Dashboard")]
-        [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
+        [Permission(PageCode = "OTDashboard", Permission = PagePermission.View)]
         public async Task<ApiResponse> OTDashboard(DateTime FromDate, DateTime ToDate)
         {
             var data = await _IDashboardService.GetOTDashboard(FromDate, ToDate);
