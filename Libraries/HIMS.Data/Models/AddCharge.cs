@@ -58,7 +58,7 @@ namespace HIMS.Data.Models
         public bool? IsCancelled { get; set; }
         public long? IsCancelledBy { get; set; }
         public DateTime? IsCancelledDate { get; set; }
-        public bool? IsUrgent { get; set; }
+        public bool IsUrgent { get; set; }
         public long? AddedBy { get; set; }
         public int CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
