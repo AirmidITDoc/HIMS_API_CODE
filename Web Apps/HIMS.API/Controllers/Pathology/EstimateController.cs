@@ -75,8 +75,8 @@ namespace HIMS.API.Controllers.Pathology
 
         //Add API
         [HttpPost("Insert")]
-        //[Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]
-        [AllowAnonymous]
+        [Permission(PageCode = "EstimateList", Permission = PagePermission.Add)]
+        //[AllowAnonymous]
         public async Task<ApiResponse> Insert(EstimateModel obj)
         {
             TEstimateHeader model = obj.MapTo<TEstimateHeader>();
