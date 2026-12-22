@@ -59,18 +59,18 @@ namespace HIMS.Services.Pathlogy
 
             if (ObjTLabAppointment.SlotId.HasValue)
             {
-                var slot = await _context.TDoctorAppointmentSlots
-                    .FirstOrDefaultAsync(x => x.SlotId == ObjTLabAppointment.SlotId.Value);
+                //var slot = await _context.TDoctorAppointmentSlots
+                //    .FirstOrDefaultAsync(x => x.SlotId == ObjTLabAppointment.SlotId.Value);
 
-                if (slot != null)
-                {
-                    slot.AppointmentId = ObjTLabAppointment.LabAppId;
-                    slot.SlotStatus ="Booked";
-                    slot.ModifiedBy = UserId;
-                    slot.ModifiedDate = AppTime.Now;
+                //if (slot != null)
+                //{
+                //    slot.AppointmentId = ObjTLabAppointment.LabAppId;
+                //    slot.SlotStatus ="Booked";
+                //    slot.ModifiedBy = UserId;
+                //    slot.ModifiedDate = AppTime.Now;
 
-                    await _context.SaveChangesAsync();
-                }
+                //    await _context.SaveChangesAsync();
+                //}
 
                 var phoneSlot = await _context.TDoctorPhoneAppointmentSlots.FirstOrDefaultAsync(x => x.PhoneAppSlotId == ObjTLabAppointment.SlotId.Value);
 
@@ -152,16 +152,16 @@ namespace HIMS.Services.Pathlogy
                 _context.Entry(objLabApp).State = EntityState.Modified;
 
                 // Release Doctor Appointment Slot
-                var slot = await _context.TDoctorAppointmentSlots.FirstOrDefaultAsync(x => x.AppointmentId == ObjTLabAppointments.LabAppId);
+                //var slot = await _context.TDoctorAppointmentSlots.FirstOrDefaultAsync(x => x.AppointmentId == ObjTLabAppointments.LabAppId);
 
-                if (slot != null)
-                {
-                    slot.AppointmentId = 0;
-                    slot.SlotStatus = "Available";
+                //if (slot != null)
+                //{
+                //    slot.AppointmentId = 0;
+                //    slot.SlotStatus = "Available";
 
-                    _context.TDoctorAppointmentSlots.Update(slot);
-                }
-                await _context.SaveChangesAsync();
+                //    _context.TDoctorAppointmentSlots.Update(slot);
+                //}
+                //await _context.SaveChangesAsync();
 
                 // Release Doctor Appointment Slot
                 var phoneSlot = await _context.TDoctorPhoneAppointmentSlots.FirstOrDefaultAsync(x => x.AppointmentId == ObjTLabAppointments.LabAppId);

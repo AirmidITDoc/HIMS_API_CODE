@@ -308,10 +308,11 @@ namespace HIMS.API.Controllers.Login
         [HttpGet("profiles")]
         [HttpGet("/api/v{version:apiVersion}/mobile/patient/profiles")]
         [Authenticated]
+        //[AllowAnonymous]
         
         public async Task<IActionResult> GetPatientProfiles()
         {
-            string mobileNumber =  User.FindFirst("mobile")?.Value ?? string.Empty;
+            string mobileNumber = User.FindFirst("mobile")?.Value ?? string.Empty;
             if (string.IsNullOrWhiteSpace(mobileNumber))
                 return Unauthorized();
 
@@ -329,7 +330,7 @@ namespace HIMS.API.Controllers.Login
             //    .AsNoTracking()
             //    .Where(x => x.MobileNo == mobileNumber)
             //    .ToListAsync();
-            var labProfiles = await _db.TLabPatientRegisteredMasters
+            var labProfiles = await _db.PatientUsers
                 .AsNoTracking()
                 .Where(x => x.MobileNo == mobileNumber)
                 .ToListAsync();
@@ -356,22 +357,24 @@ namespace HIMS.API.Controllers.Login
             //    })
             var profiles = (labProfiles.Select(profile => new PatientProfileOption
             {
-                ProfileId = $"Lab-{profile.LabPatRegId}",
+                ProfileId = $"Lab-{profile.PatientUserId}",
                 Source = "Lab",
-                RecordId = profile.LabPatRegId,
-                LabPatientId = 0,
-                LabPatRegId = profile.LabPatRegId,
-                UnitId = profile.UnitId.HasValue ? (int)profile.UnitId.Value : patientUser.UnitId,
+                RecordId = profile.PatientUserId,
+                LabPatientId = profile.LabPatientId,
+                LabPatRegId = profile.PatientRegId,
+                UnitId = profile.UnitId,
                 FirstName = profile.FirstName,
                 MiddleName = profile.MiddleName,
                 LastName = profile.LastName,
                 MobileNo = profile.MobileNo,
                 DateOfBirth = profile.DateofBirth,
-                AgeYear = profile.AgeYear,
-                AgeMonth = profile.AgeMonth,
-                AgeDay = profile.AgeDay,
+                AgeYear = profile.AgeY,
+                AgeMonth = profile.AgeM,
+                AgeDay = profile.AgeD,
                 Address = profile.Address,
-                LastActivityAtUtc = profile.ModifiedDate ?? profile.CreatedDate ?? profile.RegDate
+                PrefixId = profile.PrefixId,
+                GenderId = profile.GenderId,
+                LastActivityAtUtc = profile.ModifiedAtUtc ?? profile.CreatedAtUtc 
             }))
                 .OrderByDescending(profile => profile.LastActivityAtUtc ?? DateTime.MinValue)
                 .ThenByDescending(profile => profile.RecordId)
