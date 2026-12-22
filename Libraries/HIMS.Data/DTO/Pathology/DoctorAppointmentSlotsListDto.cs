@@ -30,5 +30,6 @@ namespace HIMS.Data.DTO.Pathology
         public string? CreatedByName { get; set; }
         public string? ModifyByName { get; set; }
         public string? CancelledByName { get; set; }
+        public string? PatientName { get; set; }
     }
 }

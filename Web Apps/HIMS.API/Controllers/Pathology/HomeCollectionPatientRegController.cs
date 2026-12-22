@@ -162,33 +162,33 @@ namespace HIMS.API.Controllers.Pathology
                 });
 
             await using var transaction = await _db.Database.BeginTransactionAsync();
-            THomeCollectionPatientRegistartion? legacyPatient = await _db
-                .THomeCollectionPatientRegistartions
-                .FirstOrDefaultAsync(x => x.MobileNo == mobileNo);
-            if (legacyPatient == null)
-            {
-                legacyPatient = new THomeCollectionPatientRegistartion
-                {
-                    PrefixId = obj.PrefixId,
-                    FirstName = obj.FirstName.Trim(),
-                    MiddleName = obj.MiddleName?.Trim(),
-                    LastName = obj.LastName.Trim(),
-                    GenderId = obj.GenderId,
-                    DateofBirth = obj.DateofBirth.Value,
-                    AgeY = obj.AgeY,
-                    AgeM = obj.AgeM,
-                    AgeD = obj.AgeD,
-                    MobileNo = mobileNo,
-                    Address = obj.Address?.Trim(),
-                    PatRegId = obj.PatRegId
-                };
-                _db.THomeCollectionPatientRegistartions.Add(legacyPatient);
-                await _db.SaveChangesAsync();
-            }
+            //THomeCollectionPatientRegistartion? legacyPatient = await _db
+            //    .THomeCollectionPatientRegistartions
+            //    .FirstOrDefaultAsync(x => x.MobileNo == mobileNo);
+            //if (legacyPatient == null)
+            //{
+            //    legacyPatient = new THomeCollectionPatientRegistartion
+            //    {
+            //        PrefixId = obj.PrefixId,
+            //        FirstName = obj.FirstName.Trim(),
+            //        MiddleName = obj.MiddleName?.Trim(),
+            //        LastName = obj.LastName.Trim(),
+            //        GenderId = obj.GenderId,
+            //        DateofBirth = obj.DateofBirth.Value,
+            //        AgeY = obj.AgeY,
+            //        AgeM = obj.AgeM,
+            //        AgeD = obj.AgeD,
+            //        MobileNo = mobileNo,
+            //        Address = obj.Address?.Trim(),
+            //        PatRegId = obj.PatRegId
+            //    };
+            //    _db.THomeCollectionPatientRegistartions.Add(legacyPatient);
+            //    await _db.SaveChangesAsync();
+            //}
 
             var patientUser = new PatientUser
             {
-                PatientRegId = legacyPatient.PatientRegId,
+                PatientRegId = 0,//legacyPatient.PatientRegId,
                 UnitId = obj.UnitId > 0 ? obj.UnitId : 1,
                 PrefixId = obj.PrefixId,
                 FirstName = obj.FirstName.Trim(),
@@ -207,7 +207,7 @@ namespace HIMS.API.Controllers.Pathology
             _db.PatientUsers.Add(patientUser);
             await _db.SaveChangesAsync();
 
-            patientUser.PatientRegId = legacyPatient.PatientRegId;
+            patientUser.PatientRegId = 0;//legacyPatient.PatientRegId;
             patientUser.ModifiedAtUtc = DateTime.UtcNow;
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -219,7 +219,7 @@ namespace HIMS.API.Controllers.Pathology
                 data = new
                 {
                     patientUserId = patientUser.PatientUserId,
-                    patientRegId = legacyPatient.PatientRegId,
+                    patientRegId = 0,//legacyPatient.PatientRegId,
                     mobileNo
                 }
             });
