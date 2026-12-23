@@ -1042,8 +1042,8 @@ namespace HIMS.Services.Common
                         objItem1.IsCancelledDate = Convert.ToDateTime(objItem1.IsCancelledDate);
                         objItem1.ChargesTime = Convert.ToDateTime(objItem1.ChargesTime);
                         objItem1.OpdIpdId = objVisitDetail.VisitId;
-
-                        _context.AddCharges.Add(objItem1);
+                    objItem1.CreatedDate = AppTime.Now;
+                    _context.AddCharges.Add(objItem1);
                         await _context.SaveChangesAsync();
 
                         // Bill Details Code
