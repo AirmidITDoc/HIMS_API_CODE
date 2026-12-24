@@ -99,7 +99,7 @@ namespace HIMS.Core.Domain.Dashboard
         public string? Department { get; set; }
         public long Count { get; set; }
         public decimal Gross { get; set; }
-        public decimal Discount { get; set; }
+        public double Discount { get; set; }
         public decimal NetAmt { get; set; }
     }
 

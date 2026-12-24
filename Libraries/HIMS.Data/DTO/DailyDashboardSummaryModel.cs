@@ -1,4 +1,6 @@
-﻿namespace HIMS.Data.DTO
+﻿using HIMS.Data.Models;
+
+namespace HIMS.Data.DTO
 {
     public class DailyDashboardSummaryModel
     {
@@ -42,79 +44,77 @@
     }
     public class OPVisitCountList
     {
-        public int CompanyPatientCount { get; set; }
-        public int CrossConsultantPatCount { get; set; }
-        public int NewPatientCount { get; set; }
-        public int OldPatientCount { get; set; }
+        public int? CompanyPatientCount { get; set; }
+        public int? CrossConsultantPatCount { get; set; }
+        public int? NewPatientCount { get; set; }
+        public int? OldPatientCount { get; set; }
         public int TotalVisitCount { get; set; }
     }
 
-    public class PhysioDashboard
+    public class IPAdmissCountList
     {
-        public PhysioCountSummary CountSummary { get; set; } = new();
-        public List<PhysioRegistrationStatus> RegistrationStatuses { get; set; } = new();
-        public List<PhysioAssessmentType> AssessmentTypes { get; set; } = new();
-        public List<PhysioTreatmentPlanStatus> TreatmentPlanStatuses { get; set; } = new();
-        public List<PhysioTherapistWorkload> TherapistWorkloads { get; set; } = new();
-        public List<PhysioRecentRegistration> RecentRegistrations { get; set; } = new();
+        public int? CompanyPatientCount { get; set; }
+        public int? OPToIPConvertCount { get; set; }
+        public int TotalAdmissionCount { get; set; }
     }
 
-    public class PhysioCountSummary
+    public class DashboardConversationContext
     {
-        public int Registrations { get; set; }
-        public int OPPatients { get; set; }
-        public int IPPatients { get; set; }
-        public int Assessments { get; set; }
-        public decimal AvgPainScore { get; set; }
-        public int TreatmentPlans { get; set; }
-        public int ActivePlans { get; set; }
-        public int CompletedPlans { get; set; }
+        public string LastIntent { get; set; }
+        public string LastModule { get; set; }
+
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+
+        public string LastLanguage { get; set; }
     }
 
-    public class PhysioRegistrationStatus
+    public class AIReplyModel
     {
-        public string? StatusName { get; set; }
-        public int TotalCount { get; set; }
-        public int Percentage { get; set; }
+        public string Id { get; set; }
+        public string Role { get; set; }
+        public string Text { get; set; }
+        public string Language { get; set; }
+        public DateTime CreatedAt { get; set; }
+
+        public AIMenuResponse MenuData { get; set; }
     }
 
-    public class PhysioAssessmentType
+    public class AIResponseModel
     {
-        public string? AssessmentType { get; set; }
-        public int TotalCount { get; set; }
-        public int Percentage { get; set; }
+        public string Answer { get; set; }
+        public string SourceLabel { get; set; }
+
+        public AIMenuResponse MenuData { get; set; }
     }
 
-    public class PhysioTreatmentPlanStatus
+    public class AIMenuResponse
     {
-        public string? PlanStatus { get; set; }
-        public int TotalCount { get; set; }
-        public int Percentage { get; set; }
+        public List<MenuMasterModel> MenuItems { get; set; }
     }
 
-    public class PhysioTherapistWorkload
+    public class MenuMasterModel
     {
-        public long TherapistId { get; set; }
-        public string? TherapistName { get; set; }
-        public int TotalCount { get; set; }
-        public int Percentage { get; set; }
+        public string LinkName { get; set; }
+        public string LinkAction { get; set; }
     }
 
-    public class PhysioRecentRegistration
-    {
-        public long PhysioId { get; set; }
-        public string? PhysioNo { get; set; }
-        public long? Opipid { get; set; }
-        public byte? Opiptype { get; set; }
-        public string? OPIP { get; set; }
-        public DateTime? PhysioRegDate { get; set; }
-        public DateTime? PhysioRegTime { get; set; }
-        public string? UHID { get; set; }
-        public string? PatientName { get; set; }
-        public string? RegistrationType { get; set; }
-        public string? ReferredByDoctor { get; set; }
-        public string? TherapistName { get; set; }
-        public string? RegistrationStatus { get; set; }
-    }
+    ////public class AIChatResponse
+    ////{
+    ////    public string ConversationId { get; set; }
+
+    ////    public ReplyModel Reply { get; set; }
+
+    ////    public List<SourceModel> Sources { get; set; }
+    ////}
+
+    ////public class ReplyModel
+    ////{
+    ////    public string Id { get; set; }
+    ////    public string Role { get; set; }
+    ////    public string Text { get; set; }
+    ////    public string Language { get; set; }
+    ////    public DateTime CreatedAt { get; set; }
+    ////}
+
 }
-

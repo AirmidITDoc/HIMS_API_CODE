@@ -7,6 +7,7 @@ using HIMS.Data.Models;
 using HIMS.Services.Masters;
 using LinqToDB;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System.Data;
 using static HIMS.Core.Domain.Dashboard.MobileFinancialDashboard;
 using static LinqToDB.Common.Configuration;
@@ -164,15 +165,70 @@ namespace HIMS.Services.Dashboard
 
         public OPVisitCountList GetOPVisitCount(OPVisitCountRequestModel model)
         {
-            OPVisitCountList res = new()
+            var visits = _context.VisitDetails
+            .AsNoTracking()
+            .Where(v => v.VisitDate >= model.FromDate &&
+                        v.VisitDate < model.ToDate);
+
+            var result = new OPVisitCountList
             {
-                NewPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.PatientOldNew == 0).Count(),
-                OldPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.PatientOldNew == 1).Count(),
-                CompanyPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.CompanyId > 1).Count(),
-                CrossConsultantPatCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.CrossConsulFlag == 1).Count()
+                TotalVisitCount = visits.Count(),
+                NewPatientCount = visits.Count(v => v.PatientOldNew == 1),
+                OldPatientCount = visits.Count(v => v.PatientOldNew == 2),
+                CompanyPatientCount = visits.Count(v => v.CompanyId > 1),
+                CrossConsultantPatCount = visits.Count(v => v.CrossConsulFlag == 1)
             };
-            res.TotalVisitCount = res.NewPatientCount + res.OldPatientCount + res.CompanyPatientCount + res.CrossConsultantPatCount;
-            return res;
+            return result;
+        }
+
+        public IPAdmissCountList GetIPAdmissionCount(OPVisitCountRequestModel model)
+        {
+            var visits = _context.Admissions
+            .AsNoTracking()
+            .Where(v => v.AdmissionDate >= model.FromDate &&
+                        v.AdmissionDate < model.ToDate);
+
+            var result = new IPAdmissCountList
+            {
+                TotalAdmissionCount = visits.Count(),
+                OPToIPConvertCount = visits.Count(v => v.ConvertId > 1),
+                CompanyPatientCount = visits.Count(v => v.CompanyId > 1),
+            };
+            return result;
+        }
+        public AIMenuResponse GetMenuList(MenuMasterModel model)
+        {
+
+            string searchText = model.LinkName?.Trim().ToLower() ?? "";
+
+            string[] removeWords =
+            {
+                "go to ",
+                "open ",
+                "show ",
+                "navigate to ",
+                "take me to ",
+                "menu "
+            };
+
+            foreach (var word in removeWords)
+            {
+                searchText = searchText.Replace(word, "").Trim();
+            }
+
+            var Menulists = _context.MenuMasters
+            .AsNoTracking()
+            .Where(m => m.LinkName.Contains(searchText) && m.IsDisplay == true);
+
+            var result = Menulists.Select(m => new MenuMasterModel
+            {
+                LinkName = m.LinkName,
+                LinkAction = m.LinkAction
+            }).ToList();
+            return new AIMenuResponse
+            {
+                MenuItems = result
+            };
         }
 
         public async Task<PathologyDashboard> GetPathologyDashboard(int UnitId, DateTime FromDate, DateTime ToDate)
@@ -599,6 +655,7 @@ namespace HIMS.Services.Dashboard
                 DepartmentWiseSummaries = data.Item11 ?? new List<DepartmentWiseSummary>()
             };
         }
+
         public async Task<OTDashboard> GetOTDashboard(DateTime FromDate, DateTime ToDate)
         {
             DatabaseHelper sql = new();
@@ -627,36 +684,5 @@ namespace HIMS.Services.Dashboard
                 SurgeryDetails = data.Item6 ?? new List<OTDashboardSurgeryDetails>()
             };
         }
-
-        public async Task<PhysioDashboard> GetPhysioDashboard(DateTime? FromDate = null, DateTime? ToDate = null, int? UnitId = null, int TopRows = 8)
-        {
-            DatabaseHelper sql = new();
-
-            SqlParameter[] para = new SqlParameter[4];
-            para[0] = new SqlParameter("@FromDate", SqlDbType.Date) { Value = FromDate.HasValue ? FromDate.Value.Date : DBNull.Value };
-            para[1] = new SqlParameter("@ToDate", SqlDbType.Date) { Value = ToDate.HasValue ? ToDate.Value.Date : DBNull.Value };
-            para[2] = new SqlParameter("@UnitId", SqlDbType.Int) { Value = UnitId.HasValue && UnitId.Value > 0 ? UnitId.Value : DBNull.Value };
-            para[3] = new SqlParameter("@TopRows", SqlDbType.Int) { Value = TopRows > 0 ? TopRows : 8 };
-
-            var data = await sql.Get6ResultsFromSp<
-                PhysioCountSummary,
-                PhysioRegistrationStatus,
-                PhysioAssessmentType,
-                PhysioTreatmentPlanStatus,
-                PhysioTherapistWorkload,
-                PhysioRecentRegistration
-            >("ps_Rtrv_PhysioDashboard", para);
-
-            return new PhysioDashboard
-            {
-                CountSummary = data.Item1?.FirstOrDefault() ?? new PhysioCountSummary(),
-                RegistrationStatuses = data.Item2 ?? new List<PhysioRegistrationStatus>(),
-                AssessmentTypes = data.Item3 ?? new List<PhysioAssessmentType>(),
-                TreatmentPlanStatuses = data.Item4 ?? new List<PhysioTreatmentPlanStatus>(),
-                TherapistWorkloads = data.Item5 ?? new List<PhysioTherapistWorkload>(),
-                RecentRegistrations = data.Item6 ?? new List<PhysioRecentRegistration>()
-            };
-        }
-
     }
 }

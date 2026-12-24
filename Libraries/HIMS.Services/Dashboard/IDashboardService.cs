@@ -9,7 +9,9 @@ namespace HIMS.Services.Dashboard
         Task<List<OPDepartmentRangeChartModel>> GetOPDepartmentRangeChart(OPDepartmentRangeChartRequestModel model);
         IPAdemissionDischargeCountModel GetIPAdemissionDischargeCount();
         OPVisitCountList GetOPVisitCount(OPVisitCountRequestModel model);
-        Task<PathologyDashboard> GetPathologyDashboard(int UnitId,DateTime FromDate,DateTime ToDate);
+        IPAdmissCountList GetIPAdmissionCount(OPVisitCountRequestModel model);
+        AIMenuResponse GetMenuList(MenuMasterModel menuMasterModel);
+        Task<PathologyDashboard> GetPathologyDashboard(int UnitId, DateTime FromDate, DateTime ToDate);
         Task<FinancialDashboard> GetFinancialDashBoard(int UnitId, DateTime FromDate, DateTime ToDate);
         Task<RadiologyDashboard> GetRadiologyDashboard(int UnitId, DateTime FromDate, DateTime ToDate);
         Task<PharmacyDashboard> GetPharmacyDashboard(int UnitId, DateTime FromDate, DateTime ToDate);
@@ -20,12 +22,11 @@ namespace HIMS.Services.Dashboard
         Task<ProcurementDashboard> GetProcurementDashboard(int UnitId);
         Task<DailyDashBoardIPSubModule> GetDailyDashBoardIPSubModuleDashBoard(int UnitId);
         Task<DailyDashBoardOpSubModule> GetDailyDashBoardOPSubModuleDashBoard(int UnitId);
-        Task<DietDashboard> GetDietDashboard(DateTime FromDate,DateTime ToDate,string SearchText = null,int? WardId = null,int? DietTypeId = null);
+        Task<DietDashboard> GetDietDashboard(DateTime FromDate, DateTime ToDate, string SearchText = null, int? WardId = null, int? DietTypeId = null);
         Task<MobileFinancialDashboard> GetFinancialDashboard(int UnitId, DateTime FromDate, DateTime ToDate, int OPIPType);
         Task<MobilePharmacyDashboard> GetMobilePharmacyDashboard(DateTime FromDate, DateTime ToDate, int Storeid, int OPIPType);
         Task<OTDashboard> GetOTDashboard(DateTime FromDate, DateTime ToDate);
         Task<PhysioDashboard> GetPhysioDashboard(DateTime? FromDate = null, DateTime? ToDate = null, int? UnitId = null, int TopRows = 8);
-
 
     }
 }

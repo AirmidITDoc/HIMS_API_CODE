@@ -30,6 +30,18 @@ namespace HIMS.API.Models.AIAssistant
         public AiAssistantReply Reply { get; set; } = new();
         public List<AiAssistantSource> Sources { get; set; } = new();
         public string RequestId { get; set; } = string.Empty;
+        public AiAssistantMenuData? MenuData { get; set; }
+    }
+
+    public class AiAssistantMenuData
+    {
+        public List<AiAssistantMenuItem> MenuItems { get; set; } = new();
+    }
+
+    public class AiAssistantMenuItem
+    {
+        public string LinkName { get; set; } = string.Empty;
+        public string LinkAction { get; set; } = string.Empty;
     }
 
     public class AiAssistantReply
