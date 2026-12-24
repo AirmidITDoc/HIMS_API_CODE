@@ -92,7 +92,15 @@ namespace HIMS.API.Controllers.AIAssistant
                         PeriodStart = s.PeriodStart,
                         PeriodEnd = s.PeriodEnd,
                         AsOf = s.AsOf
-                    }).ToList()
+                    }).ToList(),
+                    MenuData = data.MenuData == null ? null : new AiAssistantMenuData
+                    {
+                        MenuItems = data.MenuData.MenuItems.Select(menu => new AiAssistantMenuItem
+                        {
+                            LinkName = menu.LinkName,
+                            LinkAction = menu.LinkAction
+                        }).ToList()
+                    }
                 });
         }
 

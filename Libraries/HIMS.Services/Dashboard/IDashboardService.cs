@@ -9,6 +9,8 @@ namespace HIMS.Services.Dashboard
         Task<List<OPDepartmentRangeChartModel>> GetOPDepartmentRangeChart(OPDepartmentRangeChartRequestModel model);
         IPAdemissionDischargeCountModel GetIPAdemissionDischargeCount();
         OPVisitCountList GetOPVisitCount(OPVisitCountRequestModel model);
+        IPAdmissCountList GetIPAdmissionCount(OPVisitCountRequestModel model);
+        AIMenuResponse GetMenuList(MenuMasterModel menuMasterModel);
         Task<PathologyDashboard> GetPathologyDashboard(int UnitId,DateTime FromDate,DateTime ToDate);
         Task<FinancialDashboard> GetFinancialDashBoard(int UnitId, DateTime FromDate, DateTime ToDate);
         Task<RadiologyDashboard> GetRadiologyDashboard(int UnitId, DateTime FromDate, DateTime ToDate);

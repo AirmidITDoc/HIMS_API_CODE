@@ -7,6 +7,7 @@ using HIMS.Data.Models;
 using HIMS.Services.Masters;
 using LinqToDB;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System.Data;
 using static HIMS.Core.Domain.Dashboard.MobileFinancialDashboard;
 using static LinqToDB.Common.Configuration;
@@ -164,15 +165,70 @@ namespace HIMS.Services.Dashboard
 
         public OPVisitCountList GetOPVisitCount(OPVisitCountRequestModel model)
         {
-            OPVisitCountList res = new()
+            var visits = _context.VisitDetails
+            .AsNoTracking()
+            .Where(v => v.VisitDate >= model.FromDate &&
+                        v.VisitDate < model.ToDate);
+
+            var result = new OPVisitCountList
             {
-                NewPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.PatientOldNew == 0).Count(),
-                OldPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.PatientOldNew == 1).Count(),
-                CompanyPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.CompanyId > 1).Count(),
-                CrossConsultantPatCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.CrossConsulFlag == 1).Count()
+                TotalVisitCount = visits.Count(),
+                NewPatientCount = visits.Count(v => v.PatientOldNew == 1),
+                OldPatientCount = visits.Count(v => v.PatientOldNew == 2),
+                CompanyPatientCount = visits.Count(v => v.CompanyId > 1),
+                CrossConsultantPatCount = visits.Count(v => v.CrossConsulFlag == 1)
             };
-            res.TotalVisitCount = res.NewPatientCount + res.OldPatientCount + res.CompanyPatientCount + res.CrossConsultantPatCount;
-            return res;
+            return result;
+        }
+
+        public IPAdmissCountList GetIPAdmissionCount(OPVisitCountRequestModel model)
+        {
+            var visits = _context.Admissions
+            .AsNoTracking()
+            .Where(v => v.AdmissionDate >= model.FromDate &&
+                        v.AdmissionDate < model.ToDate);
+
+            var result = new IPAdmissCountList
+            {
+                TotalAdmissionCount = visits.Count(),
+                OPToIPConvertCount = visits.Count(v => v.ConvertId > 1),
+                CompanyPatientCount = visits.Count(v => v.CompanyId > 1),
+            };
+            return result;
+        }
+        public AIMenuResponse GetMenuList(MenuMasterModel model)
+        {
+
+            string searchText = model.LinkName?.Trim().ToLower() ?? "";
+
+            string[] removeWords =
+            {
+                "go to ",
+                "open ",
+                "show ",
+                "navigate to ",
+                "take me to ",
+                "menu "
+            };
+
+            foreach (var word in removeWords)
+            {
+                searchText = searchText.Replace(word, "").Trim();
+            }
+
+            var Menulists = _context.MenuMasters
+            .AsNoTracking()
+            .Where(m => m.LinkName.Contains(searchText) && m.IsDisplay == true);
+
+            var result = Menulists.Select(m => new MenuMasterModel
+            {
+                LinkName = m.LinkName,
+                LinkAction = m.LinkAction
+            }).ToList();
+            return new AIMenuResponse
+            {
+                MenuItems = result
+            };
         }
 
         public async Task<PathologyDashboard> GetPathologyDashboard(int UnitId, DateTime FromDate, DateTime ToDate)
