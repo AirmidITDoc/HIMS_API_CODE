@@ -53,7 +53,7 @@ namespace HIMS.Data.DTO.Pathology
         public DateTime? SampleCollectionTime { get; set; }
         public long? SampleCollectedBy { get; set; }
         public string? SampleCollectionByName { get; set; }
-
+        public long? HomeCollectionId { get; set; }
     }
     public class LabSampleCollectionDetailListDto
     {

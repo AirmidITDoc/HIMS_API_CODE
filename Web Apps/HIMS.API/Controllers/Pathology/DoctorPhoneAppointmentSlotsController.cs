@@ -30,7 +30,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("DoctorPhoneAppointmentSlotsList")]
-        [Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.View)]
+        [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.View)]
         //[AllowAnonymous]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
@@ -39,7 +39,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("Insert")]
-        [Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.Add)]
+        [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(DoctorAppointmentSlotsModel obj)
         {
             TDoctorPhoneAppointmentSlot model = obj.MapTo<TDoctorPhoneAppointmentSlot>();
@@ -54,7 +54,7 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("Cancel")]
-        [Permission(PageCode = "DoctorPhoneAppointmentSlots", Permission = PagePermission.Delete)]
+        [Permission(PageCode = "ExternalInvestigation", Permission = PagePermission.Delete)]
         public async Task<ApiResponse> Cancel(DoctorPhoneAppointmentSlotsCancelModel obj)
         {
             TDoctorPhoneAppointmentSlot model = obj.MapTo<TDoctorPhoneAppointmentSlot>();

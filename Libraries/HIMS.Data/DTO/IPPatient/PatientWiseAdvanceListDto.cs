@@ -21,8 +21,7 @@
         public string Reason { get; set; }
         public string Time { get; set; }
         public string PaymentTime { get; set; }
-
-
+        public bool? IsCancelled { get; set; }
 
     }
 }

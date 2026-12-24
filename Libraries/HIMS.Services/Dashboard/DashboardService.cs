@@ -599,6 +599,34 @@ namespace HIMS.Services.Dashboard
                 DepartmentWiseSummaries = data.Item11 ?? new List<DepartmentWiseSummary>()
             };
         }
+        public async Task<OTDashboard> GetOTDashboard(DateTime FromDate, DateTime ToDate)
+        {
+            DatabaseHelper sql = new();
+
+            SqlParameter[] para = new SqlParameter[2];
+
+            para[0] = new SqlParameter("@FromDate", SqlDbType.DateTime) { Value = FromDate };
+            para[1] = new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = ToDate };
+
+            var data = await sql.Get2iResultsFromSp<
+                OTDashboardData,
+                OTDashboardWorkflowSummary,
+                OTDashboardSurgerySummary,
+                OTDashboardTableSummary,
+                OTDashboardSurgeonSummary,
+                OTDashboardSurgeryDetails
+            >("ps_OT_Dashboard", para);
+
+            return new OTDashboard
+            {
+                OTDashboardData = data.Item1?.FirstOrDefault() ?? new OTDashboardData(),
+                WorkflowSummary = data.Item2 ?? new List<OTDashboardWorkflowSummary>(),
+                SurgerySummary = data.Item3 ?? new List<OTDashboardSurgerySummary>(),
+                TableSummary = data.Item4 ?? new List<OTDashboardTableSummary>(),
+                SurgeonSummary = data.Item5 ?? new List<OTDashboardSurgeonSummary>(),
+                SurgeryDetails = data.Item6 ?? new List<OTDashboardSurgeryDetails>()
+            };
+        }
 
     }
 }

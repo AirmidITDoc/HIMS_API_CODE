@@ -13,7 +13,7 @@ namespace HIMS.Data.Models
 
         public long BillNo { get; set; }
         public DateTime BillDate { get; set; }
-        public DateTime BillTime { get; set; }
+        public DateTime? BillTime { get; set; }
         public long RegNo { get; set; }
         public long OpdIpdId { get; set; }
         public byte OpdIpdType { get; set; }

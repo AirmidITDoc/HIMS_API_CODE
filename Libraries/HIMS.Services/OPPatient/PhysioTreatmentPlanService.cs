@@ -1,5 +1,9 @@
 using HIMS.Core;
+using HIMS.Core.Domain.Grid;
 using HIMS.Core.Infrastructure;
+using HIMS.Data.DataProviders;
+using HIMS.Data.DTO.Administration;
+using HIMS.Data.DTO.OPPatient.PhysioTherapy;
 using HIMS.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Transactions;
@@ -15,6 +19,10 @@ namespace HIMS.Services.OPPatient
             _context = context;
         }
 
+        public virtual async Task<IPagedList<PhysioTreatmentPlanListDto>> PhysioTreatmentPlanListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<PhysioTreatmentPlanListDto>(model, "ps_rtrv_PhysioTreatmentList");
+        }
         public async Task<long> InsertAsync(TPhysioTreatmentPlan model, long userId, string userName)
         {
             using var scope = new TransactionScope(

@@ -7,6 +7,7 @@ using HIMS.Data.Models;
 using HIMS.Services.Administration;
 using Microsoft.AspNetCore.Mvc;
 using HIMS.API.Extensions;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HIMS.API.Controllers.Administration
 {
@@ -23,8 +24,8 @@ namespace HIMS.API.Controllers.Administration
         }
 
         [HttpPost("Insert")]
-        [Permission(PageCode = "Administration", Permission = PagePermission.Add)]
-        //[Permission]
+        //[Permission(PageCode = "Administration", Permission = PagePermission.Add)]
+        [AllowAnonymous]
         public async Task<ApiResponse> Posts(WhatsAppModel obj)
         {
             TWhatsAppSmsOutgoing model = obj.MapTo<TWhatsAppSmsOutgoing>();
@@ -40,8 +41,8 @@ namespace HIMS.API.Controllers.Administration
         }
 
         [HttpPost("EmailInsert")]
-        [Permission(PageCode = "Administration", Permission = PagePermission.Add)]
-        //[Permission]
+        //[Permission(PageCode = "Administration", Permission = PagePermission.Add)]
+        [AllowAnonymous]
         public async Task<ApiResponse> EmailInsert(EmailModel obj)
         {
             TMailOutgoing model = obj.MapTo<TMailOutgoing>();

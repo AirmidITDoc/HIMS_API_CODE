@@ -23,6 +23,8 @@ namespace HIMS.Data.DTO.Pathology
         public long IsRadiology { get; set; }
         public bool IsRadOutSource { get; set; }
         public long IsPackage { get; set; }
+        public string? TestInformationTemplate { get; set; }
+        public string? ConsentDetail { get; set; }
     }
     public class HomeCollectionRegistrationInfoListDto
     {

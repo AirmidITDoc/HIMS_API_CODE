@@ -97,11 +97,13 @@ namespace HIMS.Api.Models.Login
         public string? LastName { get; set; }
         public string? MobileNo { get; set; }
         public DateTime? DateOfBirth { get; set; }
-        public string? AgeYear { get; set; }
-        public string? AgeMonth { get; set; }
-        public string? AgeDay { get; set; }
+        public long? AgeYear { get; set; }
+        public long? AgeMonth { get; set; }
+        public long? AgeDay { get; set; }
         public string? Address { get; set; }
         public DateTime? LastActivityAtUtc { get; set; }
         public bool IsDefault { get; set; }
+        public long? PrefixId { get; set; }
+        public long? GenderId { get; set; }
     }
 }
