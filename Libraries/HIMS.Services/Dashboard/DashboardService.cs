@@ -208,7 +208,7 @@ namespace HIMS.Services.Dashboard
                 Value = storId
             };
 
-            var data = await sql.Get13ResultsFromSp< TodayvsYesterdayModel, IPBillCashCreditModel, IPCollectionModel, RevenueCollectionModel, AdmissionAgeWiseModel, CompanyWiseCountModel, ReferDoctorWiseCountModel, DoctorWiseCountModel, DepartmentWiseDischargeRevenueModel, WardWiseOccupancyModel,DischargeCountTrendModel, RevenueTrendModel,AdmissionTrendModel >( "ps_Daily_DashBoard_IP_SubModule_OverView", para);
+            var data = await sql.Get13ResultsFromSp<TodayvsYesterdayModel, IPBillCashCreditModel, IPCollectionModel, RevenueCollectionModel, AdmissionAgeWiseModel, CompanyWiseCountModel, ReferDoctorWiseCountModel, DoctorWiseCountModel, DepartmentWiseDischargeRevenueModel, WardWiseOccupancyModel, DischargeCountTrendModel, RevenueTrendModel, AdmissionTrendModel>("ps_Daily_DashBoard_IP_SubModule_OverView", para);
 
             return new DailyDashBoardIPSubModule()
             {
@@ -309,7 +309,7 @@ namespace HIMS.Services.Dashboard
                 RecentRadiologyReports = data.Item4 ?? new List<RadiologyReport>(),
                 TopOrderedTests = data.Item5 ?? new List<RadiologyOrderedTest>(),
                 RadiologyWorkloads = data.Item6 ?? new List<RadiologyWorkload>(),
-                 RadWeeklyTestReport = data.Item7 ?? new List<RadWeeklyTestReport>()
+                RadWeeklyTestReport = data.Item7 ?? new List<RadWeeklyTestReport>()
             };
         }
 
@@ -322,7 +322,7 @@ namespace HIMS.Services.Dashboard
             para[1] = new SqlParameter("@FromDate", SqlDbType.DateTime) { Value = FromDate };
             para[2] = new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = ToDate };
 
-            var data = await sql.Get2iResultsFromSp<TodaysCollectionSummary,TodaysPaymentSummary, PatientCategoryWiseSummary, CurrentStockSummary, TopSellingMedicines, ExpiringMedicines>("ps_rtrv_PharmacyDashBoard", para);
+            var data = await sql.Get2iResultsFromSp<TodaysCollectionSummary, TodaysPaymentSummary, PatientCategoryWiseSummary, CurrentStockSummary, TopSellingMedicines, ExpiringMedicines>("ps_rtrv_PharmacyDashBoard", para);
 
             return new PharmacyDashboard()
             {
@@ -334,7 +334,7 @@ namespace HIMS.Services.Dashboard
                 ExpiringMedicines = data.Item6 ?? new List<ExpiringMedicines>(),
             };
         }
-        public async Task<MobilePharmacyDashboard> GetMobilePharmacyDashboard(DateTime FromDate, DateTime ToDate,int Storeid,int OPIPType)
+        public async Task<MobilePharmacyDashboard> GetMobilePharmacyDashboard(DateTime FromDate, DateTime ToDate, int Storeid, int OPIPType)
         {
             DatabaseHelper sql = new();
 
@@ -479,26 +479,26 @@ namespace HIMS.Services.Dashboard
                 ItemModel = data.Item6.FirstOrDefault() ?? new ItemModel(),
                 TrendModel = data.Item7 ?? new List<TrendModel>(),
                 PurchaseTrendModel = data.Item8 ?? new List<PurchaseTrendModel>(),
-                IndentTrendModel = data.Item9 ?? new List<IndentTrendModel>(),           
+                IndentTrendModel = data.Item9 ?? new List<IndentTrendModel>(),
             };
         }
 
 
-        public async Task<DietDashboard> GetDietDashboard(DateTime FromDate,DateTime ToDate,string? SearchText,int? WardId,int? DietTypeId)
+        public async Task<DietDashboard> GetDietDashboard(DateTime FromDate, DateTime ToDate, string? SearchText, int? WardId, int? DietTypeId)
         {
             DatabaseHelper sql = new();
 
             SqlParameter[] para = new SqlParameter[5];
 
-            para[0] = new SqlParameter("@FromDate", SqlDbType.DateTime){Value = FromDate};
+            para[0] = new SqlParameter("@FromDate", SqlDbType.DateTime) { Value = FromDate };
 
-            para[1] = new SqlParameter("@ToDate", SqlDbType.DateTime){Value = ToDate};
+            para[1] = new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = ToDate };
 
-            para[2] = new SqlParameter("@SearchText", SqlDbType.NVarChar, 100){Value = string.IsNullOrWhiteSpace(SearchText)? DBNull.Value: SearchText};
+            para[2] = new SqlParameter("@SearchText", SqlDbType.NVarChar, 100) { Value = string.IsNullOrWhiteSpace(SearchText) ? DBNull.Value : SearchText };
 
-            para[3] = new SqlParameter("@WardId", SqlDbType.Int){Value = WardId.HasValue && WardId.Value > 0? WardId.Value: DBNull.Value};
+            para[3] = new SqlParameter("@WardId", SqlDbType.Int) { Value = WardId.HasValue && WardId.Value > 0 ? WardId.Value : DBNull.Value };
 
-            para[4] = new SqlParameter("@DietTypeId", SqlDbType.Int){Value = DietTypeId.HasValue && DietTypeId.Value > 0? DietTypeId.Value: DBNull.Value};
+            para[4] = new SqlParameter("@DietTypeId", SqlDbType.Int) { Value = DietTypeId.HasValue && DietTypeId.Value > 0 ? DietTypeId.Value : DBNull.Value };
 
             var data = await sql.Get7ResultsFromSp<
                 DietCountSummary,
@@ -555,7 +555,7 @@ namespace HIMS.Services.Dashboard
                 ReferralDoctorWiseModel = data.Item7 ?? new List<ReferralDoctorWiseModel>(),
                 DepartmentWiseRevenueModel = data.Item8 ?? new List<DepartmentWiseRevenueModel>(),
                 RegistrationTrendModel = data.Item9 ?? new List<RegistrationTrendModel>(),
-                OpRevenueTrendModel = data.Item10 ?? new List<OpRevenueTrendModel>() 
+                OpRevenueTrendModel = data.Item10 ?? new List<OpRevenueTrendModel>()
             };
         }
 
@@ -625,6 +625,36 @@ namespace HIMS.Services.Dashboard
                 TableSummary = data.Item4 ?? new List<OTDashboardTableSummary>(),
                 SurgeonSummary = data.Item5 ?? new List<OTDashboardSurgeonSummary>(),
                 SurgeryDetails = data.Item6 ?? new List<OTDashboardSurgeryDetails>()
+            };
+        }
+
+        public async Task<PhysioDashboard> GetPhysioDashboard(DateTime? FromDate = null, DateTime? ToDate = null, int? UnitId = null, int TopRows = 8)
+        {
+            DatabaseHelper sql = new();
+
+            SqlParameter[] para = new SqlParameter[4];
+            para[0] = new SqlParameter("@FromDate", SqlDbType.Date) { Value = FromDate.HasValue ? FromDate.Value.Date : DBNull.Value };
+            para[1] = new SqlParameter("@ToDate", SqlDbType.Date) { Value = ToDate.HasValue ? ToDate.Value.Date : DBNull.Value };
+            para[2] = new SqlParameter("@UnitId", SqlDbType.Int) { Value = UnitId.HasValue && UnitId.Value > 0 ? UnitId.Value : DBNull.Value };
+            para[3] = new SqlParameter("@TopRows", SqlDbType.Int) { Value = TopRows > 0 ? TopRows : 8 };
+
+            var data = await sql.Get6ResultsFromSp<
+                PhysioCountSummary,
+                PhysioRegistrationStatus,
+                PhysioAssessmentType,
+                PhysioTreatmentPlanStatus,
+                PhysioTherapistWorkload,
+                PhysioRecentRegistration
+            >("ps_Rtrv_PhysioDashboard", para);
+
+            return new PhysioDashboard
+            {
+                CountSummary = data.Item1?.FirstOrDefault() ?? new PhysioCountSummary(),
+                RegistrationStatuses = data.Item2 ?? new List<PhysioRegistrationStatus>(),
+                AssessmentTypes = data.Item3 ?? new List<PhysioAssessmentType>(),
+                TreatmentPlanStatuses = data.Item4 ?? new List<PhysioTreatmentPlanStatus>(),
+                TherapistWorkloads = data.Item5 ?? new List<PhysioTherapistWorkload>(),
+                RecentRegistrations = data.Item6 ?? new List<PhysioRecentRegistration>()
             };
         }
 

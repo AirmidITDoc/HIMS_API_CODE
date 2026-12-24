@@ -24,6 +24,7 @@ namespace HIMS.Services.Dashboard
         Task<MobileFinancialDashboard> GetFinancialDashboard(int UnitId, DateTime FromDate, DateTime ToDate, int OPIPType);
         Task<MobilePharmacyDashboard> GetMobilePharmacyDashboard(DateTime FromDate, DateTime ToDate, int Storeid, int OPIPType);
         Task<OTDashboard> GetOTDashboard(DateTime FromDate, DateTime ToDate);
+        Task<PhysioDashboard> GetPhysioDashboard(DateTime? FromDate = null, DateTime? ToDate = null, int? UnitId = null, int TopRows = 8);
 
 
     }

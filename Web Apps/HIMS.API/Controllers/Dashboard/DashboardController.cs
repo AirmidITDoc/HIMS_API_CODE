@@ -60,10 +60,10 @@ namespace HIMS.API.Controllers.Dashboard
 
         [HttpGet("pathology-dashboard")]
         [AnyPermission(Permission = PagePermission.View)]
-       // [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
+        // [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
         public async Task<ApiResponse> Pathology(int UnitId, DateTime FromDate, DateTime ToDate)
         {
-          //  int UnitId = Context.UnitId;
+            //  int UnitId = Context.UnitId;
             var data = await _IDashboardService.GetPathologyDashboard(UnitId, FromDate, ToDate);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Pathologist Doctor List", data);
         }
@@ -92,7 +92,7 @@ namespace HIMS.API.Controllers.Dashboard
         //[Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
         public async Task<ApiResponse> Radiology(int UnitId, DateTime FromDate, DateTime ToDate)
         {
-           // int UnitId = Context.UnitId;
+            // int UnitId = Context.UnitId;
             var data = await _IDashboardService.GetRadiologyDashboard(UnitId, FromDate, ToDate);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Radiology Dashboard", data);
         }
@@ -103,7 +103,7 @@ namespace HIMS.API.Controllers.Dashboard
         public async Task<ApiResponse> Pharmacy(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             // int UnitId = Context.UnitId;
-                    var data = await _IDashboardService.GetPharmacyDashboard(UnitId, FromDate, ToDate);
+            var data = await _IDashboardService.GetPharmacyDashboard(UnitId, FromDate, ToDate);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Pharmacy Dashboard", data);
         }
 
@@ -130,7 +130,7 @@ namespace HIMS.API.Controllers.Dashboard
         public async Task<ApiResponse> CashlessDashboard(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             var data = await _IDashboardService.GetCashlessDashboard(UnitId, FromDate, ToDate);
-            return ApiResponseHelper.GenerateResponse( ApiStatusCode.Status200OK,"Cashless Dashboard",data);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Cashless Dashboard", data);
         }
 
         [HttpGet("Lab-Financial-Dashboard")]
@@ -138,7 +138,7 @@ namespace HIMS.API.Controllers.Dashboard
         public async Task<ApiResponse> LabFinancialDashboard(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             var data = await _IDashboardService.GetLabFinancialDashboard(UnitId, FromDate, ToDate);
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"Lab Financial Dashboard", data);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Lab Financial Dashboard", data);
         }
 
         [HttpGet("Lab-Financial-Department-Summary")]
@@ -154,7 +154,7 @@ namespace HIMS.API.Controllers.Dashboard
         [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
         public async Task<ApiResponse> ProcurementDashboard(int UnitId)
         {
-           
+
             var data = await _IDashboardService.GetProcurementDashboard(UnitId);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Procurement DashBoard", data);
         }
@@ -168,12 +168,12 @@ namespace HIMS.API.Controllers.Dashboard
         public async Task<ApiResponse> DailyDashBoardOPSubModuleDashBoard(int UnitId)
         {
             var data = await _IDashboardService.GetDailyDashBoardOPSubModuleDashBoard(UnitId);
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "DailyDashBoard OP SubModule DashBoard", data); 
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "DailyDashBoard OP SubModule DashBoard", data);
         }
 
         [HttpGet("diet-dashboard")]
         [Permission(PageCode = "Dashboard|DietDashboard|Diet", Permission = PagePermission.View)]
-        
+
 
         public async Task<ApiResponse> DietDashboard(DateTime FromDate, DateTime ToDate, string? SearchText, int? WardId, int? DietTypeId)
 
@@ -194,7 +194,7 @@ namespace HIMS.API.Controllers.Dashboard
         {
             var data = await _IDashboardService.GetFinancialDashboard(UnitId, FromDate, ToDate, OPIPType);
 
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"Financial Dashboard", data
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Financial Dashboard", data
             );
         }
 
@@ -203,7 +203,16 @@ namespace HIMS.API.Controllers.Dashboard
         public async Task<ApiResponse> OTDashboard(DateTime FromDate, DateTime ToDate)
         {
             var data = await _IDashboardService.GetOTDashboard(FromDate, ToDate);
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"OT Dashboard",data);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "OT Dashboard", data);
+        }
+
+        [HttpGet("physio-dashboard")]
+        [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
+       
+        public async Task<ApiResponse> PhysioDashboard(DateTime? FromDate = null, DateTime? ToDate = null, int? UnitId = null, int TopRows = 8)
+        {
+            var data = await _IDashboardService.GetPhysioDashboard(FromDate, ToDate, UnitId, TopRows);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Physio Dashboard", data);
         }
 
     }
