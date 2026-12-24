@@ -130,7 +130,7 @@ namespace HIMS.Services.Pathlogy
                 scope.Complete();
             }
         }
-        public virtual async Task InsertAsyncSP(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge, List<TPayment> ObjTPayment, int CurrentUserId, string CurrentUserName)
+        public virtual async Task InsertAsyncSP(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge, List<TPayment> ObjTPayment, long PatientUserId, int CurrentUserId, string CurrentUserName)
         {
 
             try
@@ -147,6 +147,7 @@ namespace HIMS.Services.Pathlogy
                     if (!rEntity.Contains(rProperty))
                         lentity.Remove(rProperty);
                 }
+                lentity["PatientUserId"] = PatientUserId;
                 string VLabPatientId = odal.ExecuteNonQuery("ps_Insert_LabPatientRegistration", CommandType.StoredProcedure, "LabPatientId", lentity);
                 ObjTLabPatientRegistration.LabPatientId = Convert.ToInt32(VLabPatientId);
                 objBill.OpdIpdId = ObjTLabPatientRegistration.LabPatientId;
@@ -358,7 +359,7 @@ namespace HIMS.Services.Pathlogy
                 await _context.SaveChangesAsync();
             }
         }
-        public virtual async Task InsertPaidBillAsync(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge, List<TPayment> ObjTPayment, int CurrentUserId, string CurrentUserName, CancellationToken cancellationToken = default)
+        public virtual async Task InsertPaidBillAsync(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge, List<TPayment> ObjTPayment, long PatientUserId, int CurrentUserId, string CurrentUserName, CancellationToken cancellationToken = default)
         {
             // Whitelists declared once (avoid per-call allocation churn)
             var rEntity = new HashSet<string>(StringComparer.Ordinal)
@@ -431,7 +432,7 @@ namespace HIMS.Services.Pathlogy
                 // ---------- 1) Insert LabPatientRegistration ----------
                 var lentity = ObjTLabPatientRegistration.ToDictionary();
                 FilterDict(lentity, rEntity);
-
+                lentity["PatientUserId"] = PatientUserId;
                 string vLabPatientId = odal.ExecuteNonQueryNew("ps_Insert_LabPatientRegistration", CommandType.StoredProcedure, "LabPatientId", lentity);
 
                 ObjTLabPatientRegistration.LabPatientId = Convert.ToInt32(vLabPatientId);

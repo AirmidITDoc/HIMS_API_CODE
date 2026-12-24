@@ -24,8 +24,8 @@ namespace HIMS.Services.Pathlogy
         Task<IPagedList<LabResultPrintedListDto>> LabResultPrintedListAsync(GridRequestModel objGrid);
         Task InsertAsync(TLabPatientRegistration ObjTLabPatientRegistration, int UserId, string Username);
         Task UpdateAsync(TLabPatientRegisteredMaster ObjTLabPatientRegistrationMaster, TLabPatientRegistration ObjTLabPatientRegistration, int UserId, string Username);
-        Task InsertAsyncSP(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge,List<TPayment> ObjTPayment, int CurrentUserId, string CurrentUserName);
-        Task InsertPaidBillAsync(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge, List<TPayment> ObjTPayment, int CurrentUserId, string CurrentUserName, CancellationToken cancellationToken = default);
+        Task InsertAsyncSP(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge,List<TPayment> ObjTPayment, long PatientUserId, int CurrentUserId, string CurrentUserName);
+        Task InsertPaidBillAsync(TLabPatientRegistration ObjTLabPatientRegistration, Bill objBill, Payment objPayment, List<AddCharge> ObjaddCharge, List<TPayment> ObjTPayment, long PatientUserId, int CurrentUserId, string CurrentUserName, CancellationToken cancellationToken = default);
         Task InsertPatientRegistration(TLabPatientRegistration ObjTLabPatientRegistration, int CurrentUserId, string CurrentUserName, CancellationToken cancellationToken = default);
         List<LabVisitDetailsListSearchDto> SearchlabRegistration(long UnitId ,string Keyword );
         Task<IPagedList<PrevDrVisistListDto>> GeOPPreviousDrVisitListAsync(GridRequestModel objGrid);
