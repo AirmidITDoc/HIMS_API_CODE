@@ -209,6 +209,7 @@ namespace HIMS.API.Controllers.Dashboard
         [HttpGet("physio-dashboard")]
         [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
        
+       
         public async Task<ApiResponse> PhysioDashboard(DateTime? FromDate = null, DateTime? ToDate = null, int? UnitId = null, int TopRows = 8)
         {
             var data = await _IDashboardService.GetPhysioDashboard(FromDate, ToDate, UnitId, TopRows);

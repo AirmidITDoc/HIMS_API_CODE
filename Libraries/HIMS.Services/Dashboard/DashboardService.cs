@@ -684,5 +684,37 @@ namespace HIMS.Services.Dashboard
                 SurgeryDetails = data.Item6 ?? new List<OTDashboardSurgeryDetails>()
             };
         }
+
+        public async Task<PhysioDashboard> GetPhysioDashboard(DateTime? FromDate = null, DateTime? ToDate = null, int? UnitId = null, int TopRows = 8)
+        {
+            DatabaseHelper sql = new();
+
+            SqlParameter[] para = new SqlParameter[4];
+            para[0] = new SqlParameter("@FromDate", SqlDbType.Date) { Value = FromDate.HasValue ? FromDate.Value.Date : DBNull.Value };
+            para[1] = new SqlParameter("@ToDate", SqlDbType.Date) { Value = ToDate.HasValue ? ToDate.Value.Date : DBNull.Value };
+            para[2] = new SqlParameter("@UnitId", SqlDbType.Int) { Value = UnitId.HasValue && UnitId.Value > 0 ? UnitId.Value : DBNull.Value };
+            para[3] = new SqlParameter("@TopRows", SqlDbType.Int) { Value = TopRows > 0 ? TopRows : 8 };
+
+            var data = await sql.Get6ResultsFromSp<
+                PhysioCountSummary,
+                PhysioRegistrationStatus,
+                PhysioAssessmentType,
+                PhysioTreatmentPlanStatus,
+                PhysioTherapistWorkload,
+                PhysioRecentRegistration
+            >("ps_Rtrv_PhysioDashboard", para);
+
+            return new PhysioDashboard
+            {
+                CountSummary = data.Item1?.FirstOrDefault() ?? new PhysioCountSummary(),
+                RegistrationStatuses = data.Item2 ?? new List<PhysioRegistrationStatus>(),
+                AssessmentTypes = data.Item3 ?? new List<PhysioAssessmentType>(),
+                TreatmentPlanStatuses = data.Item4 ?? new List<PhysioTreatmentPlanStatus>(),
+                TherapistWorkloads = data.Item5 ?? new List<PhysioTherapistWorkload>(),
+                RecentRegistrations = data.Item6 ?? new List<PhysioRecentRegistration>()
+            };
+        }
     }
+
+
 }
