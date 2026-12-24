@@ -50,5 +50,8 @@ namespace HIMS.Data.DTO.Pathology
         public int? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string? CreatedByName { get; set; }
+        public decimal? Price { get; set; }
+        public double? CoupanDiscPer { get; set; }
+        public decimal? CoupanDiscAmt { get; set; }
     }
 }

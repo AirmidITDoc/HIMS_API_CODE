@@ -13183,17 +13183,25 @@ namespace HIMS.Data.Models
 
                 entity.ToTable("T_ChargesServiceDet_Dets");
 
+                entity.Property(e => e.CoupanDiscAmt).HasColumnType("money");
+
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.EndDate).HasColumnType("datetime");
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.Opipid).HasColumnName("OPIPId");
 
-                entity.Property(e => e.PatientCouponNo).HasMaxLength(20);
+                entity.Property(e => e.PatientCouponNo).HasMaxLength(50);
 
-                entity.Property(e => e.ServiceCouponNo).HasMaxLength(20);
+                entity.Property(e => e.Price).HasColumnType("money");
+
+                entity.Property(e => e.ServiceCouponNo).HasMaxLength(50);
 
                 entity.Property(e => e.ServiceName).HasMaxLength(255);
+
+                entity.Property(e => e.StartDate).HasColumnType("datetime");
 
                 entity.Property(e => e.Status).HasMaxLength(20);
             });
@@ -15951,6 +15959,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.AgeMonth).HasMaxLength(5);
 
                 entity.Property(e => e.AgeYear).HasMaxLength(5);
+
+                entity.Property(e => e.CoupanMember).HasMaxLength(50);
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
 
