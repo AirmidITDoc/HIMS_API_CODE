@@ -1,8 +1,11 @@
 ﻿using HIMS.Core.Domain.Grid;
+using HIMS.Core.Infrastructure;
 using HIMS.Data.DataProviders;
 using HIMS.Data.DTO.Administration;
 using HIMS.Data.DTO.Pathology;
+using HIMS.Data.Extensions;
 using HIMS.Data.Models;
+using HIMS.Services.Utilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using System;
@@ -52,6 +55,39 @@ namespace HIMS.Services.Pathlogy
                     };
 
                 odal.ExecuteNonQueryNew("ps_Generate_Insert_ChargesServiceDetails", CommandType.StoredProcedure, "", parameters);
+
+                await transaction.CommitAsync();
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+        public virtual async Task Update(TChargesServiceDetDet ObjTChargesServiceDetDet, int UserId, string Username)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                DatabaseHelper odal = new();
+                odal.SetConnection(_context.Database.GetDbConnection());
+                odal.SetTransaction(transaction.GetDbTransaction());
+
+                // Assign ModifiedBy
+                ObjTChargesServiceDetDet.ModifiedBy = UserId;
+
+                string[] rEntity = { "ChargesDetId", "Opipid", "BillNo", "Price", "SpecailityId", "CoupanDiscPer", "CoupanDiscAmt", "ModifiedBy" };
+                var entity = ObjTChargesServiceDetDet.ToDictionary();
+                foreach (var rProperty in entity.Keys.ToList())
+                {
+                    if (!rEntity.Contains(rProperty))
+                        entity.Remove(rProperty);
+                }
+                odal.ExecuteNonQueryNew("ps_Update_ChargesServiceDet_Dets", CommandType.StoredProcedure, "", entity);
+                await _context.LogProcedureExecution(entity, nameof(TChargesServiceDetDet), ObjTChargesServiceDetDet.ChargesDetId.ToInt(), Core.Domain.Logging.LogAction.Edit, UserId, Username);
+                await _context.SaveChangesAsync(UserId, Username);
+
 
                 await transaction.CommitAsync();
             }
