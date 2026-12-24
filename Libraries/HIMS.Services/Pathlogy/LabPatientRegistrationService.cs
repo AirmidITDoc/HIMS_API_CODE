@@ -177,7 +177,8 @@ namespace HIMS.Services.Pathlogy
                         objItem1.IsCancelledDate = Convert.ToDateTime(objItem1.IsCancelledDate);
                         objItem1.ChargesTime = Convert.ToDateTime(objItem1.ChargesTime);
                         objItem1.OpdIpdId = ObjTLabPatientRegistration.LabPatientId;
-
+                        objItem1.CreatedDate = AppTime.Now;
+                        objItem1.CreatedBy = CurrentUserId;
                         _context.AddCharges.Add(objItem1);
                         await _context.SaveChangesAsync();
 
@@ -457,7 +458,8 @@ namespace HIMS.Services.Pathlogy
                     objItem1.IsCancelledDate = Convert.ToDateTime(objItem1.IsCancelledDate);
                     objItem1.ChargesTime = Convert.ToDateTime(objItem1.ChargesTime);
                     objItem1.OpdIpdId = ObjTLabPatientRegistration.LabPatientId;
-
+                    objItem1.CreatedDate = AppTime.Now;
+                    objItem1.CreatedBy = CurrentUserId;
                     _context.AddCharges.Add(objItem1);
                 }
 

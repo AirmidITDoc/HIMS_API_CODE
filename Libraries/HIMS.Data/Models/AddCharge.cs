@@ -7,7 +7,7 @@ namespace HIMS.Data.Models
     {
         public long ChargesId { get; set; }
         public DateTime ChargesDate { get; set; }
-        public DateTime ChargesTime { get; set; }
+        public DateTime? ChargesTime { get; set; }
         public byte OpdIpdType { get; set; }
         public long OpdIpdId { get; set; }
         public long UnitId { get; set; }
@@ -58,10 +58,10 @@ namespace HIMS.Data.Models
         public bool? IsCancelled { get; set; }
         public long? IsCancelledBy { get; set; }
         public DateTime? IsCancelledDate { get; set; }
-        public bool IsUrgent { get; set; }
+        public bool? IsUrgent { get; set; }
         public long? AddedBy { get; set; }
-        public int CreatedBy { get; set; }
-        public DateTime CreatedDate { get; set; }
+        public int? CreatedBy { get; set; }
+        public DateTime? CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 

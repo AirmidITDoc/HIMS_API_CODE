@@ -23,6 +23,7 @@ namespace HIMS.Services.Dashboard
         Task<DietDashboard> GetDietDashboard(DateTime FromDate,DateTime ToDate,string SearchText = null,int? WardId = null,int? DietTypeId = null);
         Task<MobileFinancialDashboard> GetFinancialDashboard(int UnitId, DateTime FromDate, DateTime ToDate, int OPIPType);
         Task<MobilePharmacyDashboard> GetMobilePharmacyDashboard(DateTime FromDate, DateTime ToDate, int Storeid, int OPIPType);
+        Task<OTDashboard> GetOTDashboard(DateTime FromDate, DateTime ToDate);
 
 
     }

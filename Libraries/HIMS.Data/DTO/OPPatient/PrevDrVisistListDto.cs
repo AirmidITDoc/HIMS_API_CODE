@@ -38,5 +38,8 @@
         public string PeErrMessage { get; set; }
         public string CcWorkflowId { get; set; }
         public string CcErrMessage { get; set; }
+        public string DaysBetweenVisits { get; set; }
+        public string PatientType { get; set; }
+        public string CompanyName { get; set; }
     }
 }

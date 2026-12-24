@@ -198,5 +198,13 @@ namespace HIMS.API.Controllers.Dashboard
             );
         }
 
+        [HttpGet("OT-Dashboard")]
+        [Permission(PageCode = "OTDashboard", Permission = PagePermission.View)]
+        public async Task<ApiResponse> OTDashboard(DateTime FromDate, DateTime ToDate)
+        {
+            var data = await _IDashboardService.GetOTDashboard(FromDate, ToDate);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK,"OT Dashboard",data);
+        }
+
     }
 }

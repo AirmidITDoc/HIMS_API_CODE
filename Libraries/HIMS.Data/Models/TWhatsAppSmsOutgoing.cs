@@ -14,7 +14,7 @@ namespace HIMS.Data.Models
         public DateTime? Smsdate { get; set; }
         public long? PatientId { get; set; }
         public long? TranNo { get; set; }
-        public long? TemplateId { get; set; }
+        public string? TemplateId { get; set; }
         public string? Smsurl { get; set; }
         public string? FilePath { get; set; }
         public bool? IsSent { get; set; }
