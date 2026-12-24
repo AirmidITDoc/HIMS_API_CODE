@@ -42,7 +42,7 @@ namespace HIMS.API.Controllers.AIAssistant
 
         [HttpPost("chat")]
         [AnyPermission(Permission = PagePermission.Add)]
-      //  [Permission(PageCode = "Administration", Permission = PagePermission.Add)]
+        //  [Permission(PageCode = "Administration", Permission = PagePermission.Add)]
         public async Task<IActionResult> Chat([FromBody] AiAssistantChatRequest request)
         {
             var requestId = HttpContext.TraceIdentifier;
@@ -92,7 +92,15 @@ namespace HIMS.API.Controllers.AIAssistant
                         PeriodStart = s.PeriodStart,
                         PeriodEnd = s.PeriodEnd,
                         AsOf = s.AsOf
-                    }).ToList()
+                    }).ToList(),
+                    MenuData = data.MenuData == null ? null : new AiAssistantMenuData
+                    {
+                        MenuItems = data.MenuData.MenuItems.Select(menu => new AiAssistantMenuItem
+                        {
+                            LinkName = menu.LinkName,
+                            LinkAction = menu.LinkAction
+                        }).ToList()
+                    }
                 });
         }
 

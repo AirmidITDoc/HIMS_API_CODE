@@ -7,6 +7,7 @@ using HIMS.Data.Models;
 using HIMS.Services.Masters;
 using LinqToDB;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System.Data;
 using static HIMS.Core.Domain.Dashboard.MobileFinancialDashboard;
 using static LinqToDB.Common.Configuration;
@@ -164,15 +165,70 @@ namespace HIMS.Services.Dashboard
 
         public OPVisitCountList GetOPVisitCount(OPVisitCountRequestModel model)
         {
-            OPVisitCountList res = new()
+            var visits = _context.VisitDetails
+            .AsNoTracking()
+            .Where(v => v.VisitDate >= model.FromDate &&
+                        v.VisitDate < model.ToDate);
+
+            var result = new OPVisitCountList
             {
-                NewPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.PatientOldNew == 0).Count(),
-                OldPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.PatientOldNew == 1).Count(),
-                CompanyPatientCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.CompanyId > 1).Count(),
-                CrossConsultantPatCount = _context.VisitDetails.Where(M => M.VisitDate >= model.FromDate && M.VisitDate <= model.ToDate && M.CrossConsulFlag == 1).Count()
+                TotalVisitCount = visits.Count(),
+                NewPatientCount = visits.Count(v => v.PatientOldNew == 1),
+                OldPatientCount = visits.Count(v => v.PatientOldNew == 2),
+                CompanyPatientCount = visits.Count(v => v.CompanyId > 1),
+                CrossConsultantPatCount = visits.Count(v => v.CrossConsulFlag == 1)
             };
-            res.TotalVisitCount = res.NewPatientCount + res.OldPatientCount + res.CompanyPatientCount + res.CrossConsultantPatCount;
-            return res;
+            return result;
+        }
+
+        public IPAdmissCountList GetIPAdmissionCount(OPVisitCountRequestModel model)
+        {
+            var visits = _context.Admissions
+            .AsNoTracking()
+            .Where(v => v.AdmissionDate >= model.FromDate &&
+                        v.AdmissionDate < model.ToDate);
+
+            var result = new IPAdmissCountList
+            {
+                TotalAdmissionCount = visits.Count(),
+                OPToIPConvertCount = visits.Count(v => v.ConvertId > 1),
+                CompanyPatientCount = visits.Count(v => v.CompanyId > 1),
+            };
+            return result;
+        }
+        public AIMenuResponse GetMenuList(MenuMasterModel model)
+        {
+
+            string searchText = model.LinkName?.Trim().ToLower() ?? "";
+
+            string[] removeWords =
+            {
+                "go to ",
+                "open ",
+                "show ",
+                "navigate to ",
+                "take me to ",
+                "menu "
+            };
+
+            foreach (var word in removeWords)
+            {
+                searchText = searchText.Replace(word, "").Trim();
+            }
+
+            var Menulists = _context.MenuMasters
+            .AsNoTracking()
+            .Where(m => m.LinkName.Contains(searchText) && m.IsDisplay == true);
+
+            var result = Menulists.Select(m => new MenuMasterModel
+            {
+                LinkName = m.LinkName,
+                LinkAction = m.LinkAction
+            }).ToList();
+            return new AIMenuResponse
+            {
+                MenuItems = result
+            };
         }
 
         public async Task<PathologyDashboard> GetPathologyDashboard(int UnitId, DateTime FromDate, DateTime ToDate)
@@ -208,7 +264,7 @@ namespace HIMS.Services.Dashboard
                 Value = storId
             };
 
-            var data = await sql.Get13ResultsFromSp< TodayvsYesterdayModel, IPBillCashCreditModel, IPCollectionModel, RevenueCollectionModel, AdmissionAgeWiseModel, CompanyWiseCountModel, ReferDoctorWiseCountModel, DoctorWiseCountModel, DepartmentWiseDischargeRevenueModel, WardWiseOccupancyModel,DischargeCountTrendModel, RevenueTrendModel,AdmissionTrendModel >( "ps_Daily_DashBoard_IP_SubModule_OverView", para);
+            var data = await sql.Get13ResultsFromSp<TodayvsYesterdayModel, IPBillCashCreditModel, IPCollectionModel, RevenueCollectionModel, AdmissionAgeWiseModel, CompanyWiseCountModel, ReferDoctorWiseCountModel, DoctorWiseCountModel, DepartmentWiseDischargeRevenueModel, WardWiseOccupancyModel, DischargeCountTrendModel, RevenueTrendModel, AdmissionTrendModel>("ps_Daily_DashBoard_IP_SubModule_OverView", para);
 
             return new DailyDashBoardIPSubModule()
             {
@@ -309,7 +365,7 @@ namespace HIMS.Services.Dashboard
                 RecentRadiologyReports = data.Item4 ?? new List<RadiologyReport>(),
                 TopOrderedTests = data.Item5 ?? new List<RadiologyOrderedTest>(),
                 RadiologyWorkloads = data.Item6 ?? new List<RadiologyWorkload>(),
-                 RadWeeklyTestReport = data.Item7 ?? new List<RadWeeklyTestReport>()
+                RadWeeklyTestReport = data.Item7 ?? new List<RadWeeklyTestReport>()
             };
         }
 
@@ -322,7 +378,7 @@ namespace HIMS.Services.Dashboard
             para[1] = new SqlParameter("@FromDate", SqlDbType.DateTime) { Value = FromDate };
             para[2] = new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = ToDate };
 
-            var data = await sql.Get2iResultsFromSp<TodaysCollectionSummary,TodaysPaymentSummary, PatientCategoryWiseSummary, CurrentStockSummary, TopSellingMedicines, ExpiringMedicines>("ps_rtrv_PharmacyDashBoard", para);
+            var data = await sql.Get2iResultsFromSp<TodaysCollectionSummary, TodaysPaymentSummary, PatientCategoryWiseSummary, CurrentStockSummary, TopSellingMedicines, ExpiringMedicines>("ps_rtrv_PharmacyDashBoard", para);
 
             return new PharmacyDashboard()
             {
@@ -334,7 +390,7 @@ namespace HIMS.Services.Dashboard
                 ExpiringMedicines = data.Item6 ?? new List<ExpiringMedicines>(),
             };
         }
-        public async Task<MobilePharmacyDashboard> GetMobilePharmacyDashboard(DateTime FromDate, DateTime ToDate,int Storeid,int OPIPType)
+        public async Task<MobilePharmacyDashboard> GetMobilePharmacyDashboard(DateTime FromDate, DateTime ToDate, int Storeid, int OPIPType)
         {
             DatabaseHelper sql = new();
 
@@ -479,26 +535,26 @@ namespace HIMS.Services.Dashboard
                 ItemModel = data.Item6.FirstOrDefault() ?? new ItemModel(),
                 TrendModel = data.Item7 ?? new List<TrendModel>(),
                 PurchaseTrendModel = data.Item8 ?? new List<PurchaseTrendModel>(),
-                IndentTrendModel = data.Item9 ?? new List<IndentTrendModel>(),           
+                IndentTrendModel = data.Item9 ?? new List<IndentTrendModel>(),
             };
         }
 
 
-        public async Task<DietDashboard> GetDietDashboard(DateTime FromDate,DateTime ToDate,string? SearchText,int? WardId,int? DietTypeId)
+        public async Task<DietDashboard> GetDietDashboard(DateTime FromDate, DateTime ToDate, string? SearchText, int? WardId, int? DietTypeId)
         {
             DatabaseHelper sql = new();
 
             SqlParameter[] para = new SqlParameter[5];
 
-            para[0] = new SqlParameter("@FromDate", SqlDbType.DateTime){Value = FromDate};
+            para[0] = new SqlParameter("@FromDate", SqlDbType.DateTime) { Value = FromDate };
 
-            para[1] = new SqlParameter("@ToDate", SqlDbType.DateTime){Value = ToDate};
+            para[1] = new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = ToDate };
 
-            para[2] = new SqlParameter("@SearchText", SqlDbType.NVarChar, 100){Value = string.IsNullOrWhiteSpace(SearchText)? DBNull.Value: SearchText};
+            para[2] = new SqlParameter("@SearchText", SqlDbType.NVarChar, 100) { Value = string.IsNullOrWhiteSpace(SearchText) ? DBNull.Value : SearchText };
 
-            para[3] = new SqlParameter("@WardId", SqlDbType.Int){Value = WardId.HasValue && WardId.Value > 0? WardId.Value: DBNull.Value};
+            para[3] = new SqlParameter("@WardId", SqlDbType.Int) { Value = WardId.HasValue && WardId.Value > 0 ? WardId.Value : DBNull.Value };
 
-            para[4] = new SqlParameter("@DietTypeId", SqlDbType.Int){Value = DietTypeId.HasValue && DietTypeId.Value > 0? DietTypeId.Value: DBNull.Value};
+            para[4] = new SqlParameter("@DietTypeId", SqlDbType.Int) { Value = DietTypeId.HasValue && DietTypeId.Value > 0 ? DietTypeId.Value : DBNull.Value };
 
             var data = await sql.Get7ResultsFromSp<
                 DietCountSummary,
@@ -555,7 +611,7 @@ namespace HIMS.Services.Dashboard
                 ReferralDoctorWiseModel = data.Item7 ?? new List<ReferralDoctorWiseModel>(),
                 DepartmentWiseRevenueModel = data.Item8 ?? new List<DepartmentWiseRevenueModel>(),
                 RegistrationTrendModel = data.Item9 ?? new List<RegistrationTrendModel>(),
-                OpRevenueTrendModel = data.Item10 ?? new List<OpRevenueTrendModel>() 
+                OpRevenueTrendModel = data.Item10 ?? new List<OpRevenueTrendModel>()
             };
         }
 
@@ -599,6 +655,7 @@ namespace HIMS.Services.Dashboard
                 DepartmentWiseSummaries = data.Item11 ?? new List<DepartmentWiseSummary>()
             };
         }
+
         public async Task<OTDashboard> GetOTDashboard(DateTime FromDate, DateTime ToDate)
         {
             DatabaseHelper sql = new();
@@ -627,6 +684,5 @@ namespace HIMS.Services.Dashboard
                 SurgeryDetails = data.Item6 ?? new List<OTDashboardSurgeryDetails>()
             };
         }
-
     }
 }
