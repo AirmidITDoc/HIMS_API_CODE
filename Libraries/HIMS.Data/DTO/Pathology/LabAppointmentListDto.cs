@@ -41,6 +41,7 @@ namespace HIMS.Data.DTO.Pathology
             public string PrefixName { get; set; }
             public string AppointmentCompleted { get; set; }
             public long? SlotId { get; set; }
+            public string? DoctorName { get; set; }
 
     }
     public class LabAppDetListDto
@@ -61,6 +62,8 @@ namespace HIMS.Data.DTO.Pathology
         public long? IsRadiology { get; set; }
         public bool? IsRadOutSource { get; set; }
         public long? IsPackage { get; set; }
+        public string? TestInformationTemplate { get; set; }
+        public string? ConsentDetail { get; set; }
     }
 }
 

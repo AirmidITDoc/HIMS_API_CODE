@@ -570,6 +570,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<TMembershipEmrgency> TMembershipEmrgencies { get; set; } = null!;
         public virtual DbSet<TMembershipRegistration> TMembershipRegistrations { get; set; } = null!;
         public virtual DbSet<TMembershipRelative> TMembershipRelatives { get; set; } = null!;
+        public virtual DbSet<TMessageLog> TMessageLogs { get; set; } = null!;
         public virtual DbSet<TMisOccupancyReport> TMisOccupancyReports { get; set; } = null!;
         public virtual DbSet<TMlcinformation> TMlcinformations { get; set; } = null!;
         public virtual DbSet<TMpesaResponse> TMpesaResponses { get; set; } = null!;
@@ -9857,7 +9858,6 @@ namespace HIMS.Data.Models
                 entity.HasOne(d => d.Menu)
                     .WithOne(p => p.MSmsModuleWiseConfiguration)
                     .HasForeignKey<MSmsModuleWiseConfiguration>(d => d.MenuId)
-                    .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("FK__SmsModule__MenuI__1D553BA6");
             });
 
@@ -10377,9 +10377,19 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.IdColumn).HasMaxLength(50);
 
-                entity.Property(e => e.MessageType).HasMaxLength(50);
+                entity.Property(e => e.IsEmail).HasDefaultValueSql("((0))");
+
+                entity.Property(e => e.IsSms).HasDefaultValueSql("((0))");
+
+                entity.Property(e => e.IsWhatsApp).HasDefaultValueSql("((0))");
+
+                entity.Property(e => e.MessageType).HasMaxLength(100);
 
                 entity.Property(e => e.MessageUrl).HasColumnName("MessageURL");
+
+                entity.Property(e => e.ModuleName)
+                    .HasMaxLength(100)
+                    .IsUnicode(false);
 
                 entity.Property(e => e.TemplateName).HasMaxLength(150);
 
@@ -16573,6 +16583,31 @@ namespace HIMS.Data.Models
                     .HasConstraintName("FK_T_MembershipRelative_T_MembershipRegistration");
             });
 
+            modelBuilder.Entity<TMessageLog>(entity =>
+            {
+                entity.HasKey(e => e.MessageLogId)
+                    .HasName("PK__T_Messag__96DF7C58EAA6AF9C");
+
+                entity.ToTable("T_MessageLog");
+
+                entity.Property(e => e.Channel).HasMaxLength(20);
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(getdate())");
+
+                entity.Property(e => e.IsSent).HasDefaultValueSql("((0))");
+
+                entity.Property(e => e.MessageType).HasMaxLength(200);
+
+                entity.Property(e => e.Smsdate)
+                    .HasColumnType("datetime")
+                    .HasColumnName("SMSDate")
+                    .HasDefaultValueSql("(getdate())");
+
+                entity.Property(e => e.SmsoutGoingId).HasColumnName("SMSOutGoingID");
+            });
+
             modelBuilder.Entity<TMisOccupancyReport>(entity =>
             {
                 entity.HasKey(e => e.OccupancyId);
@@ -20896,6 +20931,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.Smsurl)
                     .HasMaxLength(1000)
                     .HasColumnName("SMSurl");
+
+                entity.Property(e => e.TemplateId).HasMaxLength(255);
             });
 
             modelBuilder.Entity<TWhatsAppSmsOutgoingOct2026>(entity =>

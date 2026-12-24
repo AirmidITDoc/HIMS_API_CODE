@@ -23,8 +23,6 @@ namespace HIMS.Data.DTO.Pathology
         public decimal? DiscAmount { get; set; }
         public decimal? NetAmount { get; set; }
         public int? CreatedBy { get; set; }
-        public string? CreatedByUser { get; set; }
-
         public DateTime? CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }

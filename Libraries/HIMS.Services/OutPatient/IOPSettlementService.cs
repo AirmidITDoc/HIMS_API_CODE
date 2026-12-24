@@ -12,7 +12,7 @@ namespace HIMS.Services.OutPatient
 
         //Task UpdateAsync(Bill objBill, int CurrentUserId, string CurrentUserName);
         //Task UpdateAsyncSP(Bill objBill, int CurrentUserId, string CurrentUserName);
-        Task<IPagedList<OPBillListSettlementListDto>> OPBillListSettlementList(GridRequestModel objGrid, long UnitId);
+        Task<IPagedList<OPBillListSettlementListDto>> OPBillListSettlementList(GridRequestModel objGrid);
 
 
         Task InsertAsyncSP1(Payment objpayment, Bill objBill, List<TPayment> ObjTPayment, List<AdvanceDetail> ObjadvanceDetailList, AdvanceHeader ObjadvanceHeader, int CurrentUserId, string CurrentUserName);

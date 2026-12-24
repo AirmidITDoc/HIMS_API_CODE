@@ -7,7 +7,14 @@ namespace HIMS.Data.Models
     {
         public long MessageTypeParameterId { get; set; }
         public long MessageConfigId { get; set; }
+        public string? ModuleName { get; set; }
         public string? MessageType { get; set; }
+        public bool? IsWhatsApp { get; set; }
+        public string? WhatsAppFormat { get; set; }
+        public bool? IsEmail { get; set; }
+        public string? EmailFormat { get; set; }
+        public bool? IsSms { get; set; }
+        public string? SmsFormat { get; set; }
         public string? ViewName { get; set; }
         public string? ReturnParameters { get; set; }
         public string? IdColumn { get; set; }

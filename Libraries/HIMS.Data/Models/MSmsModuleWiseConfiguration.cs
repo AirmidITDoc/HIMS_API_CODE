@@ -6,7 +6,7 @@ namespace HIMS.Data.Models
     public partial class MSmsModuleWiseConfiguration
     {
         public int SmsConfigId { get; set; }
-        public int MenuId { get; set; }
+        public int? MenuId { get; set; }
         public string ModuleName { get; set; } = null!;
         public bool IsWhatsApp { get; set; }
         public string? WhatsAppFormat { get; set; }
@@ -20,6 +20,6 @@ namespace HIMS.Data.Models
         public int? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
 
-        public virtual MenuMaster Menu { get; set; } = null!;
+        public virtual MenuMaster? Menu { get; set; }
     }
 }
