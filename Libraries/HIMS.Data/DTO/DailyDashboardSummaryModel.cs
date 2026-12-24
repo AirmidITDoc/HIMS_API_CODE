@@ -1,6 +1,4 @@
-﻿using HIMS.Data.Models;
-
-namespace HIMS.Data.DTO
+﻿namespace HIMS.Data.DTO
 {
     public class DailyDashboardSummaryModel
     {
@@ -44,77 +42,10 @@ namespace HIMS.Data.DTO
     }
     public class OPVisitCountList
     {
-        public int? CompanyPatientCount { get; set; }
-        public int? CrossConsultantPatCount { get; set; }
-        public int? NewPatientCount { get; set; }
-        public int? OldPatientCount { get; set; }
+        public int CompanyPatientCount { get; set; }
+        public int CrossConsultantPatCount { get; set; }
+        public int NewPatientCount { get; set; }
+        public int OldPatientCount { get; set; }
         public int TotalVisitCount { get; set; }
     }
-
-    public class IPAdmissCountList
-    {
-        public int? CompanyPatientCount { get; set; }
-        public int? OPToIPConvertCount { get; set; }
-        public int TotalAdmissionCount { get; set; }
-    }
-
-    public class DashboardConversationContext
-    {
-        public string LastIntent { get; set; }
-        public string LastModule { get; set; }
-
-        public DateTime? FromDate { get; set; }
-        public DateTime? ToDate { get; set; }
-
-        public string LastLanguage { get; set; }
-    }
-
-    public class AIReplyModel
-    {
-        public string Id { get; set; }
-        public string Role { get; set; }
-        public string Text { get; set; }
-        public string Language { get; set; }
-        public DateTime CreatedAt { get; set; }
-
-        public AIMenuResponse MenuData { get; set; }
-    }
-
-    public class AIResponseModel
-    {
-        public string Answer { get; set; }
-        public string SourceLabel { get; set; }
-
-        public AIMenuResponse MenuData { get; set; }
-    }
-
-    public class AIMenuResponse
-    {
-        public List<MenuMasterModel> MenuItems { get; set; }
-    }
-
-    public class MenuMasterModel
-    {
-        public string LinkName { get; set; }
-        public string LinkAction { get; set; }
-    }
-
-    ////public class AIChatResponse
-    ////{
-    ////    public string ConversationId { get; set; }
-
-    ////    public ReplyModel Reply { get; set; }
-
-    ////    public List<SourceModel> Sources { get; set; }
-    ////}
-
-    ////public class ReplyModel
-    ////{
-    ////    public string Id { get; set; }
-    ////    public string Role { get; set; }
-    ////    public string Text { get; set; }
-    ////    public string Language { get; set; }
-    ////    public DateTime CreatedAt { get; set; }
-    ////}
-
 }

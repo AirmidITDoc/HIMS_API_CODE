@@ -34,18 +34,6 @@ namespace HIMS.Core.Domain.AIAssistant
         public AiAssistantReplyResult Reply { get; set; } = new();
         public List<AiAssistantSourceResult> Sources { get; set; } = new();
         public string RequestId { get; set; } = string.Empty;
-        public AiAssistantMenuResponse? MenuData { get; set; }
-    }
-
-    public class AiAssistantMenuResponse
-    {
-        public List<AiAssistantMenuItemResult> MenuItems { get; set; } = new();
-    }
-
-    public class AiAssistantMenuItemResult
-    {
-        public string LinkName { get; set; } = string.Empty;
-        public string LinkAction { get; set; } = string.Empty;
     }
 
     public class AiAssistantReplyResult
