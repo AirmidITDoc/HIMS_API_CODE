@@ -1045,6 +1045,8 @@ namespace HIMS.Services.Common
                         objItem1.CreatedDate = AppTime.Now;
                         
                         _context.AddCharges.Add(objItem1);
+                    objItem1.CreatedDate = AppTime.Now;
+                    _context.AddCharges.Add(objItem1);
                         await _context.SaveChangesAsync();
 
                         // Bill Details Code
