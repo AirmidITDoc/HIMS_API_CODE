@@ -33,7 +33,7 @@ namespace HIMS.API.Models.Pathology
             RuleFor(x => x.UnitId).NotNull().NotEmpty().WithMessage("UnitId is required");
             RuleFor(x => x.PrefixId).NotNull().NotEmpty().WithMessage("PrefixId is required");
             RuleFor(x => x.GenderId).NotNull().NotEmpty().WithMessage("GenderId is required");
-            RuleFor(x => x.PatientName).NotNull().NotEmpty().WithMessage("PatientName is required");
+            //RuleFor(x => x.PatientName).NotNull().NotEmpty().WithMessage("PatientName is required");
             RuleFor(x => x.MobileNo).NotNull().NotEmpty().WithMessage("MobileNo is required");
             RuleFor(x => x.AgeYear).NotNull().NotEmpty().WithMessage("AgeYear is required");
             RuleFor(x => x.TotalAmount).NotNull().NotEmpty().WithMessage("TotalAmount is required");
