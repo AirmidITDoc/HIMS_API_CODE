@@ -210,7 +210,7 @@ namespace HIMS.API.Controllers.Pathology
                 model.CreatedBy = CurrentUserId;
                 model.ModifiedDate = AppTime.Now;
                 model.ModifiedBy = CurrentUserId;
-                await _ILabPatientRegistrationService.InsertAsyncSP(model, model2, objPayment, ObjPackagecharge, ObjTPayment, CurrentUserId, CurrentUserName);
+                await _ILabPatientRegistrationService.InsertAsyncSP(model, model2, objPayment, ObjPackagecharge, ObjTPayment, obj.LabPatientRegistration.PatientUserId ?? 0, CurrentUserId, CurrentUserName);
             }
             else
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
@@ -218,7 +218,7 @@ namespace HIMS.API.Controllers.Pathology
         }
         [HttpPost("PatientRegistrationPaidBill")]
         [Permission(PageCode = "LabPatientRegistration", Permission = PagePermission.Add)]
-       
+        //[AllowAnonymous]
         public async Task<ApiResponse> InsertPaidBill(LabRegistrationModels obj)
         {
             TLabPatientRegistration model = obj.LabPatientRegistration.MapTo<TLabPatientRegistration>();
@@ -233,7 +233,7 @@ namespace HIMS.API.Controllers.Pathology
                 model.CreatedBy = CurrentUserId;
                 model.ModifiedDate = AppTime.Now;
                 model.ModifiedBy = CurrentUserId;
-                await _ILabPatientRegistrationService.InsertPaidBillAsync(model, model2, objPayment, ObjPackagecharge, ObjTPayment, CurrentUserId, CurrentUserName);
+                await _ILabPatientRegistrationService.InsertPaidBillAsync(model, model2, objPayment, ObjPackagecharge, ObjTPayment, obj.LabPatientRegistration.PatientUserId??0, CurrentUserId, CurrentUserName);
             }
             else
                 return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");

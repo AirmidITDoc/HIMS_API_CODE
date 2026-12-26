@@ -361,7 +361,7 @@ namespace HIMS.API.Controllers.Login
                 Source = "Lab",
                 RecordId = profile.PatientUserId,
                 LabPatientId = profile.LabPatientId,
-                LabPatRegId = profile.PatientRegId,
+                LabPatRegId = profile.LabPatientId,
                 UnitId = profile.UnitId,
                 FirstName = profile.FirstName,
                 MiddleName = profile.MiddleName,
