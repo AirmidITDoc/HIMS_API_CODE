@@ -65,17 +65,19 @@ namespace HIMS.API.Controllers.Pathology
         }
 
         [HttpPost("Update")]
-        //[Permission(PageCode = "Coupon", Permission = PagePermission.Edit)]
-        [AllowAnonymous]
-        public async Task<ApiResponse> Update(ChargesServiceDetUpdateModel obj)
+        [Permission(PageCode = "Coupon", Permission = PagePermission.Edit)]
+        //[AllowAnonymous]
+        public async Task<ApiResponse> Update(List<ChargesServiceDetUpdateModel> obj)
         {
-            TChargesServiceDetDet model = obj.MapTo<TChargesServiceDetDet>();
-            if (obj.BillNo != 0)
+            if (obj.Any(x => x.BillNo == 0))
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
+
+            foreach (var item in obj)
             {
+                TChargesServiceDetDet model = item.MapTo<TChargesServiceDetDet>();
+
                 await _ICouponService.Update(model, CurrentUserId, CurrentUserName);
             }
-            else
-                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
 
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record Updated successfully.");
         }
