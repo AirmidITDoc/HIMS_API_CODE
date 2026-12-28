@@ -31,5 +31,6 @@ namespace HIMS.Data.Models
         public DateTime? ModifiedDate { get; set; }
         public bool? IsSync { get; set; }
         public string? CoupanMember { get; set; }
+        public long? ParentPatientId { get; set; }
     }
 }
