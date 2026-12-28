@@ -112,6 +112,7 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<ICampMasterService, CampMasterService>();
             services.AddScoped<IBranchService, BranchService>();
             services.AddScoped<ILabApprovalService, LabApprovalService>();
+            services.AddScoped<ILabSmartReportService, LabSmartReportService>();
             services.AddScoped<IHomeCollectionService, HomeCollectionService>();
             services.AddScoped<IPurchaseRequisitionService, PurchaseRequisitionService>();
             services.AddScoped<IPathDispatchReportHistoryService, PathDispatchReportHistoryService>();

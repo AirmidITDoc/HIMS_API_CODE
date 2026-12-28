@@ -1,0 +1,23 @@
+@baseUrl = http://localhost:5251/api/v1
+@accessToken = replace-with-development-bearer-token
+@reportId = 1
+
+### Load approved reports for the current unit and an explicit date range
+GET {{baseUrl}}/LabSmartReport/candidates?fromDate=2026-12-01&toDate=2026-12-31
+Authorization: Bearer {{accessToken}}
+X-Unit-Id: 1
+
+### Reject an invalid reversed date range
+GET {{baseUrl}}/LabSmartReport/candidates?fromDate=2026-12-31&toDate=2026-12-01
+Authorization: Bearer {{accessToken}}
+X-Unit-Id: 1
+
+### Load parameter results for an approved report in the current unit
+GET {{baseUrl}}/LabSmartReport/results?reportIds={{reportId}}
+Authorization: Bearer {{accessToken}}
+X-Unit-Id: 1
+
+### Reject an invalid report identifier
+GET {{baseUrl}}/LabSmartReport/results?reportIds=0
+Authorization: Bearer {{accessToken}}
+X-Unit-Id: 1
