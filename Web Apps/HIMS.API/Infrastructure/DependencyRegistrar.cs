@@ -241,6 +241,7 @@ namespace HIMS.API.Infrastructure
             services.AddScoped<ITrustMembershipRegService, TrustMemberRegService>();
             services.AddScoped<IPatientAbhaInformationService, PatientAbhaInformationService>();
             services.AddScoped<ISiteDescriptionService, SiteDescriptionService>();
+            services.AddScoped<ILabRegistrationService, LabRegistrationService>();
 
 
 
