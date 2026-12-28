@@ -213,7 +213,8 @@ namespace HIMS.API.Controllers.Login
         }
 
         [HttpPost("Updatepassword")]
-        [Permission(PageCode = "Login|Administration", Permission = PagePermission.Add)]
+        //[Permission(PageCode = "Login|Administration|Dashboard", Permission = PagePermission.Edit)]
+        [AllowAnonymous]
         public async Task<ApiResponse> UpdatepassAsync(ChangePassword obj)
         {
             if (obj.UserId == 0 || string.IsNullOrWhiteSpace(obj.UserName) || string.IsNullOrWhiteSpace(obj.Password))
@@ -235,6 +236,7 @@ namespace HIMS.API.Controllers.Login
             await _ILoginService.updatepassAsync(model, CurrentUserId, CurrentUserName);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Password updated successfully.");
         }
+
         //[HttpPut("updatepassword/{id:int}")]
         ////[Permission(PageCode = "Login", Permission = PagePermission.Edit)]
         //public async Task<ApiResponse> updatepassAsync(ChangePassword obj)
