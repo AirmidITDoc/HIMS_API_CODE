@@ -592,7 +592,7 @@ namespace HIMS.Services.Dashboard
         public async Task<DailyDashBoardOpSubModule> GetDailyDashBoardOPSubModuleDashBoard(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             DatabaseHelper sql = new();
-            SqlParameter[] para = new SqlParameter[1];
+            SqlParameter[] para = new SqlParameter[3];
             para[0] = new SqlParameter("@UnitId", SqlDbType.Int) { Value = UnitId };
             para[1] = new SqlParameter("@FromDate", SqlDbType.DateTime) { Value = FromDate };
             para[2] = new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = ToDate };

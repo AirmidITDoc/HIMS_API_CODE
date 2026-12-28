@@ -48,6 +48,7 @@ namespace HIMS.Data.Models
         public DateTime? CollectionTimeFrom { get; set; }
         public DateTime? CollectionTimeTo { get; set; }
         public string? StatusLabel { get; set; }
+        public string? IsMobile { get; set; }
 
         public virtual ICollection<THomeCollectionServiceDetail> THomeCollectionServiceDetails { get; set; }
     }

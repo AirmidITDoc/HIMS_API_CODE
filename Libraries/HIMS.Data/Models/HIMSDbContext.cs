@@ -15227,6 +15227,10 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.IsCancelledDate).HasColumnType("datetime");
 
+                entity.Property(e => e.IsMobile)
+                    .HasMaxLength(10)
+                    .IsFixedLength();
+
                 entity.Property(e => e.LastName).HasMaxLength(50);
 
                 entity.Property(e => e.Location).HasMaxLength(255);
@@ -16006,6 +16010,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.EmailId).HasMaxLength(255);
 
                 entity.Property(e => e.FirstName).HasMaxLength(100);
+
+                entity.Property(e => e.IsMobile).HasMaxLength(50);
 
                 entity.Property(e => e.LabRequestNo).HasMaxLength(100);
 
