@@ -287,7 +287,7 @@ namespace HIMS.API.Controllers.Login
             patientUser.LastLoginAtUtc = utcNow;
             patientUser.ModifiedAtUtc = utcNow;
             patientUser.PatientRegId = homeCollectionPatient?.PatientRegId ?? patientUser.PatientRegId;
-            patientUser.LabPatientId = labPatient?.LabPatientId ?? patientUser.LabPatientId;
+           // patientUser.LabPatientId = labPatient?.LabPatientId ?? patientUser.LabPatientId;
             if (otpDetails != null)
             {
                 otpDetails.Verified = true;
