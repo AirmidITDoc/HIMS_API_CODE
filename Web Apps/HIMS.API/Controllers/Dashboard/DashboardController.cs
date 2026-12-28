@@ -77,19 +77,18 @@ namespace HIMS.API.Controllers.Dashboard
             var data = await _IDashboardService.GetFinancialDashBoard(UnitId, FromDate, ToDate);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Financial DashBoard", data);
         }
-        [HttpGet("DailyDashBoardIPSubModule-dashboard")]
 
-        [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
-        public async Task<ApiResponse> DailyDashBoardIPSubModuleDashBoard(int storId)
+        [HttpGet("DailyDashBoardIPSubModule-dashboard")]
+        [AnyPermission(Permission = PagePermission.View)]
+        public async Task<ApiResponse> DailyDashBoardIPSubModuleDashBoard(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             //int UnitId = Context.UnitId;
-            var data = await _IDashboardService.GetDailyDashBoardIPSubModuleDashBoard(storId);
+            var data = await _IDashboardService.GetDailyDashBoardIPSubModuleDashBoard(UnitId, FromDate, ToDate);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "DailyDashBoardIPSubModule DashBoard", data);
         }
 
         [HttpGet("radiology-dashboard")]
         [AnyPermission(Permission = PagePermission.View)]
-        //[Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
         public async Task<ApiResponse> Radiology(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             // int UnitId = Context.UnitId;
@@ -163,11 +162,10 @@ namespace HIMS.API.Controllers.Dashboard
 
 
         [HttpGet("DailyDashBoardOPSubModule-dashboard")]
-        //[Permission(PageCode = "Dashboard", Permission = Permission.View)]
-        [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
-        public async Task<ApiResponse> DailyDashBoardOPSubModuleDashBoard(int UnitId)
+        [AllowAnonymous]
+        public async Task<ApiResponse> DailyDashBoardOPSubModuleDashBoard(int UnitId, DateTime FromDate, DateTime ToDate)
         {
-            var data = await _IDashboardService.GetDailyDashBoardOPSubModuleDashBoard(UnitId);
+            var data = await _IDashboardService.GetDailyDashBoardOPSubModuleDashBoard(UnitId, FromDate, ToDate);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "DailyDashBoard OP SubModule DashBoard", data);
         }
 
@@ -188,7 +186,6 @@ namespace HIMS.API.Controllers.Dashboard
 
 
         [HttpGet("Mobile-Financial-Dashboard")]
-        //[Permission(PageCode = "Administration", Permission = PagePermission.View)]
         [AllowAnonymous]
         public async Task<ApiResponse> FinancialDashboard(int UnitId, DateTime FromDate, DateTime ToDate, int OPIPType = 2)
         {
@@ -208,8 +205,6 @@ namespace HIMS.API.Controllers.Dashboard
 
         [HttpGet("physio-dashboard")]
         [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
-       
-       
         public async Task<ApiResponse> PhysioDashboard(DateTime? FromDate = null, DateTime? ToDate = null, int? UnitId = null, int TopRows = 8)
         {
             var data = await _IDashboardService.GetPhysioDashboard(FromDate, ToDate, UnitId, TopRows);

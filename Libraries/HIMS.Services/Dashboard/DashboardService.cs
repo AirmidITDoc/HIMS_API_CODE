@@ -253,16 +253,24 @@ namespace HIMS.Services.Dashboard
                 WeeklyTestReport = data.Item8 ?? new List<WeeklyTestReport>()
             };
         }
-        public async Task<DailyDashBoardIPSubModule> GetDailyDashBoardIPSubModuleDashBoard(int storId)
+        public async Task<DailyDashBoardIPSubModule> GetDailyDashBoardIPSubModuleDashBoard(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             DatabaseHelper sql = new();
 
-            SqlParameter[] para = new SqlParameter[1];
+            SqlParameter[] para = new SqlParameter[3];
 
-            para[0] = new SqlParameter("@StorId", SqlDbType.BigInt)
+            para[0] = new SqlParameter("@UnitId", SqlDbType.BigInt)
             {
-                Value = storId
+                Value = UnitId
             };
+            para[1] = new SqlParameter("@FromDate", SqlDbType.DateTime)
+            {
+                Value = FromDate
+            };
+            para[2] = new SqlParameter("@ToDate", SqlDbType.DateTime)
+            {
+                Value = ToDate
+            };  
 
             var data = await sql.Get13ResultsFromSp<TodayvsYesterdayModel, IPBillCashCreditModel, IPCollectionModel, RevenueCollectionModel, AdmissionAgeWiseModel, CompanyWiseCountModel, ReferDoctorWiseCountModel, DoctorWiseCountModel, DepartmentWiseDischargeRevenueModel, WardWiseOccupancyModel, DischargeCountTrendModel, RevenueTrendModel, AdmissionTrendModel>("ps_Daily_DashBoard_IP_SubModule_OverView", para);
 
@@ -581,11 +589,13 @@ namespace HIMS.Services.Dashboard
         }
 
 
-        public async Task<DailyDashBoardOpSubModule> GetDailyDashBoardOPSubModuleDashBoard(int UnitId)
+        public async Task<DailyDashBoardOpSubModule> GetDailyDashBoardOPSubModuleDashBoard(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             DatabaseHelper sql = new();
             SqlParameter[] para = new SqlParameter[1];
             para[0] = new SqlParameter("@UnitId", SqlDbType.Int) { Value = UnitId };
+            para[1] = new SqlParameter("@FromDate", SqlDbType.DateTime) { Value = FromDate };
+            para[2] = new SqlParameter("@ToDate", SqlDbType.DateTime) { Value = ToDate };
 
             var data = await sql.Get10ResultsFromSp<
                 OpTopCountersModel,
