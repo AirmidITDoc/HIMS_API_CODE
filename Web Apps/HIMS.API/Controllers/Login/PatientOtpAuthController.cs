@@ -308,11 +308,10 @@ namespace HIMS.API.Controllers.Login
         [HttpGet("profiles")]
         [HttpGet("/api/v{version:apiVersion}/mobile/patient/profiles")]
         [Authenticated]
-        //[AllowAnonymous]
-        
+
         public async Task<IActionResult> GetPatientProfiles()
         {
-            string mobileNumber = User.FindFirst("mobile")?.Value ?? string.Empty;
+            string mobileNumber =  User.FindFirst("mobile")?.Value ?? string.Empty;
             if (string.IsNullOrWhiteSpace(mobileNumber))
                 return Unauthorized();
 
@@ -334,6 +333,10 @@ namespace HIMS.API.Controllers.Login
                 .AsNoTracking()
                 .Where(x => x.MobileNo == mobileNumber)
                 .ToListAsync();
+            var registeredProfiles = await _db.TLabPatientRegisteredMasters
+            .AsNoTracking()
+            .Where(x => x.ParentPatientId == patientUser.PatientUserId)
+            .ToListAsync();
 
             //var profiles = homeCollectionProfiles.Select(profile => new PatientProfileOption
             //    {
@@ -355,7 +358,7 @@ namespace HIMS.API.Controllers.Login
             //            ? patientUser.LastLoginAtUtc
             //            : null
             //    })
-            var profiles = (labProfiles.Select(profile => new PatientProfileOption
+            var profiles = labProfiles.Select(profile => new PatientProfileOption
             {
                 ProfileId = $"Lab-{profile.PatientUserId}",
                 Source = "Lab",
@@ -375,10 +378,37 @@ namespace HIMS.API.Controllers.Login
                 PrefixId = profile.PrefixId,
                 GenderId = profile.GenderId,
                 LastActivityAtUtc = profile.ModifiedAtUtc ?? profile.CreatedAtUtc 
-            }))
-                .OrderByDescending(profile => profile.LastActivityAtUtc ?? DateTime.MinValue)
-                .ThenByDescending(profile => profile.RecordId)
-                .ToList();
+            }).ToList();
+
+            profiles.AddRange(registeredProfiles.Select(profile => new PatientProfileOption
+            {
+                ProfileId = $"LabReg-{profile.ParentPatientId}",
+                Source = "Lab",
+                RecordId = profile.ParentPatientId ?? 0,
+                LabPatientId = profile.LabPatRegId,
+                LabPatRegId = profile.LabPatRegId,
+                UnitId = (int)(profile.UnitId ?? 0),
+                FirstName = profile.FirstName,
+                MiddleName = profile.MiddleName,
+                LastName = profile.LastName,
+                MobileNo = profile.MobileNo,
+                DateOfBirth = profile.DateofBirth,
+                AgeYear = long.TryParse(profile.AgeYear, out var ageYear) ? ageYear : null,
+                AgeMonth = long.TryParse(profile.AgeMonth, out var ageMonth) ? ageMonth : null,
+                AgeDay = long.TryParse(profile.AgeDay, out var ageDay) ? ageDay : null,
+                Address = profile.Address,
+                PrefixId = profile.PrefixId,
+                GenderId = profile.GenderId,
+                LastActivityAtUtc = profile.ModifiedDate ?? profile.CreatedDate
+            }));
+
+            profiles = profiles
+            .OrderByDescending(x => x.LastActivityAtUtc ?? DateTime.MinValue)
+            .ThenByDescending(x => x.RecordId)
+            .ToList();
+            //.OrderByDescending(profile => profile.LastActivityAtUtc ?? DateTime.MinValue)
+            //.ThenByDescending(profile => profile.RecordId)
+            //.ToList();
 
             if (profiles.Count > 0)
             {
