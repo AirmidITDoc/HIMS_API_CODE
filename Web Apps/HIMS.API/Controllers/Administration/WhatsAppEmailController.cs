@@ -29,7 +29,8 @@ namespace HIMS.API.Controllers.Administration
         public async Task<ApiResponse> Posts(WhatsAppModel obj)
         {
             TWhatsAppSmsOutgoing model = obj.MapTo<TWhatsAppSmsOutgoing>();
-
+            //long UnitId = Context.UnitId;
+            //long StoreId = Context.StoreId;
             if (obj.SmsoutGoingId == 0)
             {
                 model.CreatedBy = CurrentUserId;

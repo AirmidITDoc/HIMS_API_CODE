@@ -53,5 +53,6 @@ namespace HIMS.Data.Models
         public string? AllergyRemark { get; set; }
         public long? RouteId { get; set; }
         public long? MethodId { get; set; }
+        public string? ExternalReferDoctor { get; set; }
     }
 }

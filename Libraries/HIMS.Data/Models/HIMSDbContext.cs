@@ -41,6 +41,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<CompanyMaster> CompanyMasters { get; set; } = null!;
         public virtual DbSet<CompanyTypeMaster> CompanyTypeMasters { get; set; } = null!;
         public virtual DbSet<ConfigSetting> ConfigSettings { get; set; } = null!;
+        public virtual DbSet<DatabaseTableChangeLog> DatabaseTableChangeLogs { get; set; } = null!;
         public virtual DbSet<DbGenderMaster> DbGenderMasters { get; set; } = null!;
         public virtual DbSet<DbPrefixMaster> DbPrefixMasters { get; set; } = null!;
         public virtual DbSet<DbPurposeMaster> DbPurposeMasters { get; set; } = null!;
@@ -217,6 +218,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<MConsentMaster> MConsentMasters { get; set; } = null!;
         public virtual DbSet<MConstant> MConstants { get; set; } = null!;
         public virtual DbSet<MCountryMaster> MCountryMasters { get; set; } = null!;
+        public virtual DbSet<MCouponTemplateDetail> MCouponTemplateDetails { get; set; } = null!;
         public virtual DbSet<MCreditReasonMaster> MCreditReasonMasters { get; set; } = null!;
         public virtual DbSet<MCurrencyMaster> MCurrencyMasters { get; set; } = null!;
         public virtual DbSet<MDepartmentMaster> MDepartmentMasters { get; set; } = null!;
@@ -1704,6 +1706,27 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.RegNo).HasMaxLength(20);
 
                 entity.Property(e => e.RegPrefix).HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<DatabaseTableChangeLog>(entity =>
+            {
+                entity.ToTable("DatabaseTableChangeLog");
+
+                entity.Property(e => e.ChangeDate).HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.EventDetails).HasColumnType("xml");
+
+                entity.Property(e => e.EventType).HasMaxLength(100);
+
+                entity.Property(e => e.HostName).HasMaxLength(256);
+
+                entity.Property(e => e.LoginName).HasMaxLength(256);
+
+                entity.Property(e => e.SchemaName).HasMaxLength(256);
+
+                entity.Property(e => e.Sqlcommand).HasColumnName("SQLCommand");
+
+                entity.Property(e => e.TableName).HasMaxLength(256);
             });
 
             modelBuilder.Entity<DbGenderMaster>(entity =>
@@ -7301,6 +7324,27 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
             });
 
+            modelBuilder.Entity<MCouponTemplateDetail>(entity =>
+            {
+                entity.HasKey(e => e.CouponTemplateId);
+
+                entity.ToTable("M_CouponTemplateDetails");
+
+                entity.Property(e => e.CouponDescription).HasMaxLength(255);
+
+                entity.Property(e => e.CouponName).HasMaxLength(255);
+
+                entity.Property(e => e.CouponPrice).HasColumnType("money");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.DiscAmount).HasColumnType("money");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Price).HasColumnType("money");
+            });
+
             modelBuilder.Entity<MCreditReasonMaster>(entity =>
             {
                 entity.HasKey(e => e.CreditId);
@@ -12042,6 +12086,8 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.PackageMedicineAmount).HasColumnType("money");
 
+                entity.Property(e => e.PackageType).HasMaxLength(100);
+
                 entity.Property(e => e.ServiceName).HasMaxLength(200);
 
                 entity.Property(e => e.ServiceShortDesc).HasMaxLength(200);
@@ -15227,6 +15273,10 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.IsCancelledDate).HasColumnType("datetime");
 
+                entity.Property(e => e.IsMobile)
+                    .HasMaxLength(10)
+                    .IsFixedLength();
+
                 entity.Property(e => e.LastName).HasMaxLength(50);
 
                 entity.Property(e => e.Location).HasMaxLength(255);
@@ -16006,6 +16056,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.EmailId).HasMaxLength(255);
 
                 entity.Property(e => e.FirstName).HasMaxLength(100);
+
+                entity.Property(e => e.IsMobile).HasMaxLength(50);
 
                 entity.Property(e => e.LabRequestNo).HasMaxLength(100);
 
@@ -19702,6 +19754,8 @@ namespace HIMS.Data.Models
                     .IsUnicode(false);
 
                 entity.Property(e => e.Examination).HasMaxLength(500);
+
+                entity.Property(e => e.ExternalReferDoctor).HasMaxLength(100);
 
                 entity.Property(e => e.Height).HasMaxLength(10);
 
