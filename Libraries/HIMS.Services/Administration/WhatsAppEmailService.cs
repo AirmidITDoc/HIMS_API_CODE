@@ -72,7 +72,8 @@ namespace HIMS.Services.Administration
                         BaseUrl = AppSettings.Settings.BaseUrl,
                         StorageBaseUrl = AppSettings.Settings.StorageBaseUrl
                     };
-                    var byteFile = await _reportServices.GetReportSetByProc(model, AppSettings.Settings.PdfTemplatePath);
+                    //var byteFile = await _reportServices.GetReportSetByProc(model, AppSettings.Settings.PdfTemplatePath);
+                    var byteFile = await _reportServices.GetReportSetByProcDB(model, AppSettings.Settings.PdfFontPath, 1, 2);
 
                     if (mType.mPasswordProtectedPdf == true)
                     {

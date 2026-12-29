@@ -41,6 +41,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<CompanyMaster> CompanyMasters { get; set; } = null!;
         public virtual DbSet<CompanyTypeMaster> CompanyTypeMasters { get; set; } = null!;
         public virtual DbSet<ConfigSetting> ConfigSettings { get; set; } = null!;
+        public virtual DbSet<DatabaseTableChangeLog> DatabaseTableChangeLogs { get; set; } = null!;
         public virtual DbSet<DbGenderMaster> DbGenderMasters { get; set; } = null!;
         public virtual DbSet<DbPrefixMaster> DbPrefixMasters { get; set; } = null!;
         public virtual DbSet<DbPurposeMaster> DbPurposeMasters { get; set; } = null!;
@@ -1705,6 +1706,27 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.RegNo).HasMaxLength(20);
 
                 entity.Property(e => e.RegPrefix).HasMaxLength(20);
+            });
+
+            modelBuilder.Entity<DatabaseTableChangeLog>(entity =>
+            {
+                entity.ToTable("DatabaseTableChangeLog");
+
+                entity.Property(e => e.ChangeDate).HasDefaultValueSql("(sysdatetime())");
+
+                entity.Property(e => e.EventDetails).HasColumnType("xml");
+
+                entity.Property(e => e.EventType).HasMaxLength(100);
+
+                entity.Property(e => e.HostName).HasMaxLength(256);
+
+                entity.Property(e => e.LoginName).HasMaxLength(256);
+
+                entity.Property(e => e.SchemaName).HasMaxLength(256);
+
+                entity.Property(e => e.Sqlcommand).HasColumnName("SQLCommand");
+
+                entity.Property(e => e.TableName).HasMaxLength(256);
             });
 
             modelBuilder.Entity<DbGenderMaster>(entity =>
@@ -7308,6 +7330,23 @@ namespace HIMS.Data.Models
 
                 entity.ToTable("M_CouponTemplateDetails");
 
+                entity.Property(e => e.CouponDescription).HasMaxLength(255);
+
+                entity.Property(e => e.CouponName).HasMaxLength(255);
+
+                entity.Property(e => e.CouponPrice).HasColumnType("money");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+            });
+
+            modelBuilder.Entity<MCouponTemplateDetail>(entity =>
+            {
+                entity.HasKey(e => e.CouponTemplateId);
+
+                entity.ToTable("M_CouponTemplateDetails");
+
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.DiscAmount).HasColumnType("money");
@@ -12057,6 +12096,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.PackageIcudays).HasColumnName("PackageICUDays");
 
                 entity.Property(e => e.PackageMedicineAmount).HasColumnType("money");
+
+                entity.Property(e => e.PackageType).HasMaxLength(100);
 
                 entity.Property(e => e.ServiceName).HasMaxLength(200);
 
