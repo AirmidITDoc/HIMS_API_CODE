@@ -27973,6 +27973,140 @@ namespace HIMS.Services.Report
                 html = html.Replace("{{AdmittedDoctor2}}", dt.GetColValue("AdmittedDoctor2"));
                 html = html.Replace("{{LoginUserSurname}}", dt.GetColValue("LoginUserSurname"));
             }
+            if (model.Mode == "App_OPSticker")
+            {
+                title = "Patient Detail Sticker";
+                var dt = GetDataBySp(model, "ps_rpt_AppointmentOPPrint");
+                var objTemplate = await _IBarcodeConfigService.GetConfigByCode("App_OPSticker");
+                html = objTemplate?.TemplateBody ?? "";
+                html = html.Replace("{{QrCode}}", Utilities.Utils.GetQrCodeBase64(dt.GetColValue("OPDNo")));
+                html = html.Replace("{{PatientName}}", dt.GetColValue("PatientName"));
+                html = html.Replace("{{RegNo}}", dt.GetColValue("RegNo"));
+                html = html.Replace("{{AgeGender}}", dt.GetColValue("AgeGender"));
+                html = html.Replace("{{DoctorName}}", dt.GetColValue("DoctorName"));
+                html = html.Replace("{{OPDNo}}", dt.GetColValue("OPDNo"));
+                html = html.Replace("{{VisitTime}}", dt.GetColValue("VisitTime").ConvertToDateString("dd/MM/yyyy | hh:mm tt"));
+
+
+                html = html.Replace("{{GenderName}}", dt.GetColValue("GenderName"));
+                html = html.Replace("{{AgeYear}}", dt.GetColValue("AgeYear"));
+                html = html.Replace("{{AgeMonth}}", dt.GetColValue("AgeMonth"));
+                html = html.Replace("{{AgeDay}}", dt.GetColValue("AgeDay"));
+                //html = html.Replace("{{OPDNo}}", dt.GetColValue("OPDNo"));
+                html = html.Replace("{{ConsultantDoctorName}}", dt.GetColValue("ConsultantDoctorName"));
+                html = html.Replace("{{Address}}", dt.GetColValue("Address"));
+                html = html.Replace("{{Expr1}}", dt.GetColValue("Expr1"));
+                html = html.Replace("{{MobileNo}}", dt.GetColValue("MobileNo"));
+                html = html.Replace("{{RoomName}}", dt.GetColValue("RoomName"));
+                html = html.Replace("{{BedName}}", dt.GetColValue("BedName"));
+                html = html.Replace("{{CompanyName}}", dt.GetColValue("CompanyName"));
+                html = html.Replace("{{DepartmentName}}", dt.GetColValue("DepartmentName"));
+                html = html.Replace("{{IsMLC}}", dt.GetColValue("IsMLC"));
+                html = html.Replace("{{AdmittedDoctor2}}", dt.GetColValue("AdmittedDoctor2"));
+                html = html.Replace("{{LoginUserSurname}}", dt.GetColValue("LoginUserSurname"));
+            }
+
+
+            if (model.Mode == "App_OPBillPrint")
+            {
+                title = "APP OP Bill Sticker Print";
+
+                var dt = GetDataBySp(model, "ps_OPBill_Sticker_Print");
+                var objTemplate = await _IBarcodeConfigService.GetConfigByCode("App_OPBillPrint");
+                string template = objTemplate?.TemplateBody ?? "";
+
+                DataRow row = dt.Rows[0];
+
+                template = template.Replace("{{HospitalName}}", row["HospitalName"]?.ToString());
+                string address = (row["HospitalAddress"]?.ToString() ?? "")
+                .Replace("\r\n", "<br>")
+                .Replace("\n", "<br>")
+                .Replace(@"\r\n", "<br>");
+                template = template.Replace("{{HospitalAddress}}", address);
+                //template = template.Replace("{{HospitalAddress}}", row["HospitalAddress"]?.ToString());
+                template = template.Replace("{{PBillNo}}", row["PBillNo"]?.ToString());
+                template = template.Replace("{{BillDate}}", Convert.ToDateTime(row["BillDate"]).ToString("dd/MM/yyyy"));
+                template = template.Replace("{{PatientName}}", row["PatientName"]?.ToString());
+                template = template.Replace("{{BillAmount}}", Convert.ToDecimal(row["TotalBillAmount"]).ToString("0.00"));
+                template = template.Replace("{{DiscAmount}}", Convert.ToDecimal(row["ConcessionAmt"]).ToString("0.00"));
+                template = template.Replace("{{NetAmount}}", Convert.ToDecimal(row["NetPayableAmt"]).ToString("0.00"));
+                template = template.Replace("{{CashPay}}", Convert.ToDecimal(row["CashAmount"]).ToString("0.00"));
+                template = template.Replace("{{CardPay}}", Convert.ToDecimal(row["CardAmount"]).ToString("0.00"));
+                template = template.Replace("{{OnlinePay}}", Convert.ToDecimal(row["OnlineAmount"]).ToString("0.00"));
+                template = template.Replace("{{ChequePay}}", Convert.ToDecimal(row["ChequeAmount"]).ToString("0.00"));
+                template = template.Replace("{{PaidAmount}}", Convert.ToDecimal(row["PaidAmount"]).ToString("0.00"));
+                template = template.Replace("{{BalanceAmt}}", Convert.ToDecimal(row["BalanceAmt"]).ToString("0.00"));
+
+                // Generate service rows
+                string serviceHtml = "";
+                //int start = template.IndexOf("<tr id=\"ServiceRow\"");
+                int start = template.IndexOf("<tr id=ServiceRow");
+                int end = template.IndexOf("</tr>", start) + 5;
+                string serviceTemplate = template.Substring(start, end - start);
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    serviceHtml += serviceTemplate
+                        .Replace("{{ServiceName}}", r["ServiceName"]?.ToString())
+                        .Replace("{{Qty}}", r["Qty"]?.ToString())
+                        .Replace("{{TotalAmt}}", Convert.ToDecimal(r["ChargesTotalAmount"]).ToString("0.00"));
+                }
+
+                template = template.Replace(serviceTemplate, serviceHtml);
+
+                html += template;
+            }
+
+
+            if (model.Mode == "App_OPBillPrint_POS")
+            {
+                title = "APP OP Bill Sticker Print";
+
+                var dt = GetDataBySp(model, "ps_OPBill_Sticker_Print");
+                var objTemplate = await _IBarcodeConfigService.GetConfigByCode("App_OPBillPrint_POS");
+                string template = objTemplate?.TemplateBody ?? "";
+
+                DataRow row = dt.Rows[0];
+
+                template = template.Replace("{{HospitalName}}", row["HospitalName"]?.ToString());
+                string address = (row["HospitalAddress"]?.ToString() ?? "")
+                .Replace("\r\n", "<br>")
+                .Replace("\n", "<br>")
+                .Replace(@"\r\n", "<br>");
+                template = template.Replace("{{HospitalAddress}}", address);
+                //template = template.Replace("{{HospitalAddress}}", row["HospitalAddress"]?.ToString());
+                template = template.Replace("{{PBillNo}}", row["PBillNo"]?.ToString());
+                template = template.Replace("{{BillDate}}", Convert.ToDateTime(row["BillDate"]).ToString("dd/MM/yyyy"));
+                template = template.Replace("{{PatientName}}", row["PatientName"]?.ToString());
+                template = template.Replace("{{BillAmount}}", Convert.ToDecimal(row["TotalBillAmount"]).ToString("0.00"));
+                template = template.Replace("{{DiscAmount}}", Convert.ToDecimal(row["ConcessionAmt"]).ToString("0.00"));
+                template = template.Replace("{{NetAmount}}", Convert.ToDecimal(row["NetPayableAmt"]).ToString("0.00"));
+                template = template.Replace("{{CashPay}}", Convert.ToDecimal(row["CashAmount"]).ToString("0.00"));
+                template = template.Replace("{{CardPay}}", Convert.ToDecimal(row["CardAmount"]).ToString("0.00"));
+                template = template.Replace("{{OnlinePay}}", Convert.ToDecimal(row["OnlineAmount"]).ToString("0.00"));
+                template = template.Replace("{{ChequePay}}", Convert.ToDecimal(row["ChequeAmount"]).ToString("0.00"));
+                template = template.Replace("{{PaidAmount}}", Convert.ToDecimal(row["PaidAmount"]).ToString("0.00"));
+                template = template.Replace("{{BalanceAmt}}", Convert.ToDecimal(row["BalanceAmt"]).ToString("0.00"));
+
+                // Generate service rows
+                string serviceHtml = "";
+                //int start = template.IndexOf("<tr id=\"ServiceRow\"");
+                int start = template.IndexOf("<tr id=ServiceRow");
+                int end = template.IndexOf("</tr>", start) + 5;
+                string serviceTemplate = template.Substring(start, end - start);
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    serviceHtml += serviceTemplate
+                        .Replace("{{ServiceName}}", r["ServiceName"]?.ToString())
+                        .Replace("{{Qty}}", r["Qty"]?.ToString())
+                        .Replace("{{TotalAmt}}", Convert.ToDecimal(r["ChargesTotalAmount"]).ToString("0.00"));
+                }
+
+                template = template.Replace(serviceTemplate, serviceHtml);
+
+                html += template;
+            }
 
             if (model.Mode == "GRNStickerPrint")
             {
