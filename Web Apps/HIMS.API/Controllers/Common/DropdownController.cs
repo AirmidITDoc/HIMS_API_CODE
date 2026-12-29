@@ -8,6 +8,7 @@ using HIMS.Data.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.VisualBasic;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HIMS.API.Controllers.Common
 {
@@ -137,6 +138,7 @@ namespace HIMS.API.Controllers.Common
         private readonly IGenericService<MPhysioTherapy> _MPhysioTherapy;
         private readonly IGenericService<MPhysioProcedure> _MPhysioProcedure;
 
+        private readonly IGenericService<TPrescription> _TPrescription;
 
 
 
@@ -221,8 +223,8 @@ namespace HIMS.API.Controllers.Common
                               IGenericService<TVaccineInformation> TVaccineInformation,
                               IGenericService<LoginManager> LoginManager,
                               IGenericService<MPhysioTherapy> MPhysioTherapy,
-                              IGenericService<MPhysioProcedure> MPhysioProcedure
-
+                              IGenericService<MPhysioProcedure> MPhysioProcedure,
+                              IGenericService<TPrescription> TPrescription
 
 
 
@@ -352,7 +354,7 @@ namespace HIMS.API.Controllers.Common
             _MFoodPreferenceMaster = MFoodPreferenceMaster;
             _MAllergyMaster = MAllergyMaster;
             _TVaccineInformation = TVaccineInformation;
-
+            _TPrescription = TPrescription;
 
 
 
@@ -364,7 +366,6 @@ namespace HIMS.API.Controllers.Common
         //[Permission(PageCode = "Administration", Permission = PagePermission.View)]
         [AnyPermission(Permission = PagePermission.View)]
         [Route("[action]")]
-        //[Permission]
         public async Task<ActionResult> GetBindDropDown(string mode, int? Id)
         {
             IList<SelectListItem> Result = mode switch
@@ -617,7 +618,7 @@ namespace HIMS.API.Controllers.Common
                 "PhysioMobilityStatus" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioMobility_Status")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
                 "PhysioMuscleStrength" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioMuscle_Strength")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
                 "PhysioRangeOfMotion" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioRangeOfMotion")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
-
+                "ExternalReferDoctor" => (await _TPrescription.GetAll(x => !string.IsNullOrEmpty(x.ExternalReferDoctor))).Select(x => x.ExternalReferDoctor.Trim()).Distinct().Select(x => new { ExternalReferDoctor = x }).ToList().ToDropDown("ExternalReferDoctor", "ExternalReferDoctor"),
                 _ => new List<SelectListItem>()
             };
             return Result.Select(x => new { x.Value, x.Text }).ToResponse("Get Data Successfully."); 

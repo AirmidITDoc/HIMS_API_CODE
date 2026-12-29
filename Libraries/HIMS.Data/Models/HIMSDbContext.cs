@@ -7338,6 +7338,17 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
 
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+            });
+
+            modelBuilder.Entity<MCouponTemplateDetail>(entity =>
+            {
+                entity.HasKey(e => e.CouponTemplateId);
+
+                entity.ToTable("M_CouponTemplateDetails");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
                 entity.Property(e => e.DiscAmount).HasColumnType("money");
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");

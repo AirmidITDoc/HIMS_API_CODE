@@ -10,6 +10,7 @@ using HIMS.Data;
 using HIMS.Data.DTO.IPPatient;
 using HIMS.Data.Models;
 using HIMS.Services.OTManagment;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HIMS.API.Controllers.Emergency
@@ -62,16 +63,15 @@ namespace HIMS.API.Controllers.Emergency
 
 
         [HttpPost("InsertSP")]
-
+        
         [Permission(PageCode = "Emergency", Permission = PagePermission.Add)]
         public ApiResponse Insert(EmergencyModel obj)
         {
             TEmergencyAdm model = obj.MapTo<TEmergencyAdm>();
             if (obj.EmgId == 0)
             {
-                model.EmgDate = Convert.ToDateTime(obj.EmgDate);
-                //model.EmgTime = Convert.ToDateTime(obj.EmgTime);
-                //model.EmgTime = AppTime.Now;
+                model.EmgDate = obj.EmgDate;
+                model.EmgTime = obj.EmgTime;
 
                 model.CreatedBy = CurrentUserId;
                 _EmergencyService.InsertSP(model, CurrentUserId, CurrentUserName);

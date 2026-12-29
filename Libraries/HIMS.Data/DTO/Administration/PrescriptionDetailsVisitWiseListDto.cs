@@ -57,6 +57,6 @@
         public long? MethodId { get; set; }
         public string? RouteName { get; set; }
         public string? MethodName { get; set; }
-
+        public string? ExternalReferDoctor { get; set; }
     }
 }

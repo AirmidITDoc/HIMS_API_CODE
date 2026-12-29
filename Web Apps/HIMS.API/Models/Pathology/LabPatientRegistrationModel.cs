@@ -120,6 +120,7 @@ namespace HIMS.API.Models.Pathology
         public long? SlotId { get; set; }
         public long? EstimateId { get; set; }
         public long? PatientUserId { get; set; }
+        public string IsMobile { get; set; }
 
     }
 

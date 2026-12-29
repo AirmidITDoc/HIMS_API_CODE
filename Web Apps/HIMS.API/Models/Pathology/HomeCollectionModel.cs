@@ -36,6 +36,7 @@ namespace HIMS.API.Models.Pathology
         public string? CollectionTimeFrom { get; set; }
         public string? CollectionTimeTo { get; set; }
         public string? StatusLabel { get; set; }
+        public string IsMobile { get; set; }
 
         public List<HomeCollectionServiceDetailModel> THomeCollectionServiceDetails { get; set; }
 

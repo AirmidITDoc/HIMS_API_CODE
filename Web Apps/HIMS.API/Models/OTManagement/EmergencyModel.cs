@@ -6,7 +6,7 @@ namespace HIMS.API.Models.OTManagement
     {
         public long? RegId { get; set; }
         public DateTime? EmgDate { get; set; }
-        public string? EmgTime { get; set; }
+        public DateTime? EmgTime { get; set; }
         public string? FirstName { get; set; }
         public string? MiddleName { get; set; }
         public string? LastName { get; set; }

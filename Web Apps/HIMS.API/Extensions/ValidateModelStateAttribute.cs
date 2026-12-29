@@ -13,8 +13,18 @@ namespace HIMS.API.Extensions
             //but just those that are required by WS methods
             var parameters = context.ActionDescriptor.Parameters.ToList();
             var queryParameters = context.HttpContext.Request.Query.Keys.ToList();
+            var allowedQueryParameters = parameters
+                .SelectMany(parameter => new[] { parameter.Name }
+                    .Concat(parameter.ParameterType.IsClass &&
+                            parameter.ParameterType != typeof(string)
+                        ? parameter.ParameterType
+                            .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+                            .Select(property => property.Name)
+                        : Array.Empty<string>()))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            if (queryParameters.Count > 0 && queryParameters.Any(queryParameter => !parameters.Any(p => p.Name.Trim().ToLower() == queryParameter.Trim().ToLower())))
+            if (queryParameters.Count > 0 && queryParameters.Any(queryParameter =>
+                    !allowedQueryParameters.Contains(queryParameter.Trim())))
             {
                 context.Result = new BadRequestObjectResult(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Bad Request."));
             }
