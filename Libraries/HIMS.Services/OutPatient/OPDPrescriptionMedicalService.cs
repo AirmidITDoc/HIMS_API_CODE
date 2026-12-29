@@ -171,7 +171,7 @@ namespace HIMS.Services.OutPatient
                     odal.ExecuteNonQueryNew("ps_insert_OPPrescription_1", CommandType.StoredProcedure,"", entity);
                     await _context.LogProcedureExecution(entity, nameof(TPrescription), Convert.ToInt32(modelItem.PrecriptionId), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
 
-                    string[] VDetailEntity = { "VisitId", "FollowupDate", "FollowUpReason", "FollowUpDescription", "FollowUpDepartmentId", "FollowUpDoctorId" };
+                    string[] VDetailEntity = { "VisitId", "FollowupDate", "FollowUpReason", "FollowUpDescription", "FollowUpDepartmentId", "FollowUpDoctorId", "ExternalReferDoctor" };
                     var VEntity = ObjVisitDetail.ToDictionary();
                     foreach (var rProperty in VEntity.Keys.ToList())
                     {

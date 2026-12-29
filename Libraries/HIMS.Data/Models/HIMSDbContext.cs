@@ -217,6 +217,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<MConsentMaster> MConsentMasters { get; set; } = null!;
         public virtual DbSet<MConstant> MConstants { get; set; } = null!;
         public virtual DbSet<MCountryMaster> MCountryMasters { get; set; } = null!;
+        public virtual DbSet<MCouponTemplateDetail> MCouponTemplateDetails { get; set; } = null!;
         public virtual DbSet<MCreditReasonMaster> MCreditReasonMasters { get; set; } = null!;
         public virtual DbSet<MCurrencyMaster> MCurrencyMasters { get; set; } = null!;
         public virtual DbSet<MDepartmentMaster> MDepartmentMasters { get; set; } = null!;
@@ -7299,6 +7300,21 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+            });
+
+            modelBuilder.Entity<MCouponTemplateDetail>(entity =>
+            {
+                entity.HasKey(e => e.CouponTemplateId);
+
+                entity.ToTable("M_CouponTemplateDetails");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.DiscAmount).HasColumnType("money");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Price).HasColumnType("money");
             });
 
             modelBuilder.Entity<MCreditReasonMaster>(entity =>
@@ -21748,6 +21764,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.ConStartTime).HasColumnType("datetime");
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ExternalReferDoctor).HasMaxLength(100);
 
                 entity.Property(e => e.FirstFollowupVisit).HasDefaultValueSql("((0))");
 

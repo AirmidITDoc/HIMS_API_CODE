@@ -62,5 +62,6 @@ namespace HIMS.Data.Models
         public long? FollowUpDepartmentId { get; set; }
         public long? FollowUpDoctorId { get; set; }
         public long? SlotId { get; set; }
+        public string? ExternalReferDoctor { get; set; }
     }
 }
