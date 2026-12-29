@@ -549,8 +549,6 @@ namespace HIMS.API.Controllers.Report
 
                 #endregion
 
-
-
                 #region"Nursing Reports"
 
                 case "DoctorNotesReceipt":
@@ -741,13 +739,14 @@ namespace HIMS.API.Controllers.Report
             }
             // PLEASE COMMENT THE SECOUND UNIITID DECLARATION AND UNCOMMENT THE FIRST ONE WHILE CHECKING FROM SWAGGER AND BEFORE PUSHING CODE UNDO THE CHANGES
       //    long UnitId = 1;
-          long UnitId = Context.UnitId;
+            long UnitId = Context.UnitId;
             model.BaseUrl = AppSettings.Settings.BaseUrl;
             model.StorageBaseUrl = AppSettings.Settings.StorageBaseUrl;
             var byteFile = await _reportService.GetReportSetByProc(model, AppSettings.Settings.PdfFontPath, UnitId);
             return Ok(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Report.", new { base64 = Convert.ToBase64String(byteFile.Item1) }));
         }
-             //OLD 30/11/2026 
+        
+        //OLD 30/11/2026 
         //[HttpPost("ViewReportFromDB")]
         //[AnyPermission(Permission = PagePermission.View)]
         //public async Task<IActionResult> ViewReportFromDB(ReportRequestModel model)
@@ -789,7 +788,7 @@ namespace HIMS.API.Controllers.Report
                 long StoreId = Context.StoreId;
                 model.BaseUrl = AppSettings.Settings.BaseUrl;
                 model.StorageBaseUrl = AppSettings.Settings.StorageBaseUrl;
-
+                
                 byteFile = await _reportService.GetReportSetByProcDB(model, AppSettings.Settings.PdfFontPath, UnitId, StoreId);
 
                 if (byteFile?.Item1 == null || byteFile.Item1.Length < 100)
@@ -881,6 +880,7 @@ namespace HIMS.API.Controllers.Report
             //if (!CommonExtensions.CheckPermission("OPReports", PagePermission.View))
             //    return Unauthorized("You don't have permission to access this report.");
             //model.BaseUrl = Convert.ToString(_configuration["BaseUrl"]);
+
             ReportConfigDto model = new();
             GridRequestModel objGrid = new() { Filters = new List<SearchGrid>() };
             objGrid.Filters.Add(new SearchGrid() { FieldName = "Id", FieldValue = request.ReportId.ToString() });
@@ -912,7 +912,7 @@ namespace HIMS.API.Controllers.Report
                 model.FileName = MReportConfigList[0].ReportFileName;
                 model.vPageOrientation = MReportConfigList[0].ReportPageOrientation;
             }
-            model.StorageBaseUrl = AppSettings.Settings.StorageBaseUrl;
+            model.StorageBaseUrl = AppSettings.Settings.StorageBasePathMISReports;
             var tuple = _reportService.GetNewReportSetByProc(model, StoreId, UnitId);
             string byteFile = Convert.ToBase64String(tuple.Item1);
             return Ok(ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Report.", new { base64 = byteFile }));

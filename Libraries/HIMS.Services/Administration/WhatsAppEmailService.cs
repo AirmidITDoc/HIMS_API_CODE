@@ -70,7 +70,8 @@ namespace HIMS.Services.Administration
                         new() { FieldName = mType.mFieldName, FieldValue = Id.ToString(), OpType = OperatorComparer.Equals }
                     },
                         BaseUrl = AppSettings.Settings.BaseUrl,
-                        StorageBaseUrl = AppSettings.Settings.StorageBaseUrl
+                        //StorageBaseUrl = AppSettings.Settings.StorageBaseUrl
+                        StorageBaseUrl = AppSettings.Settings.StorageBasePathWhatsApp
                     };
                     //var byteFile = await _reportServices.GetReportSetByProc(model, AppSettings.Settings.PdfTemplatePath);
                     var byteFile = await _reportServices.GetReportSetByProcDB(model, AppSettings.Settings.PdfFontPath, 1, 2);
