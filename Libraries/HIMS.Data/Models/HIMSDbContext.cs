@@ -19725,6 +19725,8 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.Examination).HasMaxLength(500);
 
+                entity.Property(e => e.ExternalReferDoctor).HasMaxLength(100);
+
                 entity.Property(e => e.Height).HasMaxLength(10);
 
                 entity.Property(e => e.Instruction).HasMaxLength(200);
@@ -21764,8 +21766,6 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.ConStartTime).HasColumnType("datetime");
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
-
-                entity.Property(e => e.ExternalReferDoctor).HasMaxLength(100);
 
                 entity.Property(e => e.FirstFollowupVisit).HasDefaultValueSql("((0))");
 

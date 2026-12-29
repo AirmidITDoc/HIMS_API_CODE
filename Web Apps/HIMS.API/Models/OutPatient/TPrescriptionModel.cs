@@ -48,6 +48,7 @@ namespace HIMS.API.Models.OutPatient
         public string? AllergyRemark { get; set; }
         public long? RouteId { get; set; }
         public long? MethodId { get; set; }
+        public string? ExternalReferDoctor { get; set; }
 
 
 
@@ -71,7 +72,6 @@ namespace HIMS.API.Models.OutPatient
         public string? FollowUpDescription { get; set; }
         public long? FollowUpDepartmentId { get; set; }
         public long? FollowUpDoctorId { get; set; }
-        public string? ExternalReferDoctor { get; set; }
 
     }
     public class TOPRequestListModel
