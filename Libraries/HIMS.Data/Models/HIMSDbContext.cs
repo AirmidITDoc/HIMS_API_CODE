@@ -12145,9 +12145,17 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.Smsid).HasColumnName("SMSId");
 
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
                 entity.Property(e => e.FieldName).HasMaxLength(50);
 
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
                 entity.Property(e => e.PdfModeName).HasMaxLength(255);
+
+                entity.Property(e => e.Section).HasMaxLength(100);
+
+                entity.Property(e => e.TemplateName).HasMaxLength(100);
 
                 entity.Property(e => e.Type).HasMaxLength(50);
             });
