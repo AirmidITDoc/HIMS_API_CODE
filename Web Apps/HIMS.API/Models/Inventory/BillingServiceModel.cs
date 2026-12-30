@@ -40,7 +40,7 @@ namespace HIMS.API.Models.Inventory
         public bool? IsAllowZeroPrice { get; set; }
         public DateTime? EndDate { get; set; }
         public long? OfferDiscOnService { get; set; }
-        public bool? IsCoupon { get; set; }
+        public string? PackageType { get; set; }
         public DateTime? EffectiveDate { get; set; }
 
         public List<TarrifModel> ServiceMaster { get; set; }
