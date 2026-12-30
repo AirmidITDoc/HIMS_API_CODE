@@ -11,24 +11,28 @@
     <Compile Remove="Controllers\InPatient\**" />
     <Compile Remove="Controllers\NewFolder1\**" />
     <Compile Remove="Models\InPatient\**" />
+    <Compile Remove="Models\Masters\NewFolder\**" />
     <Compile Remove="Models\NewFolder\**" />
     <Compile Remove="Models\OutPatient\NewFolder\**" />
     <Compile Remove="Models\Users\**" />
     <Content Remove="Controllers\InPatient\**" />
     <Content Remove="Controllers\NewFolder1\**" />
     <Content Remove="Models\InPatient\**" />
+    <Content Remove="Models\Masters\NewFolder\**" />
     <Content Remove="Models\NewFolder\**" />
     <Content Remove="Models\OutPatient\NewFolder\**" />
     <Content Remove="Models\Users\**" />
     <EmbeddedResource Remove="Controllers\InPatient\**" />
     <EmbeddedResource Remove="Controllers\NewFolder1\**" />
     <EmbeddedResource Remove="Models\InPatient\**" />
+    <EmbeddedResource Remove="Models\Masters\NewFolder\**" />
     <EmbeddedResource Remove="Models\NewFolder\**" />
     <EmbeddedResource Remove="Models\OutPatient\NewFolder\**" />
     <EmbeddedResource Remove="Models\Users\**" />
     <None Remove="Controllers\InPatient\**" />
     <None Remove="Controllers\NewFolder1\**" />
     <None Remove="Models\InPatient\**" />
+    <None Remove="Models\Masters\NewFolder\**" />
     <None Remove="Models\NewFolder\**" />
     <None Remove="Models\OutPatient\NewFolder\**" />
     <None Remove="Models\Users\**" />
@@ -91,10 +95,6 @@
     <ProjectReference Include="..\..\Libraries\HIMS.Core\HIMS.Core.csproj" />
     <ProjectReference Include="..\..\Libraries\HIMS.Data\HIMS.Data.csproj" />
     <ProjectReference Include="..\..\Libraries\HIMS.Services\HIMS.Services.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Models\Masters\NewFolder\" />
   </ItemGroup>
 
   <ItemGroup>

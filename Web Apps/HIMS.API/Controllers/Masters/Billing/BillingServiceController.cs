@@ -4,6 +4,7 @@ using HIMS.Api.Models.Common;
 using HIMS.API.Extensions;
 using HIMS.API.Models.Administration;
 using HIMS.API.Models.Inventory;
+using HIMS.API.Models.Masters;
 using HIMS.API.Utility;
 using HIMS.Core;
 using HIMS.Core.Domain.Grid;
@@ -12,6 +13,7 @@ using HIMS.Data;
 using HIMS.Data.DTO.OPPatient;
 using HIMS.Data.Models;
 using HIMS.Services.Inventory;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Linq;
 
@@ -36,7 +38,6 @@ namespace HIMS.API.Controllers.Masters.Billing
 
         [HttpPost("BillingList")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
-        //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             IPagedList<BillingServiceDto> BillingList = await _BillingService.GetListAsync(objGrid);
@@ -62,7 +63,6 @@ namespace HIMS.API.Controllers.Masters.Billing
 
         [HttpGet("RadiologyServicesearch")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
-        //[Permission(PageCode = "Appointment", Permission = PagePermission.View)]
         public ApiResponse RadiologyServicesearch(string Keyword)
         {
             var data = _BillingService.RadiologyServicesearch(Keyword);
@@ -161,11 +161,6 @@ namespace HIMS.API.Controllers.Masters.Billing
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Get ServiceList with Group Wise List.", resultList);
         }
 
-
-
-
-
-
         [HttpPut("UpdateDifferTariff")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Edit)]
         public ApiResponse Update(DifferTraiffModel obj)
@@ -230,6 +225,40 @@ namespace HIMS.API.Controllers.Masters.Billing
                 x.IsDocEditable
             }));
         }
+        
+        
+        [HttpPost("CouponTemplateInsert")]
+        //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
+        [AllowAnonymous]
+        public async Task<ApiResponse> InsertCouponTemplate(List<CouponTemplateModel> couponTemplates)
+        {
+            List<MCouponTemplateDetail> models = couponTemplates.MapTo<List<MCouponTemplateDetail>>();
+
+            if (couponTemplates == null || couponTemplates.Count == 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Invalid params");
+
+         
+            await _BillingService.InsertCouponTemplateAsync(models, CurrentUserId, CurrentUserName);
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records added successfully.");
+        }
+
+        [HttpPut("CouponTemplateUpdate")]
+        //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Edit)]
+        [AllowAnonymous]
+        public async Task<ApiResponse> UpdateCouponTemplate(List<CouponTemplateModel> couponTemplates)
+        {
+            List<MCouponTemplateDetail> models = couponTemplates.MapTo<List<MCouponTemplateDetail>>();
+
+            if (couponTemplates == null || couponTemplates.Count == 0)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Invalid params");
+         
+            var updated = await _BillingService.UpdateCouponTemplateAsync(models, CurrentUserId);
+            if (!updated)
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Invalid coupon template IDs");
+
+            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records updated successfully.");
+        }
+
         //Add API
         [HttpPost("PackageDetailsInsert")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
@@ -248,7 +277,6 @@ namespace HIMS.API.Controllers.Masters.Billing
 
         [HttpPost("PackageDetailList")]
         [Permission(PageCode = "BillingServiceMaster|ExternalInvestigation", Permission = PagePermission.Add)]
-        //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
         public async Task<IActionResult> ListD(GridRequestModel objGrid)
         {
             IPagedList<PackageDetListDto> BillingList = await _BillingService.GetListAsyncD(objGrid);

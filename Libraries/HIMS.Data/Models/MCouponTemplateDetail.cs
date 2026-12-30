@@ -6,6 +6,7 @@ namespace HIMS.Data.Models
     public partial class MCouponTemplateDetail
     {
         public long CouponTemplateId { get; set; }
+        public string PackageType { get; set; } = null!;
         public string CouponName { get; set; } = null!;
         public string CouponDescription { get; set; } = null!;
         public int CouponDays { get; set; }

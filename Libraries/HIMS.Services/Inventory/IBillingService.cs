@@ -8,6 +8,8 @@ namespace HIMS.Services.Inventory
     public partial interface IBillingService
     {
         Task InsertAsync(ServiceMaster objService, int UserId, string Username, int OldTariffId);
+        Task InsertCouponTemplateAsync(List<MCouponTemplateDetail> couponTemplates, int CurrentUserId, string CurrentUserName);
+        Task<bool> UpdateCouponTemplateAsync(List<MCouponTemplateDetail> couponTemplates, int CurrentUserId);
         //Task InsertAsyncSP(ServiceMaster objService, int UserId, string Username);
         Task UpdateAsync(ServiceMaster objService, int UserId, string Username, int tariffId,string[]? references);
         Task CancelAsync(ServiceMaster objService, int CurrentUserId, string CurrentUserName);

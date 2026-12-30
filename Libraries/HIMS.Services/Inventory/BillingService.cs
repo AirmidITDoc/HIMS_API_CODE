@@ -1,4 +1,5 @@
 ﻿using HIMS.Core.Domain.Grid;
+using HIMS.Core.Infrastructure;
 using HIMS.Data;
 using HIMS.Data.DataProviders;
 using HIMS.Data.DTO.Inventory;
@@ -52,6 +53,91 @@ namespace HIMS.Services.Inventory
         //    }
         //}
 
+
+        public virtual async Task InsertCouponTemplateAsync(List<MCouponTemplateDetail> couponTemplates, int UserId, string Username)
+        {
+            using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
+
+            foreach (var couponTemplate in couponTemplates)
+            {
+                couponTemplate.CouponTemplateId = 0;
+                couponTemplate.CreatedBy = UserId;
+                couponTemplate.CreatedDate = AppTime.Now;
+                couponTemplate.ModifiedBy = null;
+                couponTemplate.ModifiedDate = null;
+                _context.MCouponTemplateDetails.Add(couponTemplate);
+            }
+
+            await _context.SaveChangesAsync();
+
+            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue);
+            if (serviceData != null)
+            {
+                var service = await _context.ServiceMasters
+                    .FirstOrDefaultAsync(x => x.ServiceId == serviceData.ServiceId);
+
+                if (service == null)
+                    throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
+
+                service.PackageType = serviceData.PackageType;
+                await _context.SaveChangesAsync();
+            }
+            scope.Complete();
+        }
+
+        public virtual async Task<bool> UpdateCouponTemplateAsync(List<MCouponTemplateDetail> couponTemplates, int UserId)
+        {
+            var couponTemplateIds = couponTemplates.Select(x => x.CouponTemplateId).ToList();
+            if (couponTemplateIds.Any(id => id <= 0) || couponTemplateIds.Distinct().Count() != couponTemplateIds.Count)
+                return false;
+
+            using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
+
+            var existingCouponTemplates = await _context.MCouponTemplateDetails
+                .Where(x => couponTemplateIds.Contains(x.CouponTemplateId))
+                .ToListAsync();
+
+            if (existingCouponTemplates.Count != couponTemplates.Count)
+                return false;
+
+            foreach (var couponTemplate in couponTemplates)
+            {
+                var existing = existingCouponTemplates.Single(x => x.CouponTemplateId == couponTemplate.CouponTemplateId);
+                existing.CouponName = couponTemplate.CouponName;
+                existing.CouponDescription = couponTemplate.CouponDescription;
+                existing.CouponDays = couponTemplate.CouponDays;
+                existing.GroupId = couponTemplate.GroupId;
+                existing.SubGroupId = couponTemplate.SubGroupId;
+                existing.ServiceId = couponTemplate.ServiceId;
+                existing.DiscPer = couponTemplate.DiscPer;
+                existing.DiscAmount = couponTemplate.DiscAmount;
+                existing.Qty = couponTemplate.Qty;
+                existing.Price = couponTemplate.Price;
+                existing.CouponEncounterCount = couponTemplate.CouponEncounterCount;
+                existing.CouponPrice = couponTemplate.CouponPrice;
+                existing.PackageType = couponTemplate.PackageType;
+                existing.ModifiedBy = UserId;
+                existing.ModifiedDate = AppTime.Now;
+            }
+
+            await _context.SaveChangesAsync();
+
+            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue);
+            if (serviceData != null)
+            {
+                var service = await _context.ServiceMasters
+                    .FirstOrDefaultAsync(x => x.ServiceId == serviceData.ServiceId);
+
+                if (service == null)
+                    throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
+
+                service.PackageType = serviceData.PackageType;
+                await _context.SaveChangesAsync();
+            }
+
+            scope.Complete();
+            return true;
+        }
 
         public virtual async Task InsertAsync(ServiceMaster objService, int UserId, string Username, int OldTariffId)
         {
