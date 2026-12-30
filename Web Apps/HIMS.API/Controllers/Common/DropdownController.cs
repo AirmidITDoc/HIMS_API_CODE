@@ -623,6 +623,18 @@ namespace HIMS.API.Controllers.Common
             };
             return Result.Select(x => new { x.Value, x.Text }).ToResponse("Get Data Successfully."); 
         }
+
+
+        [HttpGet]
+        [AnyPermission(Permission = PagePermission.View)]
+        [Route("getBindDropDownConstant")]
+        public async Task<ActionResult> GetBindDropDownConstant(string vConstantType)
+        {
+            IList<SelectListItem> Result = (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == vConstantType))
+                .ToList()
+                .ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name));
+            return Result.Select(x => new { x.Value, x.Text }).ToResponse("Get Data Successfully.");
+        }
     }
 
     internal class ApiControllerMessagetypesAttribute : Attribute
