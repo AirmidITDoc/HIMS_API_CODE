@@ -1,0 +1,163 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Casualty Admission Form</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Calibri, Helvetica, Arial, sans-serif;
+            font-size: 19px;
+            color: #000;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .f td {
+            padding: 4px 4px;
+            line-height: 1.25;
+            vertical-align: top;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+
+        .lbl {
+            font-weight: normal;
+        }
+
+        .val {
+            font-weight: bold;
+        }
+
+        .line {
+            border-top: 1px solid #000;
+        }
+
+        .box td {
+            border: 1px solid #000;
+            height: 32px;
+        }
+
+        .box .side {
+            text-align: center;
+            vertical-align: middle;
+            font-weight: bold;
+        }
+
+        .box .icd {
+            text-align: center;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <table>
+        {{NewHeader}}
+    </table>
+
+    <table class="f">
+        <tr><td style="text-align:center; font-size:26px; font-weight:bold; padding:10px; text-decoration:underline;">CASUALTY ADMISSION FORM</td></tr>
+    </table>
+
+    <table class="f">
+        <tr><td><span class="lbl">Name :</span> <span class="val">{{PatientName}}</span></td></tr>
+    </table>
+    <table class="f">
+        <tr>
+            <td style="width:30%;"><span class="lbl">Age/Sex :</span> <span class="val">{{AgeYear}} / {{GenderName}}</span></td>
+            <td style="width:35%;"><span class="lbl">OPD NO. :</span> <span class="val">{{OPDNo}}</span></td>
+            <td style="width:35%;"><span class="lbl">IPD NO. :</span> <span class="val">{{IPDNo}}</span></td>
+        </tr>
+        <tr>
+            <td><span class="lbl">Date :</span> <span class="val">{{EmgDate|dd/MM/yyyy}}</span></td>
+            <td colspan="2"><span class="lbl">Time :</span> <span class="val">{{EmgTime|hh:mm tt}}</span></td>
+        </tr>
+    </table>
+    <table class="f">
+        <tr><td><span class="lbl">Address :</span> <span class="val">{{Address}}</span></td></tr>
+    </table>
+    <table class="f">
+        <tr>
+            <td style="width:55%;"><span class="lbl">Referred from :</span> <span class="val">{{ReferredFrom}}</span></td>
+            <td style="width:45%;"><span class="lbl">Previous Admission : Yes / No</span></td>
+        </tr>
+        <tr>
+            <td><span class="lbl">Brought by :</span> <span class="val">{{BroughtBy}}</span></td>
+            <td><span class="lbl">Mobile / Contact No. :</span> <span class="val">{{MobileNo}}</span></td>
+        </tr>
+    </table>
+    <table class="f">
+        <tr><td><span class="lbl">Name of Consultant :</span> <span class="val">{{ConsulatantDoctorName}}</span></td></tr>
+        <tr><td><span class="lbl">Department :</span> <span class="val">{{DepartmentName}}</span></td></tr>
+    </table>
+
+    <table class="box f" style="margin-top:12px; table-layout:fixed;">
+        <tr>
+            <td class="side" style="width:19%;" rowspan="2">Provisional<br />Diagnosis</td>
+            <td style="width:64%;" rowspan="2">{{Diagnosis}}</td>
+            <td class="icd" style="width:17%;"><b>ICD CODE</b></td>
+        </tr>
+        <tr><td class="icd" style="height:42px;">{{ICDCode}}</td></tr>
+        <tr>
+            <td class="side" rowspan="2">Secondary<br />Diagnosis<br />Complications</td>
+            <td>{{SecondaryDiagnosis}}</td>
+            <td class="icd" rowspan="2">{{SecondaryICDCode}}</td>
+        </tr>
+        <tr><td></td></tr>
+        <tr>
+            <td class="side" rowspan="2">Operative<br />Procedures</td>
+            <td>{{OperativeProcedures}}</td>
+            <td class="icd" rowspan="2">{{ProcedureICDCode}}</td>
+        </tr>
+        <tr><td></td></tr>
+    </table>
+
+    <table class="f" style="margin-top:8px;">
+        <tr><td colspan="2"><b>Transferred To :</b> {{RoomName}}</td></tr>
+        <!--<tr><td colspan="2"><span class="lbl">Ward :</span> <span class="val">{{RoomName}}</span></td></tr>-->
+        <tr>
+            <td style="width:40%;"><span class="lbl">Date :</span> <span class="val">{{TransferDate|dd/MM/yyyy}}</span></td>
+            <td style="width:60%;"><span class="lbl">Time :</span> <span class="val">{{TransferTime|hh:mm tt}}</span></td>
+        </tr>
+        <tr><td colspan="2"><b>Status on Discharge :</b> {{DischargeTypeName}}</td></tr>
+        <!--<tr><td colspan="2"><span class="lbl">Discharge Type :</span> <span class="val">{{DischargeTypeName}}</span></td></tr>-->
+        <tr><td colspan="2"><span class="lbl">Cause of Death :</span> <span class="val">{{CauseOfDeath}}</span></td></tr>
+        <tr>
+            <td><span class="lbl">Date :</span> <span class="val">{{DeathDate|dd/MM/yyyy}}</span></td>
+            <td><span class="lbl">Time :</span> <span class="val">{{DeathTime|hh:mm tt}}</span></td>
+        </tr>
+    </table>
+
+    <table class="f" style="margin-top:6px;">
+        <tr><td class="line" style="padding-top:6px;">DAR : I am requesting discharge to take the patient for treatment elsewhere</td></tr>
+        <tr><td style="text-align:right; padding-top:35px;">Signature of Relative</td></tr>
+    </table>
+
+    <table class="f" style="margin-top:4px;">
+        <tr><td class="line" colspan="2" style="padding-top:8px;"><b>MEDICO LEGAL RECORD :</b> MLC No. <span class="val">{{MLCNo}}</span></td></tr>
+        <tr><td colspan="2"><span class="lbl">Informed Police Station / Chowky :</span> <span class="val">{{PoliceStation}}</span></td></tr>
+        <tr><td colspan="2"><span class="lbl">Constable Officer :</span> <span class="val">{{AuthorityName}}</span></td></tr>
+        <tr>
+            <td style="width:34%;"><span class="lbl">Buckle No. :</span> <span class="val">{{BuckleNo}}</span></td>
+            <td style="width:66%;">
+                <span class="lbl">Time :</span> <span class="val">{{ReportingTime|hh:mm tt}}</span>
+                &nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="lbl">Date :</span> <span class="val">{{ReportingDate|dd/MM/yyyy}}</span>
+            </td>
+        </tr>
+    </table>
+
+    <table class="f" style="margin-top:35px;">
+        <tr>
+            <td style="width:65%;"></td>
+            <td style="width:35%; text-align:center;"><span class="val"></span><br />Signature of MO</td>
+        </tr>
+    </table>
+</body>
+</html>
