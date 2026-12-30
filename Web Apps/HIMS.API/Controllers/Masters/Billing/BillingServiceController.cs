@@ -53,7 +53,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         }
 
         [HttpPost("PackageServiceList")]
-        //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
         [AllowAnonymous]
         public async Task<IActionResult> PackageServiceList(GridRequestModel objGrid)
         {

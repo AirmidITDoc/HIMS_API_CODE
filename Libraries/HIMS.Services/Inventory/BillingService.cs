@@ -394,9 +394,7 @@ namespace HIMS.Services.Inventory
                     Pentity.Remove(rProperty);
                 }
                 Pentity["PackageTotalDays"] = PackageTotalDays;
-
                 Pentity["PackageIcudays"] = PackageIcudays;
-
                 Pentity["PackageMedicineAmount"] = PackageMedicineAmount;
                 Pentity["PackageConsumableAmount"] = PackageConsumableAmount;
 
