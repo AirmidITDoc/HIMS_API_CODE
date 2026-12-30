@@ -249,7 +249,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         }
 
         [HttpPost("CouponTemplateDetailsList")]
-        //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
+        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
         [AllowAnonymous]
         public async Task<IActionResult> CouponTemplateDetailsList(GridRequestModel objGrid)
         {
