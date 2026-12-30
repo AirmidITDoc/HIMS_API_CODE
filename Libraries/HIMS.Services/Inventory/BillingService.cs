@@ -41,18 +41,14 @@ namespace HIMS.Services.Inventory
         {
             return await DatabaseHelper.GetGridDataBySp<PackageServiceInfoListDto>(model, "m_Rtrv_ServiceClassdetail");
         }
-
-        //public virtual async Task InsertAsync(ServiceMaster objService, int UserId, string Username)
-        //{
-        //    using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
-        //    {
-        //        _context.ServiceMasters.Add(objService);
-        //        await _context.SaveChangesAsync();
-
-        //        scope.Complete();
-        //    }
-        //}
-
+        public virtual async Task<IPagedList<CouponTemplateDetailsDto>> CouponTemplateDetailsListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<CouponTemplateDetailsDto>(model, "ps_Rtrv_MCouponTemplateDetails");
+        }
+        public virtual async Task<IPagedList<ServicePackageDto>> PackageServiceListAsync(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<ServicePackageDto>(model, "ps_Rtrv_PackageServiceList");
+        }
 
         public virtual async Task InsertCouponTemplateAsync(List<MCouponTemplateDetail> couponTemplates, int UserId, string Username)
         {

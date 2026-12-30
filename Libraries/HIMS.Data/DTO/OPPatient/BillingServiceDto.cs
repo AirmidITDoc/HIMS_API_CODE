@@ -128,4 +128,37 @@
         public List<BillingServiceColumnValue> ColumnValues { get; set; }
     }
 
+
+    public class CouponTemplateDetailsDto
+    {
+        public long ServiceId { get; set; }
+        public long CouponTemplateId { get; set; }
+        public string PackageType { get; set; }
+        public string CouponDescription { get; set; }
+        public int CouponDays { get; set; }
+        public long GroupId { get; set; }
+        public string GroupName { get; set; }
+        public long SubGroupId { get; set; }
+        public string SubGroupName { get; set; }
+        public string ServiceName { get; set; }
+        public double? DiscPer { get; set; }
+        public decimal? DiscAmount { get; set; }
+        public int Qty { get; set; }
+        public decimal? Price { get; set; }
+        public int CouponEncounterCount { get; set; }
+        public decimal? CouponPrice { get; set; }
+    }
+
+    public class ServicePackageDto
+    {
+        public long ServiceId { get; set; }
+        public long GroupId { get; set; }
+        public string GroupName { get; set; }
+        public long SubGroupId { get; set; }
+        public string SubGroupName { get; set; }
+        public string ServiceShortDesc { get; set; }
+        public string ServiceName { get; set; }
+        public long? IsPackage { get; set; }
+        public string PackageType { get; set; }
+    }
 }
