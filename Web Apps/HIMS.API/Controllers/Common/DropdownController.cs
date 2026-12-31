@@ -364,7 +364,7 @@ namespace HIMS.API.Controllers.Common
 
         [HttpGet]
         //[Permission(PageCode = "Administration", Permission = PagePermission.View)]
-        [AnyPermission(Permission = PagePermission.View)]
+         [AnyPermission(Permission = PagePermission.View)]
         [Route("[action]")]
         public async Task<ActionResult> GetBindDropDown(string mode, int? Id)
         {
@@ -619,6 +619,7 @@ namespace HIMS.API.Controllers.Common
                 "PhysioMuscleStrength" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioMuscle_Strength")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
                 "PhysioRangeOfMotion" => (await _IMConstant.GetAll(x => x.IsActive.Value && x.ConstantType == "PhysioRangeOfMotion")).ToList().ToDropDown(nameof(MConstant.ConstantId), nameof(MConstant.Name)),
                 "ExternalReferDoctor" => (await _TPrescription.GetAll(x => !string.IsNullOrEmpty(x.ExternalReferDoctor))).Select(x => x.ExternalReferDoctor.Trim()).Distinct().Select(x => new { ExternalReferDoctor = x }).ToList().ToDropDown("ExternalReferDoctor", "ExternalReferDoctor"),
+                "PackageServiceNames" => (await _IMServiceService.GetAll(x => x.IsPackage == 1 && x.PackageType == null)).ToList().ToDropDown(nameof(ServiceMaster.ServiceId), nameof(ServiceMaster.ServiceName)),
                 _ => new List<SelectListItem>()
             };
             return Result.Select(x => new { x.Value, x.Text }).ToResponse("Get Data Successfully."); 
