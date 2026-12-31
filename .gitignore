@@ -14,3 +14,4 @@ obj
 *.user
 *.suo
 appsettings.Local.json
+/docs/document-ai-review-pipeline.md

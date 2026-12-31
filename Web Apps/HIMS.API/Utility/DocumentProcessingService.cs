@@ -1,5 +1,6 @@
 using HIMS.API.Models.DocumentManagement;
 using HIMS.API.Hubs;
+using HIMS.API.Infrastructure;
 using HIMS.Core.Domain.Common;
 using HIMS.Core.Infrastructure;
 using HIMS.Data.Models;
@@ -23,7 +24,9 @@ namespace HIMS.API.Utility
         Task<List<DocumentSticker>> ReprintStickersAsync(List<string> trackingIds, int userId, string userName);
         Task<ProcessingBatchResponse> UploadBatchAsync(
             List<IFormFile> files, string source, string duplicateAction,
-            int userId, string userName, string processingLevel = "Moderate");
+            int userId, string userName, string processingLevel = "Moderate",
+            string identificationMode = "StickerOnly", string? aiProfile = null,
+            List<string>? languages = null, CancellationToken cancellationToken = default);
         Task ProcessBatchAsync(long batchId, int userId, string userName);
         Task ResumePendingBatchesAsync();
         Task<ProcessingBatchResponse?> GetBatchAsync(long id);
@@ -60,6 +63,7 @@ namespace HIMS.API.Utility
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<DocumentProcessingService> _logger;
         private readonly IHubContext<DocumentProcessingHub> _progressHub;
+        private readonly DocumentIntelligenceConfigurationState _intelligenceConfiguration;
 
         public DocumentProcessingService(
             HIMSDbContext context,
@@ -67,7 +71,8 @@ namespace HIMS.API.Utility
             IDocumentRecognitionService recognition,
             IServiceScopeFactory scopeFactory,
             ILogger<DocumentProcessingService> logger,
-            IHubContext<DocumentProcessingHub> progressHub)
+            IHubContext<DocumentProcessingHub> progressHub,
+            DocumentIntelligenceConfigurationState intelligenceConfiguration)
         {
             _context = context;
             _documents = documents;
@@ -75,6 +80,7 @@ namespace HIMS.API.Utility
             _scopeFactory = scopeFactory;
             _logger = logger;
             _progressHub = progressHub;
+            _intelligenceConfiguration = intelligenceConfiguration;
         }
 
         public async Task<bool> HasSchemaAsync()
@@ -88,7 +94,10 @@ namespace HIMS.API.Utility
                 command.CommandText = @"SELECT CASE WHEN
                     OBJECT_ID('dbo.DocumentProcessingBatch', 'U') IS NOT NULL AND
                     OBJECT_ID('dbo.DocumentProcessingItem', 'U') IS NOT NULL AND
-                    OBJECT_ID('dbo.DocumentSticker', 'U') IS NOT NULL
+                    OBJECT_ID('dbo.DocumentSticker', 'U') IS NOT NULL AND
+                    COL_LENGTH('dbo.DocumentProcessingBatch', 'IdentificationMode') IS NOT NULL AND
+                    COL_LENGTH('dbo.DocumentProcessingBatch', 'AiProfile') IS NOT NULL AND
+                    COL_LENGTH('dbo.DocumentProcessingBatch', 'LanguagesJson') IS NOT NULL
                     THEN 1 ELSE 0 END";
                 return Convert.ToInt32(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture) == 1;
             }
@@ -209,13 +218,24 @@ namespace HIMS.API.Utility
 
         public async Task<ProcessingBatchResponse> UploadBatchAsync(
             List<IFormFile> files, string source, string duplicateAction,
-            int userId, string userName, string processingLevel = "Moderate")
+            int userId, string userName, string processingLevel = "Moderate",
+            string identificationMode = "StickerOnly", string? aiProfile = null,
+            List<string>? languages = null, CancellationToken cancellationToken = default)
         {
             if (files == null || files.Count == 0) throw new ArgumentException("At least one file is required.");
             if (files.Count > 1000) throw new ArgumentException("A maximum of 1,000 files may be uploaded.");
             if (!ValidSources.Contains(source)) throw new ArgumentException("Source must be Upload or Scan.");
             if (!ValidDuplicateActions.Contains(duplicateAction)) throw new ArgumentException("DuplicateAction is invalid.");
             var level = NormalizeLevel(processingLevel);
+            var normalizedMode = NormalizeIdentificationMode(identificationMode);
+            if (normalizedMode == "AiSuggest" &&
+                (!_intelligenceConfiguration.Available ||
+                 _intelligenceConfiguration.Options.ProcessingMode.Equals(
+                     "Off", StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException(
+                    "AiSuggest is unavailable until document intelligence is configured and enabled.");
+            var normalizedLanguages = NormalizeLanguages(languages);
+            var normalizedProfile = NormalizeAiProfile(aiProfile, normalizedMode);
             foreach (var file in files) ValidateBulkFile(file);
 
             var startedAt = AppTime.Now;
@@ -231,6 +251,9 @@ namespace HIMS.API.Utility
                 StartedAt = startedAt,
                 DuplicateAction = duplicateAction,
                 ProcessingLevel = level.ToString(),
+                IdentificationMode = normalizedMode,
+                AiProfile = normalizedProfile,
+                LanguagesJson = JsonSerializer.Serialize(normalizedLanguages),
                 CurrentStage = "Queued for processing"
             };
             var root = Path.Combine(DocumentStorageHelper.GetDocumentStorageRoot(), "Processing", batch.BatchNumber, "Review");
@@ -278,13 +301,16 @@ namespace HIMS.API.Utility
                         TotalPages = batch.TotalPages,
                         ProcessingLevel = batch.ProcessingLevel,
                         Status = "Queued",
-                        DuplicateAction = batch.DuplicateAction
+                        DuplicateAction = batch.DuplicateAction,
+                        IdentificationMode = batch.IdentificationMode,
+                        AiProfile = batch.AiProfile,
+                        Languages = normalizedLanguages
                     }),
                     ActionById = userId,
                     ActionByName = userName,
                     ActionDate = startedAt
                 });
-                await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync(cancellationToken);
             }
             catch
             {
@@ -392,6 +418,8 @@ namespace HIMS.API.Utility
                 await PublishProgressAsync(batch, null, null, null, "Processing Completed", "Completed");
                 await _context.SaveChangesAsync();
                 SuggestNeighbourMatches(batch);
+                await QueueIdentificationJobsAsync(batch, userId, userName);
+                await _context.SaveChangesAsync();
                 batch.ProcessedFiles = batch.TotalFiles;
                 batch.Progress = 100;
                 RefreshCounts(batch);
@@ -1204,9 +1232,8 @@ namespace HIMS.API.Utility
             item.DetectionRotationAngle = recognition.Detection?.AppliedRotationAngle;
             item.DetectionPreprocessingMethod = recognition.Detection?.PreprocessingMethod;
             item.DetectionAttempts = recognition.Detection?.DetectionAttempts;
-            // Store only recognition telemetry in the existing nullable text field. No patient
-            // document text is captured, and no database schema change is required.
-            item.OcrText = recognition.Detection == null ? null : JsonSerializer.Serialize(recognition.Detection);
+            // OcrText is reserved for actual OCR output and is never populated by sticker detection.
+            item.OcrText = null;
             item.DocumentTrackingId = recognition.Identification == "Pending"
                 ? null
                 : DocumentRecognitionService.ExtractTrackingId(recognition.BarcodeValue);
@@ -1294,6 +1321,107 @@ namespace HIMS.API.Utility
             level == DocumentRecognitionLevel.Fast
                 ? DocumentRecognitionLevel.Moderate
                 : DocumentRecognitionLevel.Complex;
+
+        private static string NormalizeIdentificationMode(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value) ||
+                value.Equals("StickerOnly", StringComparison.OrdinalIgnoreCase))
+                return "StickerOnly";
+            if (value.Equals("AiSuggest", StringComparison.OrdinalIgnoreCase))
+                return "AiSuggest";
+            throw new ArgumentException("IdentificationMode must be StickerOnly or AiSuggest.");
+        }
+
+        private List<string> NormalizeLanguages(IEnumerable<string>? values)
+        {
+            var languages = (values ?? Array.Empty<string>())
+                .SelectMany(value => (value ?? string.Empty)
+                    .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                .Select(value => value.Trim().ToLowerInvariant())
+                .Where(value => value.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (languages.Count == 0)
+                languages = _intelligenceConfiguration.Options.SupportedLanguages
+                    .Select(value => value.Trim().ToLowerInvariant()).ToList();
+            var supported = _intelligenceConfiguration.Options.SupportedLanguages;
+            var unsupported = languages.Where(value =>
+                !supported.Contains(value, StringComparer.OrdinalIgnoreCase)).ToList();
+            if (unsupported.Count > 0)
+                throw new ArgumentException(
+                    $"Unsupported language(s): {string.Join(", ", unsupported)}.");
+            return languages;
+        }
+
+        private string? NormalizeAiProfile(string? value, string mode)
+        {
+            if (mode == "StickerOnly")
+                return null;
+            var profile = value?.Trim();
+            if (string.IsNullOrWhiteSpace(profile) || profile.Equals("AutoDetect", StringComparison.OrdinalIgnoreCase))
+                return "AutoDetect";
+            var configured = _intelligenceConfiguration.Options.IdentityProfiles
+                .Any(item => item.Name.Equals(profile, StringComparison.OrdinalIgnoreCase));
+            if (!configured)
+                throw new ArgumentException("AiProfile is not supported.");
+            return _intelligenceConfiguration.Options.IdentityProfiles
+                .First(item => item.Name.Equals(profile, StringComparison.OrdinalIgnoreCase)).Name;
+        }
+
+        private static List<string> DeserializeLanguages(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return new List<string>();
+            try
+            {
+                return JsonSerializer.Deserialize<List<string>>(value) ?? new List<string>();
+            }
+            catch (JsonException)
+            {
+                return new List<string>();
+            }
+        }
+
+        private async Task QueueIdentificationJobsAsync(
+            DocumentProcessingBatch batch, int userId, string userName)
+        {
+            if (!batch.IdentificationMode.Equals("AiSuggest", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var candidates = batch.Items.Where(item =>
+                DocumentAiWorkflowRules.ShouldQueueIdentitySuggestion(batch, item))
+                .ToList();
+            foreach (var item in candidates)
+            {
+                if (item.Id <= 0 || _context.DocumentAiJobs.Local.Any(job =>
+                    job.ProcessingItemId == item.Id) ||
+                    await _context.DocumentAiJobs.AnyAsync(job =>
+                        job.ProcessingItemId == item.Id))
+                    continue;
+                var now = AppTime.Now;
+                _context.DocumentAiJobs.Add(new DocumentAiJob
+                {
+                    DocumentId = item.DocumentId,
+                    ProcessingItemId = item.Id,
+                    JobType = "IdentitySuggestion",
+                    QueueName = _intelligenceConfiguration.Options.Worker.QueueName,
+                    Status = "Queued",
+                    Stage = "Pending",
+                    Priority = _intelligenceConfiguration.Options.Limits.QueuePriority,
+                    Attempts = 0,
+                    ConfigurationVersion = _intelligenceConfiguration.Options.ConfigurationVersion,
+                    IdempotencyKey = $"identity-suggestion:{batch.Id}:{item.Id}",
+                    AiProfile = batch.AiProfile ?? "AutoDetect",
+                    LanguagesJson = batch.LanguagesJson,
+                    RequestedDate = now,
+                    RequestedById = userId,
+                    RequestedByName = userName,
+                    NextAttemptDate = now,
+                    ReviewState = "Pending",
+                    RowVersion = Array.Empty<byte>()
+                });
+            }
+        }
 
         private static int CountDocumentPages(string path)
         {
@@ -1534,6 +1662,9 @@ namespace HIMS.API.Utility
                 TotalFiles = batch.TotalFiles, ProcessedFiles = batch.ProcessedFiles,
                 Successful = batch.Successful, Failed = batch.Failed,
                 ProcessingLevel = batch.ProcessingLevel,
+                IdentificationMode = batch.IdentificationMode,
+                AiProfile = batch.AiProfile,
+                Languages = DeserializeLanguages(batch.LanguagesJson),
                 TotalPages = batch.TotalPages,
                 ProcessedPages = batch.ProcessedPages,
                 EventSequence = batch.EventSequence,

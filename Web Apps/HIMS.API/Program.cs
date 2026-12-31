@@ -9,6 +9,7 @@ using HIMS.API.Extensions;
 using HIMS.API.Hubs;
 using HIMS.API.Infrastructure;
 using HIMS.API.Security;
+using HIMS.API.Utility;
 using HIMS.Core;
 using HIMS.Core.Domain.Common;
 using HIMS.Core.Infrastructure;
@@ -57,6 +58,19 @@ ConfigurationManager Configuration = builder.Configuration;
 ConfigurationHelper.Initialize(Configuration);
 builder.Services.AddSignalR();
 builder.Services.AddControllers();
+builder.Services.AddOptions<DocumentIntelligenceOptions>()
+    .Bind(builder.Configuration.GetSection(DocumentIntelligenceOptions.SectionName));
+builder.Services.AddSingleton<DocumentIntelligenceOptionsValidator>();
+builder.Services.AddSingleton<DocumentIntelligenceConfigurationState>();
+builder.Services.AddHostedService<DocumentIntelligenceStartupValidator>();
+builder.Services.AddHttpClient<IDocumentIntelligenceOllamaClient, DocumentIntelligenceOllamaClient>((provider, client) =>
+{
+    var state = provider.GetRequiredService<DocumentIntelligenceConfigurationState>();
+    if (Uri.TryCreate(state.Options.Worker.BaseUrl, UriKind.Absolute, out var uri))
+        client.BaseAddress = uri;
+    client.Timeout = TimeSpan.FromSeconds(
+        Math.Max(1, state.Options.Worker.HealthTimeoutSeconds));
+});
 ////Changes by Ashu 28 May 2025
 //builder.Services.AddControllers().AddJsonOptions(options =>
 //{

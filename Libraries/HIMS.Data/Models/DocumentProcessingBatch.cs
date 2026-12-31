@@ -34,6 +34,9 @@ namespace HIMS.Data.Models
         public int? CurrentPage { get; set; }
         public string? CurrentStage { get; set; }
         public long EventSequence { get; set; }
+        public string IdentificationMode { get; set; } = null!;
+        public string? AiProfile { get; set; }
+        public string? LanguagesJson { get; set; }
 
         public virtual ICollection<DocumentProcessingItem> DocumentProcessingItems { get; set; }
     }

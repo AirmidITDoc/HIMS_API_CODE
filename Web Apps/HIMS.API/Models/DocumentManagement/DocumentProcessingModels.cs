@@ -128,6 +128,9 @@ namespace HIMS.API.Models.DocumentManagement
         public long? ProcessingMilliseconds { get; set; }
         public string DuplicateAction { get; set; } = "";
         public string ProcessingLevel { get; set; } = "Moderate";
+        public string IdentificationMode { get; set; } = "StickerOnly";
+        public string? AiProfile { get; set; }
+        public List<string> Languages { get; set; } = new();
         public int TotalPages { get; set; }
         public int ProcessedPages { get; set; }
         public ProcessingProgressResponse? CurrentProgress { get; set; }
@@ -175,7 +178,72 @@ namespace HIMS.API.Models.DocumentManagement
         public long? SuggestedPatientId { get; set; }
         public string? SuggestedPatientName { get; set; }
         public string? SuggestedUhid { get; set; }
+        public DocumentAiClassificationResponse? Classification { get; set; }
+        public List<DocumentAiFieldResponse>? ExtractedFields { get; set; }
+        public List<DocumentAiPatientCandidateResponse>? PatientCandidates { get; set; }
+        public List<DocumentAiVisitCandidateResponse>? VisitCandidates { get; set; }
+        public List<DocumentAiWarningResponse>? Warnings { get; set; }
+        public List<DocumentAiEvidenceResponse>? Evidence { get; set; }
+        public string? ApprovalStatus { get; set; }
+        public bool Indexed { get; set; }
+        public int? CurrentVersion { get; set; }
+        public decimal? OcrConfidence { get; set; }
+        public decimal? ClassificationConfidence { get; set; }
     }
+
+    public sealed record DocumentAiClassificationResponse(
+        long? CategoryId,
+        string? Category,
+        decimal? Confidence,
+        string? ModelVersion);
+
+    public sealed record DocumentAiFieldResponse(
+        string Key,
+        string Label,
+        string? Value,
+        string? MaskedValue,
+        bool Sensitive,
+        decimal? Confidence,
+        int? PageNumber,
+        DocumentAiEvidenceResponse? Evidence);
+
+    public sealed record DocumentAiPatientCandidateResponse(
+        int Rank,
+        long CandidateId,
+        string JobId,
+        long PatientId,
+        string PatientName,
+        string UhidMasked,
+        decimal Confidence,
+        DocumentAiEvidenceResponse? Evidence);
+
+    public sealed record DocumentAiVisitCandidateResponse(
+        int Rank,
+        long CandidateId,
+        long JobId,
+        long AdmissionId,
+        long PatientId,
+        string VisitNoMasked,
+        decimal Confidence,
+        DateTimeOffset? VisitDate,
+        DocumentAiEvidenceResponse? Evidence);
+
+    public sealed record DocumentAiWarningResponse(
+        string Code,
+        string Severity,
+        string Message,
+        int? PageNumber);
+
+    public sealed record DocumentAiEvidenceResponse(
+        int PageNumber,
+        string? Excerpt,
+        DocumentAiBoundingBoxResponse? BoundingBox);
+
+    public sealed record DocumentAiBoundingBoxResponse(
+        decimal X,
+        decimal Y,
+        decimal Width,
+        decimal Height);
 
     public sealed class ProcessingProgressResponse
     {

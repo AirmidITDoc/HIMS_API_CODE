@@ -35,6 +35,15 @@ Patient `ageYear` is numeric when parseable, otherwise null. Stored legacy
 `fileKind` values are returned as-is. Image edits submitted as JPEG use the
 uploaded JPEG extension for the logical filename and download.
 
+Deploy both the Phase 1 Document Intelligence foundation migration and the
+cumulative `DocumentManagement_20261230_AiReviewPipeline.sql` migration before
+enabling Document Intelligence. `DocumentIntelligence:Enabled` remains `false`
+by default. The production-shaped review pipeline keeps QR/barcode
+identification authoritative, uses a dedicated out-of-IIS worker for private
+Ollama inference, and never auto-merges an identity. See
+`docs/document-ai-review-pipeline.md` for worker configuration, migration order,
+review authorization, QA scope and benchmark requirements.
+
 Web login JWTs require a stable signing key. Production must configure
 `LoginV2:Keys` or one of the `HIMS_LOGIN_V2_*` private-key settings; ephemeral
 production keys are disabled. Local Development APIs persist an RSA key under

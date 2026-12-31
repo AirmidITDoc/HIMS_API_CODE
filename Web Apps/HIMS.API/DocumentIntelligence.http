@@ -1,0 +1,171 @@
+@baseUrl = http://localhost:5251/api/v1
+@accessToken = REPLACE_WITH_LOCAL_TEST_TOKEN
+@documentId = 1
+@jobId = 1
+@candidateId = 1
+
+### Get authenticated Document Intelligence capabilities
+GET {{baseUrl}}/DocumentIntelligence/capabilities
+Authorization: Bearer {{accessToken}}
+
+### List applicable dynamic metadata definitions
+GET {{baseUrl}}/DocumentIntelligence/metadata-definitions
+Authorization: Bearer {{accessToken}}
+
+### Read metadata for the latest immutable document version
+GET {{baseUrl}}/DocumentIntelligence/documents/{{documentId}}/metadata
+Authorization: Bearer {{accessToken}}
+
+### List immutable document versions
+GET {{baseUrl}}/DocumentIntelligence/documents/{{documentId}}/versions
+Authorization: Bearer {{accessToken}}
+
+### Queue one idempotent analysis job
+POST {{baseUrl}}/DocumentIntelligence/documents/{{documentId}}/analyze
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "jobType": "Analyze",
+  "idempotencyKey": "local-foundation-check-001"
+}
+
+### Read a queued job
+GET {{baseUrl}}/DocumentIntelligence/jobs/{{jobId}}
+Authorization: Bearer {{accessToken}}
+
+### Find the AI job linked to a review processing item
+GET {{baseUrl}}/DocumentIntelligence/processing-items/10/job
+Authorization: Bearer {{accessToken}}
+
+### Angular review detail for a staged processing item
+GET {{baseUrl}}/DocumentIntelligence/review/10
+Authorization: Bearer {{accessToken}}
+
+### Angular approval decision (categoryId is mandatory)
+POST {{baseUrl}}/DocumentIntelligence/review/10/decision
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "decision": "approve",
+  "candidateId": 1,
+  "jobId": "1",
+  "categoryId": 12,
+  "reason": "Manually verified"
+}
+
+### Angular rejection decision
+POST {{baseUrl}}/DocumentIntelligence/review/10/decision
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "decision": "reject",
+  "reason": "Identity evidence did not match"
+}
+
+### Requeue/reuse the processing-item identity job
+POST {{baseUrl}}/DocumentIntelligence/documents/10/reanalyze
+Authorization: Bearer {{accessToken}}
+
+### Retry a failed or cancelled job
+POST {{baseUrl}}/DocumentIntelligence/jobs/{{jobId}}/retry
+Authorization: Bearer {{accessToken}}
+
+### Worker SQL heartbeat and private-runtime capability
+GET {{baseUrl}}/DocumentIntelligence/worker-health
+Authorization: Bearer {{accessToken}}
+
+### Read AI pages, masked extractions, quality and ranked candidates
+GET {{baseUrl}}/DocumentIntelligence/jobs/{{jobId}}
+Authorization: Bearer {{accessToken}}
+
+### Approve a candidate. This always uses the normal reassignment service.
+POST {{baseUrl}}/DocumentIntelligence/jobs/{{jobId}}/candidates/{{candidateId}}/review
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "approve": true,
+  "categoryId": 12,
+  "reason": "Identity evidence manually verified"
+}
+
+### Reject a candidate without changing identity assignments
+POST {{baseUrl}}/DocumentIntelligence/jobs/{{jobId}}/candidates/{{candidateId}}/review
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "approve": false,
+  "reason": "Evidence does not match the patient"
+}
+
+### Permission-scoped private document QA with authorized citations
+POST {{baseUrl}}/DocumentIntelligence/questions
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "documentId": {{documentId}},
+  "question": "What diagnosis and medications are documented?",
+  "topK": 5
+}
+
+### Angular indexed document search contract
+POST {{baseUrl}}/DocumentIntelligence/indexed-documents/search
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "query": "discharge summary",
+  "page": 1,
+  "pageSize": 10
+}
+
+### Angular document QA contract
+POST {{baseUrl}}/DocumentIntelligence/indexed-documents/ask
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "question": "What diagnosis is documented?",
+  "documentIds": [ {{documentId}} ]
+}
+
+### AiSuggest bulk upload (staged review; file part is shown as a placeholder)
+POST {{baseUrl}}/documentmanagement/bulk-upload
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=----AirmidDocumentBoundary
+
+------AirmidDocumentBoundary
+Content-Disposition: form-data; name="source"
+
+Upload
+------AirmidDocumentBoundary
+Content-Disposition: form-data; name="duplicateAction"
+
+Skip
+------AirmidDocumentBoundary
+Content-Disposition: form-data; name="processingLevel"
+
+Moderate
+------AirmidDocumentBoundary
+Content-Disposition: form-data; name="identificationMode"
+
+AiSuggest
+------AirmidDocumentBoundary
+Content-Disposition: form-data; name="aiProfile"
+
+HospitalID
+------AirmidDocumentBoundary
+Content-Disposition: form-data; name="languages"
+
+en,hi,mr
+------AirmidDocumentBoundary
+Content-Disposition: form-data; name="files"; filename="review.pdf"
+Content-Type: application/pdf
+
+< ./fixtures/review.pdf
+------AirmidDocumentBoundary--
