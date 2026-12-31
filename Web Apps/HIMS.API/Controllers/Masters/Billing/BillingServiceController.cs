@@ -190,9 +190,9 @@ namespace HIMS.API.Controllers.Masters.Billing
 
         [HttpGet("GetServiceListwithTraiff")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
-        public async Task<ApiResponse> GetServiceListwithTraiff(int TariffId, string ServiceName)
+        public async Task<ApiResponse> GetServiceListwithTraiff(int TariffId,long SubGroupId,long GroupId,long ClassId, string ServiceName)
         {
-            var resultList = await _BillingService.GetServiceListwithTraiff(TariffId, ServiceName);
+            var resultList = await _BillingService.GetServiceListwithTraiff(TariffId, ServiceName, SubGroupId, GroupId, ClassId);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Service List With Tariff Id.", resultList.Select(x => new
             {
                 x.FormattedText,

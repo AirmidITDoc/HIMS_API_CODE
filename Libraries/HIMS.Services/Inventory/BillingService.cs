@@ -76,6 +76,7 @@ namespace HIMS.Services.Inventory
                     throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
 
                 service.PackageType = serviceData.PackageType;
+                service.PackageExpDays = serviceData.CouponDays;
                 await _context.SaveChangesAsync();
             }
             scope.Complete();
@@ -128,6 +129,7 @@ namespace HIMS.Services.Inventory
                     throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
 
                 service.PackageType = serviceData.PackageType;
+                service.PackageExpDays = serviceData.CouponDays;
                 await _context.SaveChangesAsync();
             }
 
@@ -343,13 +345,16 @@ namespace HIMS.Services.Inventory
             scope.Complete();
 
         }
-        public virtual async Task<List<ServiceMasterDTO>> GetServiceListwithTraiff(int TariffId, string ServiceName)
+        public virtual async Task<List<ServiceMasterDTO>> GetServiceListwithTraiff(int TariffId, string ServiceName, long SubGroupId, long GroupId, long ClassId)
         {
             var qry = from s in _context.ServiceMasters
                       join d in _context.ServiceDetails on s.ServiceId equals d.ServiceId
                       where s.IsActive == true
                             && (ServiceName == "" || s.ServiceName.Contains(ServiceName))
                             && (TariffId == 0 || d.TariffId == TariffId)
+                            && (SubGroupId == 0 || s.SubGroupId == SubGroupId)
+                            && (GroupId == 0 || s.GroupId == GroupId)
+                            && (ClassId == 0 || d.ClassId == ClassId)
                       select new ServiceMasterDTO()
                       {
                           ServiceId = s.ServiceId,
