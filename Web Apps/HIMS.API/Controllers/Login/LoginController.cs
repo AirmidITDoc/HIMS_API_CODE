@@ -493,7 +493,6 @@ namespace HIMS.API.Controllers.Login
         public ApiResponse GetMenus()
         {
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Login Successfully.", _IMenuService.GetMenus(CurrentRoleId, true));
-            //return Ok(_IMenuService.GetMenus(CurrentRoleId, true));
         }
         [HttpPost("logout")]
         [SharedAuthenticated]

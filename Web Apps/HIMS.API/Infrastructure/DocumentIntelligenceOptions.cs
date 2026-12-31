@@ -8,6 +8,7 @@ namespace HIMS.API.Infrastructure
         public const string SectionName = "DocumentIntelligence";
 
         public bool Enabled { get; set; }
+        public bool DefaultEnabled { get; set; } = true;
         public string ConfigurationVersion { get; set; } = "foundation-1";
         public string ProcessingMode { get; set; } = "Off";
         public DocumentIntelligenceWorkerOptions Worker { get; set; } = new();

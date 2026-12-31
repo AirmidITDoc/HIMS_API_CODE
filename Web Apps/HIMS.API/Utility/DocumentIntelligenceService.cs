@@ -71,25 +71,32 @@ namespace HIMS.API.Utility
             _ollama = ollama;
         }
 
-        public bool IsAvailable => _configuration.Available;
-        public string UnavailableMessage => _configuration.Message;
+        private HIMS.Data.AiModelChoice? _choice;
+        private HIMS.Data.AiModelChoice Choice => _choice ??=
+            HIMS.Data.AiModelSettings.Read(_context, _configuration.Options.DefaultEnabled).Documents;
+        private string JobVersion => Choice.Mode == "online" ? "online:" + _configuration.Options.ConfigurationVersion
+            : _configuration.Options.ConfigurationVersion;
+        public bool IsAvailable => _configuration.Available && Choice.Mode != "disabled";
+        public string UnavailableMessage => _configuration.Available ? "Document AI is disabled." : _configuration.Message;
 
         public DocumentIntelligenceCapabilitiesResponse GetCapabilities()
         {
             var options = _configuration.Options;
+            var choice = Choice;
+            var enabled = _configuration.Available && choice.Mode != "disabled";
             return new DocumentIntelligenceCapabilitiesResponse(
                 "1.0",
-                _configuration.Available,
-                _configuration.Available,
+                enabled,
+                enabled,
                 "foundation",
-                _configuration.Status,
+                enabled ? _configuration.Status : "Disabled",
                 options.ProcessingMode,
                 options.ConfigurationVersion,
                 new DocumentIntelligenceModelResponse(
                     options.Models.Ocr,
                     options.Models.Classification,
                     options.Models.Extraction,
-                    options.Models.Vision,
+                    choice.Selected(options.Models.Vision),
                     options.Models.Embedding),
                 new DocumentIntelligenceConfigurationResponse(
                     options.Worker.QueueName,
@@ -97,7 +104,7 @@ namespace HIMS.API.Utility
                     options.Limits.MaxFileBytes,
                     options.Limits.MaxPages,
                     options.Limits.MaxRetryAttempts,
-                    InferenceEnabled: true),
+                    InferenceEnabled: enabled),
                 new[]
                 {
                     "bulk-identification",
@@ -116,7 +123,7 @@ namespace HIMS.API.Utility
                     .OrderBy(language => language)
                     .ToList(),
                 new DocumentAiWorkerHealthResponse(
-                    "Unknown", options.Enabled && _configuration.Available, false,
+                    "Unknown", enabled, false,
                     null, 0));
         }
 
@@ -383,7 +390,7 @@ namespace HIMS.API.Utility
                     Priority = _configuration.Options.Limits.QueuePriority,
                     Status = "Queued",
                     Stage = "Pending",
-                    ConfigurationVersion = _configuration.Options.ConfigurationVersion,
+                    ConfigurationVersion = JobVersion,
                     IdempotencyKey = $"identity-suggestion:{item.BatchId}:{item.Id}:reanalyze:{Guid.NewGuid():N}",
                     AiProfile = item.Batch.AiProfile ?? "AutoDetect",
                     LanguagesJson = item.Batch.LanguagesJson,
@@ -418,7 +425,7 @@ namespace HIMS.API.Utility
                 job.ReviewedDate = null;
                 job.ReviewedById = null;
                 job.ReviewedByName = null;
-                job.ConfigurationVersion = _configuration.Options.ConfigurationVersion;
+                job.ConfigurationVersion = JobVersion;
             }
             _context.DocumentAuditLogs.Add(new DocumentAuditLog
             {
@@ -482,7 +489,7 @@ namespace HIMS.API.Utility
                 Stage = "Pending",
                 Priority = _configuration.Options.Limits.QueuePriority,
                 Attempts = 0,
-                ConfigurationVersion = _configuration.Options.ConfigurationVersion,
+                ConfigurationVersion = JobVersion,
                 IdempotencyKey = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey,
                 RequestedDate = now,
                 RequestedById = userId,
@@ -507,7 +514,7 @@ namespace HIMS.API.Utility
                 heartbeat.HeartbeatDate >= DateTime.UtcNow.AddMinutes(-2);
             return new DocumentAiWorkerHealthResponse(
                 !fresh ? "Unavailable" : heartbeat!.Status,
-                _configuration.Available,
+                IsAvailable,
                 fresh && heartbeat!.OllamaReachable,
                 heartbeat == null ? null : ToOffset(heartbeat.HeartbeatDate),
                 queued);
@@ -591,7 +598,7 @@ namespace HIMS.API.Utility
         public async Task<DocumentQuestionResponse> AskAsync(
             DocumentQuestionRequest request, int hospitalId, CancellationToken cancellationToken)
         {
-            if (!_configuration.Available)
+            if (!IsAvailable)
                 throw new InvalidOperationException("Document intelligence is unavailable.");
             if (string.IsNullOrWhiteSpace(request.Question) || request.Question.Length > 2000)
                 throw new ArgumentException("Question must be between 1 and 2,000 characters.");
@@ -664,7 +671,7 @@ namespace HIMS.API.Utility
             IndexedDocumentSearchRequest request, int hospitalId,
             CancellationToken cancellationToken)
         {
-            if (!_configuration.Available)
+            if (!IsAvailable)
                 throw new InvalidOperationException("Document intelligence is unavailable.");
             if (string.IsNullOrWhiteSpace(request.Query) || request.Query.Length > 2000)
                 throw new ArgumentException("Query must be between 1 and 2,000 characters.");

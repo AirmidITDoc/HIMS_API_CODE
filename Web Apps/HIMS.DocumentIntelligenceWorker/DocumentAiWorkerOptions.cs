@@ -6,6 +6,7 @@ public sealed class DocumentAiWorkerOptions
     public string WorkerId { get; set; } = Environment.MachineName + "-document-ai";
     public string QueueName { get; set; } = "document-ai";
     public string OllamaBaseUrl { get; set; } = "http://127.0.0.1:11434";
+    public HIMS.Data.AiModelChoice Choice { get; set; } = new("offline", "", "");
     public string VisionModel { get; set; } = "llava";
     public string ExtractionModel { get; set; } = "llava";
     public string EmbeddingModel { get; set; } = "nomic-embed-text";

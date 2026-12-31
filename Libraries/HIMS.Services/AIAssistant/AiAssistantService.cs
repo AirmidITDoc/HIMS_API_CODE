@@ -11,6 +11,12 @@ using System.Text;
 
 namespace HIMS.Services.AIAssistant
 {
+    public interface IAiChatModel
+    {
+        string Mode { get; }
+        Task<string?> AnswerAsync(string message, string language);
+    }
+
     public class AiAssistantService : IAiAssistantService
     {
         private const int MaxMessageLength = 2000;
@@ -24,8 +30,11 @@ namespace HIMS.Services.AIAssistant
         private readonly IDashboardService _dashboardService;
         private readonly IPharmacyReorderService _pharmacyReorderService;
 
-        public AiAssistantService(IDashboardService dashboardService, IPharmacyReorderService pharmacyReorderService)
+        private readonly IAiChatModel _model;
+
+        public AiAssistantService(IDashboardService dashboardService, IPharmacyReorderService pharmacyReorderService, IAiChatModel model)
         {
+            _model = model;
             _dashboardService = dashboardService;
             _pharmacyReorderService = pharmacyReorderService;
         }
@@ -39,7 +48,7 @@ namespace HIMS.Services.AIAssistant
 
             var data = new AiAssistantCapabilitiesResult
             {
-                Enabled = true,
+                Enabled = _model.Mode != "disabled",
                 SupportedLanguages = new List<string> { "en", "hi", "mr" },
                 InputModes = new List<string> { "text", "voice-transcript" },
                 Topics = new List<string> { "visits", "collections", "bed-occupancy", "pharmacy-stock" },
@@ -55,6 +64,9 @@ namespace HIMS.Services.AIAssistant
             {
                 return AiAssistantServiceResult<AiAssistantChatResult>.Fail((int)HttpStatusCode.Unauthorized, "Authentication required.", "AI_ASSISTANT_FORBIDDEN");
             }
+
+            if (_model.Mode == "disabled")
+                return AiAssistantServiceResult<AiAssistantChatResult>.Fail(503, "AI Chat is disabled.", "AI_ASSISTANT_DISABLED");
 
             if (input.UnitId <= 0 || input.StoreId <= 0)
             {
@@ -229,6 +241,14 @@ namespace HIMS.Services.AIAssistant
 
                 answer = FormatStockAnswer(normalizedLanguage, lowStockList.TotalCount);
                 sourceLabel = "Pharmacy stock";
+            }
+            else if (_model.Mode is "online" or "offline")
+            {
+                var generated = await _model.AnswerAsync(message, normalizedLanguage);
+                if (string.IsNullOrWhiteSpace(generated))
+                    return AiAssistantServiceResult<AiAssistantChatResult>.Fail(503, "Chat model unavailable.", "AI_ASSISTANT_UNAVAILABLE");
+                answer = generated;
+                sourceLabel = "AI generated · " + _model.Mode;
             }
             else
             {

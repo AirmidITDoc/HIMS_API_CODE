@@ -7,19 +7,16 @@ namespace HIMS.DocumentIntelligenceWorker;
 public sealed class DocumentAiWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IOllamaClient _ollama;
     private readonly DocumentAiWorkerOptions _options;
     private readonly ILogger<DocumentAiWorker> _logger;
 
     public DocumentAiWorker(
         IServiceScopeFactory scopeFactory,
-        IOllamaClient ollama,
-        DocumentAiWorkerOptions options,
+        Microsoft.Extensions.Options.IOptions<DocumentAiWorkerOptions> options,
         ILogger<DocumentAiWorker> logger)
     {
         _scopeFactory = scopeFactory;
-        _ollama = ollama;
-        _options = options;
+        _options = options.Value;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -62,7 +59,10 @@ public sealed class DocumentAiWorker : BackgroundService
 
     private async Task UpdateHeartbeatAsync(IServiceScope scope, CancellationToken cancellationToken)
     {
-        var reachable = await _ollama.IsHealthyAsync(cancellationToken);
+        var current = scope.ServiceProvider.GetRequiredService<DocumentAiWorkerOptions>();
+        var reachable = current.Choice.Mode != "disabled" &&
+            (current.Choice.Mode != "online" || HIMS.Data.AiModelChoice.OnlineReady) &&
+            await scope.ServiceProvider.GetRequiredService<IOllamaClient>().IsHealthyAsync(cancellationToken);
         var context = scope.ServiceProvider.GetRequiredService<HIMSDbContext>();
         var heartbeat = await context.DocumentAiWorkerHeartbeats
             .FirstOrDefaultAsync(item => item.WorkerId == _options.WorkerId, cancellationToken);
@@ -81,7 +81,7 @@ public sealed class DocumentAiWorker : BackgroundService
             classification = true,
             extraction = true,
             embeddings = true,
-            model = _options.VisionModel,
+            model = current.VisionModel,
             embeddingModel = _options.EmbeddingModel,
             languages = _options.SupportedLanguages
         });
