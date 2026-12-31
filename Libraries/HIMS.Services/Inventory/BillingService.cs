@@ -76,6 +76,7 @@ namespace HIMS.Services.Inventory
                     throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
 
                 service.PackageType = serviceData.PackageType;
+                service.PackageExpDays = serviceData.CouponDays;
                 await _context.SaveChangesAsync();
             }
             scope.Complete();
@@ -128,6 +129,7 @@ namespace HIMS.Services.Inventory
                     throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
 
                 service.PackageType = serviceData.PackageType;
+                service.PackageExpDays = serviceData.CouponDays;
                 await _context.SaveChangesAsync();
             }
 

@@ -5,6 +5,12 @@ namespace HIMS.Data.Models
 {
     public partial class DocumentFile
     {
+        public DocumentFile()
+        {
+            DocumentAiJobs = new HashSet<DocumentAiJob>();
+            DocumentVersions = new HashSet<DocumentVersion>();
+        }
+
         public long Id { get; set; }
         public long AdmissionId { get; set; }
         public long DocCatId { get; set; }
@@ -32,5 +38,7 @@ namespace HIMS.Data.Models
 
         public virtual Admission Admission { get; set; } = null!;
         public virtual DocumentCategory DocCat { get; set; } = null!;
+        public virtual ICollection<DocumentAiJob> DocumentAiJobs { get; set; }
+        public virtual ICollection<DocumentVersion> DocumentVersions { get; set; }
     }
 }

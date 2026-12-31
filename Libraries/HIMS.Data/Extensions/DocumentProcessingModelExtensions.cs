@@ -12,15 +12,27 @@ namespace HIMS.Data.Models
         }
     }
 
-    public partial class DocumentProcessingItem
+    public partial class DocumentAiJob
     {
         [NotMapped]
-        public int? DetectionRotationAngle { get; set; }
+        public ICollection<DocumentAiCandidate> Candidates
+        {
+            get => DocumentAiCandidates;
+            set => DocumentAiCandidates = value;
+        }
 
         [NotMapped]
-        public string? DetectionPreprocessingMethod { get; set; }
+        public ICollection<DocumentAiChunk> Chunks
+        {
+            get => DocumentAiChunks;
+            set => DocumentAiChunks = value;
+        }
 
         [NotMapped]
-        public int? DetectionAttempts { get; set; }
+        public ICollection<DocumentAiPageResult> PageResults
+        {
+            get => DocumentAiPageResults;
+            set => DocumentAiPageResults = value;
+        }
     }
 }

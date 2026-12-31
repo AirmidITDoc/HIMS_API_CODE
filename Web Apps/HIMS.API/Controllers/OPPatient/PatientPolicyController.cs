@@ -29,7 +29,7 @@ namespace HIMS.API.Controllers.OPPatient
         [HttpPost]
         [Route("[action]")]
 
-        [Permission(PageCode = "PatientPolicy", Permission = PagePermission.View)]
+        [Permission(PageCode = "PatientPolicy|Appointment|Admission", Permission = PagePermission.View)]
         public async Task<IActionResult> List(GridRequestModel objGrid)
         {
             IPagedList<TPatientPolicyInformation> PatientPolicyList = await _repository.GetAllPagedAsync(objGrid);
@@ -39,7 +39,7 @@ namespace HIMS.API.Controllers.OPPatient
         //List API Get By Id
         [HttpGet("{id?}")]
 
-        [Permission(PageCode = "PatientPolicy", Permission = PagePermission.View)]
+        [Permission(PageCode = "PatientPolicy|Appointment|Admission", Permission = PagePermission.View)]
         public async Task<ApiResponse> Get(int id)
         {
             if (id == 0)
@@ -52,7 +52,7 @@ namespace HIMS.API.Controllers.OPPatient
         //Add API
         [HttpPost]
 
-        [Permission(PageCode = "PatientPolicy", Permission = PagePermission.Add)]
+        [Permission(PageCode = "PatientPolicy|Appointment|Admission", Permission = PagePermission.Add)]
         //[AllowAnonymous]
         public async Task<ApiResponse> Post(PatientPolicyModel obj)
         {
@@ -72,7 +72,7 @@ namespace HIMS.API.Controllers.OPPatient
         //Edit API
         [HttpPut("{id:int}")]
 
-        [Permission(PageCode = "PatientPolicy", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "PatientPolicy|Appointment|Admission", Permission = PagePermission.Edit)]
         public async Task<ApiResponse> Edit(PatientPolicyModel obj)
         {
             TPatientPolicyInformation model = obj.MapTo<TPatientPolicyInformation>();
@@ -90,7 +90,7 @@ namespace HIMS.API.Controllers.OPPatient
         //Delete API
         [HttpDelete]
 
-        [Permission(PageCode = "PatientPolicy", Permission = PagePermission.Delete)]
+        [Permission(PageCode = "PatientPolicy|Appointment|Admission", Permission = PagePermission.Delete)]
         public async Task<ApiResponse> Delete(int Id)
         {
             TPatientPolicyInformation model = await _repository.GetById(x => x.PatientPolicyId == Id);

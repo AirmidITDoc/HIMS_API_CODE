@@ -52,13 +52,21 @@ namespace HIMS.Data.Models
         public virtual DbSet<DoctorName> DoctorNames { get; set; } = null!;
         public virtual DbSet<DoctorShare> DoctorShares { get; set; } = null!;
         public virtual DbSet<DoctorTypeMaster> DoctorTypeMasters { get; set; } = null!;
+        public virtual DbSet<DocumentAiCandidate> DocumentAiCandidates { get; set; } = null!;
+        public virtual DbSet<DocumentAiChunk> DocumentAiChunks { get; set; } = null!;
+        public virtual DbSet<DocumentAiJob> DocumentAiJobs { get; set; } = null!;
+        public virtual DbSet<DocumentAiPageResult> DocumentAiPageResults { get; set; } = null!;
+        public virtual DbSet<DocumentAiWorkerHeartbeat> DocumentAiWorkerHeartbeats { get; set; } = null!;
         public virtual DbSet<DocumentAuditLog> DocumentAuditLogs { get; set; } = null!;
         public virtual DbSet<DocumentCategory> DocumentCategories { get; set; } = null!;
         public virtual DbSet<DocumentFile> DocumentFiles { get; set; } = null!;
+        public virtual DbSet<DocumentMetadataDefinition> DocumentMetadataDefinitions { get; set; } = null!;
+        public virtual DbSet<DocumentMetadataValue> DocumentMetadataValues { get; set; } = null!;
         public virtual DbSet<DocumentProcessingBatch> DocumentProcessingBatches { get; set; } = null!;
         public virtual DbSet<DocumentProcessingItem> DocumentProcessingItems { get; set; } = null!;
         public virtual DbSet<DocumentRecentPatient> DocumentRecentPatients { get; set; } = null!;
         public virtual DbSet<DocumentSticker> DocumentStickers { get; set; } = null!;
+        public virtual DbSet<DocumentVersion> DocumentVersions { get; set; } = null!;
         public virtual DbSet<DynamicExecuteSchedule> DynamicExecuteSchedules { get; set; } = null!;
         public virtual DbSet<DynamicExecuteScheduleLog> DynamicExecuteScheduleLogs { get; set; } = null!;
         public virtual DbSet<EmailConfiguration> EmailConfigurations { get; set; } = null!;
@@ -2002,6 +2010,175 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
             });
 
+            modelBuilder.Entity<DocumentAiCandidate>(entity =>
+            {
+                entity.ToTable("DocumentAiCandidate");
+
+                entity.HasIndex(e => new { e.JobId, e.Rank }, "UX_DocumentAiCandidate_Job_Rank")
+                    .IsUnique();
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.PatientName).HasMaxLength(250);
+
+                entity.Property(e => e.RegistrationNo).HasMaxLength(120);
+
+                entity.Property(e => e.Score).HasColumnType("decimal(7, 2)");
+
+                entity.Property(e => e.Status)
+                    .HasMaxLength(30)
+                    .HasDefaultValueSql("('Suggested')");
+
+                entity.HasOne(d => d.Job)
+                    .WithMany(p => p.DocumentAiCandidates)
+                    .HasForeignKey(d => d.JobId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_DocumentAiCandidate_Job");
+            });
+
+            modelBuilder.Entity<DocumentAiChunk>(entity =>
+            {
+                entity.ToTable("DocumentAiChunk");
+
+                entity.HasIndex(e => new { e.DocumentId, e.Id }, "IX_DocumentAiChunk_Document");
+
+                entity.HasIndex(e => new { e.JobId, e.PageNumber, e.ChunkIndex }, "UX_DocumentAiChunk_Job_Page_Index")
+                    .IsUnique();
+
+                entity.Property(e => e.Citation).HasMaxLength(250);
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.EmbeddingModel).HasMaxLength(200);
+
+                entity.HasOne(d => d.Job)
+                    .WithMany(p => p.DocumentAiChunks)
+                    .HasForeignKey(d => d.JobId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_DocumentAiChunk_Job");
+            });
+
+            modelBuilder.Entity<DocumentAiJob>(entity =>
+            {
+                entity.ToTable("DocumentAiJob");
+
+                entity.HasIndex(e => new { e.DocumentId, e.RequestedDate, e.Id }, "IX_DocumentAiJob_Document_Requested");
+
+                entity.HasIndex(e => new { e.Status, e.QueueName, e.Priority, e.NextAttemptDate, e.LeaseExpiresDate, e.Id }, "IX_DocumentAiJob_Status_Lease");
+
+                entity.HasIndex(e => new { e.DocumentId, e.JobType, e.IdempotencyKey }, "UX_DocumentAiJob_Idempotency")
+                    .IsUnique()
+                    .HasFilter("([IdempotencyKey] IS NOT NULL)");
+
+                entity.HasIndex(e => e.ProcessingItemId, "UX_DocumentAiJob_ProcessingItem")
+                    .IsUnique()
+                    .HasFilter("([ProcessingItemId] IS NOT NULL)");
+
+                entity.Property(e => e.AiProfile).HasMaxLength(100);
+
+                entity.Property(e => e.CompletedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ConfigurationVersion).HasMaxLength(100);
+
+                entity.Property(e => e.EmbeddingModelName).HasMaxLength(200);
+
+                entity.Property(e => e.HeartbeatDate).HasColumnType("datetime");
+
+                entity.Property(e => e.IdempotencyKey).HasMaxLength(200);
+
+                entity.Property(e => e.JobType).HasMaxLength(50);
+
+                entity.Property(e => e.LanguagesJson).HasMaxLength(500);
+
+                entity.Property(e => e.LastErrorCode).HasMaxLength(100);
+
+                entity.Property(e => e.LastErrorMessage).HasMaxLength(2000);
+
+                entity.Property(e => e.LeaseExpiresDate).HasColumnType("datetime");
+
+                entity.Property(e => e.LeaseOwner).HasMaxLength(200);
+
+                entity.Property(e => e.ModelName).HasMaxLength(200);
+
+                entity.Property(e => e.NextAttemptDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Priority).HasDefaultValueSql("((100))");
+
+                entity.Property(e => e.QueueName).HasMaxLength(50);
+
+                entity.Property(e => e.RequestedByName).HasMaxLength(250);
+
+                entity.Property(e => e.RequestedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ReviewState).HasMaxLength(30);
+
+                entity.Property(e => e.ReviewedByName).HasMaxLength(250);
+
+                entity.Property(e => e.ReviewedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.RowVersion)
+                    .IsRowVersion()
+                    .IsConcurrencyToken();
+
+                entity.Property(e => e.Stage).HasMaxLength(60);
+
+                entity.Property(e => e.StartedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Status).HasMaxLength(30);
+
+                entity.HasOne(d => d.Document)
+                    .WithMany(p => p.DocumentAiJobs)
+                    .HasForeignKey(d => d.DocumentId)
+                    .HasConstraintName("FK_DocumentAiJob_DocumentFile");
+
+                entity.HasOne(d => d.DocumentVersion)
+                    .WithMany(p => p.DocumentAiJobs)
+                    .HasForeignKey(d => d.DocumentVersionId)
+                    .HasConstraintName("FK_DocumentAiJob_DocumentVersion");
+
+                entity.HasOne(d => d.ProcessingItem)
+                    .WithOne(p => p.DocumentAiJob)
+                    .HasForeignKey<DocumentAiJob>(d => d.ProcessingItemId)
+                    .HasConstraintName("FK_DocumentAiJob_ProcessingItem");
+            });
+
+            modelBuilder.Entity<DocumentAiPageResult>(entity =>
+            {
+                entity.ToTable("DocumentAiPageResult");
+
+                entity.HasIndex(e => new { e.JobId, e.PageNumber }, "UX_DocumentAiPageResult_Job_Page")
+                    .IsUnique();
+
+                entity.Property(e => e.Confidence).HasColumnType("decimal(5, 2)");
+
+                entity.Property(e => e.ConfigurationVersion).HasMaxLength(100);
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ModelName).HasMaxLength(200);
+
+                entity.HasOne(d => d.Job)
+                    .WithMany(p => p.DocumentAiPageResults)
+                    .HasForeignKey(d => d.JobId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_DocumentAiPageResult_Job");
+            });
+
+            modelBuilder.Entity<DocumentAiWorkerHeartbeat>(entity =>
+            {
+                entity.HasKey(e => e.WorkerId);
+
+                entity.ToTable("DocumentAiWorkerHeartbeat");
+
+                entity.Property(e => e.WorkerId).HasMaxLength(200);
+
+                entity.Property(e => e.ConfigurationVersion).HasMaxLength(100);
+
+                entity.Property(e => e.HeartbeatDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Status).HasMaxLength(30);
+            });
+
             modelBuilder.Entity<DocumentAuditLog>(entity =>
             {
                 entity.ToTable("DocumentAuditLog");
@@ -2091,12 +2268,79 @@ namespace HIMS.Data.Models
                     .HasConstraintName("FK_DocumentFiles_DocumentCategories");
             });
 
+            modelBuilder.Entity<DocumentMetadataDefinition>(entity =>
+            {
+                entity.ToTable("DocumentMetadataDefinition");
+
+                entity.HasIndex(e => new { e.HospitalId, e.UnitId, e.DocumentCategoryId, e.IsActive, e.DisplayOrder }, "IX_DocumentMetadataDefinition_Scope");
+
+                entity.Property(e => e.CreatedByName).HasMaxLength(250);
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.DataType).HasMaxLength(30);
+
+                entity.Property(e => e.EffectiveFrom).HasColumnType("datetime");
+
+                entity.Property(e => e.EffectiveTo).HasColumnType("datetime");
+
+                entity.Property(e => e.FieldKey).HasMaxLength(100);
+
+                entity.Property(e => e.IsActive)
+                    .IsRequired()
+                    .HasDefaultValueSql("((1))");
+
+                entity.Property(e => e.Label).HasMaxLength(200);
+
+                entity.Property(e => e.MaskPolicy).HasMaxLength(100);
+
+                entity.Property(e => e.Scope).HasMaxLength(30);
+
+                entity.Property(e => e.ValidationExpression).HasMaxLength(2000);
+            });
+
+            modelBuilder.Entity<DocumentMetadataValue>(entity =>
+            {
+                entity.ToTable("DocumentMetadataValue");
+
+                entity.HasIndex(e => new { e.DefinitionId, e.DocumentVersionId }, "IX_DocumentMetadataValue_Definition");
+
+                entity.HasIndex(e => new { e.DocumentVersionId, e.DefinitionId }, "UX_DocumentMetadataValue_Version_Definition")
+                    .IsUnique();
+
+                entity.Property(e => e.ApprovedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Confidence).HasColumnType("decimal(5, 2)");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ReviewedByName).HasMaxLength(250);
+
+                entity.Property(e => e.Source).HasMaxLength(30);
+
+                entity.HasOne(d => d.Definition)
+                    .WithMany(p => p.DocumentMetadataValues)
+                    .HasForeignKey(d => d.DefinitionId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_DocumentMetadataValue_Definition");
+
+                entity.HasOne(d => d.DocumentVersion)
+                    .WithMany(p => p.DocumentMetadataValues)
+                    .HasForeignKey(d => d.DocumentVersionId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_DocumentMetadataValue_Version");
+            });
+
             modelBuilder.Entity<DocumentProcessingBatch>(entity =>
             {
                 entity.ToTable("DocumentProcessingBatch");
 
                 entity.HasIndex(e => e.BatchNumber, "UX_DocumentProcessingBatch_BatchNumber")
                     .IsUnique();
+
+                entity.Property(e => e.AiProfile).HasMaxLength(100);
 
                 entity.Property(e => e.BatchNumber).HasMaxLength(50);
 
@@ -2107,6 +2351,12 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.CurrentStage).HasMaxLength(120);
 
                 entity.Property(e => e.DuplicateAction).HasMaxLength(30);
+
+                entity.Property(e => e.IdentificationMode)
+                    .HasMaxLength(20)
+                    .HasDefaultValueSql("('StickerOnly')");
+
+                entity.Property(e => e.LanguagesJson).HasMaxLength(500);
 
                 entity.Property(e => e.ProcessingLevel)
                     .HasMaxLength(20)
@@ -2138,6 +2388,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.Category).HasMaxLength(250);
 
                 entity.Property(e => e.Confidence).HasColumnType("decimal(5, 2)");
+
+                entity.Property(e => e.DetectionPreprocessingMethod).HasMaxLength(100);
 
                 entity.Property(e => e.DocumentTrackingId).HasMaxLength(50);
 
@@ -2202,6 +2454,46 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.Uhid).HasMaxLength(120);
 
                 entity.Property(e => e.VisitNo).HasMaxLength(120);
+            });
+
+            modelBuilder.Entity<DocumentVersion>(entity =>
+            {
+                entity.ToTable("DocumentVersion");
+
+                entity.HasIndex(e => new { e.DocumentId, e.CreatedDate, e.Id }, "IX_DocumentVersion_Document_Date");
+
+                entity.HasIndex(e => new { e.DocumentId, e.VersionNumber }, "UX_DocumentVersion_Document_Number")
+                    .IsUnique();
+
+                entity.Property(e => e.ContentHash).HasMaxLength(64);
+
+                entity.Property(e => e.CreatedByName).HasMaxLength(250);
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.FileLocator).HasMaxLength(1000);
+
+                entity.Property(e => e.MimeType).HasMaxLength(150);
+
+                entity.Property(e => e.Reason).HasMaxLength(500);
+
+                entity.Property(e => e.Source).HasMaxLength(50);
+
+                entity.HasOne(d => d.Document)
+                    .WithMany(p => p.DocumentVersions)
+                    .HasForeignKey(d => d.DocumentId)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("FK_DocumentVersion_DocumentFile");
+
+                entity.HasOne(d => d.ParentVersion)
+                    .WithMany(p => p.InverseParentVersion)
+                    .HasForeignKey(d => d.ParentVersionId)
+                    .HasConstraintName("FK_DocumentVersion_Parent");
+
+                entity.HasOne(d => d.ReplacesVersion)
+                    .WithMany(p => p.InverseReplacesVersion)
+                    .HasForeignKey(d => d.ReplacesVersionId)
+                    .HasConstraintName("FK_DocumentVersion_Replaces");
             });
 
             modelBuilder.Entity<DynamicExecuteSchedule>(entity =>
@@ -9220,6 +9512,8 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 
+                entity.Property(e => e.PackageType).HasMaxLength(200);
+
                 entity.Property(e => e.Price).HasColumnType("money");
             });
 
@@ -12060,9 +12354,7 @@ namespace HIMS.Data.Models
 
                 entity.Property(e => e.DoctorId).HasDefaultValueSql("((0))");
 
-                entity.Property(e => e.EffectiveDate)
-                    .HasColumnType("datetime")
-                    .HasColumnName("effectiveDate");
+                entity.Property(e => e.EffectiveDate).HasColumnType("datetime");
 
                 entity.Property(e => e.EmgAmt)
                     .HasColumnType("money")
@@ -12089,6 +12381,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.PackageMedicineAmount).HasColumnType("money");
 
                 entity.Property(e => e.PackageType).HasMaxLength(100);
+
+                entity.Property(e => e.ServiceCode).HasMaxLength(50);
 
                 entity.Property(e => e.ServiceName).HasMaxLength(200);
 
