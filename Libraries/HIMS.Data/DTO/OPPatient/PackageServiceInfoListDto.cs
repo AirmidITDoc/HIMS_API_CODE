@@ -12,7 +12,7 @@
         public long? PackageId { get; set; }
         public long TariffId { get; set; }
         public long? ClassId { get; set; }
-
+        public string? PackageType { get; set; }
 
     }
 }

@@ -52,9 +52,17 @@ namespace HIMS.API.Controllers.Masters.Billing
             return Ok(ServiceList.ToGridResponse(objGrid, "PackageService List"));
         }
 
+        [HttpPost("PackageServiceList")]
+        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
+        [AllowAnonymous]
+        public async Task<IActionResult> PackageServiceList(GridRequestModel objGrid)
+        {
+            IPagedList<ServicePackageDto> ServiceList = await _BillingService.PackageServiceListAsync(objGrid);
+            return Ok(ServiceList.ToGridResponse(objGrid, "Package Service List"));
+        }
+
         [HttpGet("PathologyServicesearch")]
         [Permission(PageCode = "BillingServiceMaster|TestMaster", Permission = PagePermission.View)]
-        //[Permission(PageCode = "Appointment", Permission = PagePermission.View)]
         public ApiResponse PathologyServicesearch(string Keyword)
         {
             var data = _BillingService.PathologyServicesearch(Keyword);
@@ -68,25 +76,6 @@ namespace HIMS.API.Controllers.Masters.Billing
             var data = _BillingService.RadiologyServicesearch(Keyword);
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "RadiologyService search  data", data);
         }
-
-
-
-        //[HttpPost("InsertEDMX")]
-        ////[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
-        //public async Task<ApiResponse> InsertEDMX(BillingServiceModel obj)
-        //{
-        //    ServiceMaster model = obj.MapTo<ServiceMaster>();
-        //    if (obj.ServiceId == 0)
-        //    {
-        //        model.CreatedDate = AppTime.Now;
-        //        model.CreatedBy = CurrentUserId;
-        //        model.IsActive = true;
-        //        await _BillingService.InsertAsync(model, CurrentUserId, CurrentUserName);
-        //    }
-        //    else
-        //        return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status500InternalServerError, "Invalid params");
-        //    return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Record added successfully.");
-        //}
 
         [HttpPost("InsertEDMX")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
@@ -228,7 +217,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         
         
         [HttpPost("CouponTemplateInsert")]
-        //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
+        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
         [AllowAnonymous]
         public async Task<ApiResponse> InsertCouponTemplate(List<CouponTemplateModel> couponTemplates)
         {
@@ -243,7 +232,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         }
 
         [HttpPut("CouponTemplateUpdate")]
-        //[Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Edit)]
+        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Edit)]
         [AllowAnonymous]
         public async Task<ApiResponse> UpdateCouponTemplate(List<CouponTemplateModel> couponTemplates)
         {
@@ -258,6 +247,16 @@ namespace HIMS.API.Controllers.Masters.Billing
 
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records updated successfully.");
         }
+
+        [HttpPost("CouponTemplateDetailsList")]
+        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
+        [AllowAnonymous]
+        public async Task<IActionResult> CouponTemplateDetailsList(GridRequestModel objGrid)
+        {
+            IPagedList<CouponTemplateDetailsDto> BillingList = await _BillingService.CouponTemplateDetailsListAsync(objGrid);
+            return Ok(BillingList.ToGridResponse(objGrid, "Coupon Template Details List"));
+        }
+
 
         //Add API
         [HttpPost("PackageDetailsInsert")]

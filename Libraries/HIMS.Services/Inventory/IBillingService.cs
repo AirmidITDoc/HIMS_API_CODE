@@ -14,6 +14,8 @@ namespace HIMS.Services.Inventory
         Task UpdateAsync(ServiceMaster objService, int UserId, string Username, int tariffId,string[]? references);
         Task CancelAsync(ServiceMaster objService, int CurrentUserId, string CurrentUserName);
         Task<IPagedList<BillingServiceDto>> GetListAsync(GridRequestModel objGrid);
+        Task<IPagedList<CouponTemplateDetailsDto>> CouponTemplateDetailsListAsync(GridRequestModel objGrid);
+        Task<IPagedList<ServicePackageDto>> PackageServiceListAsync(GridRequestModel objGrid);
         Task<IPagedList<PackageServiceInfoListDto>> GetListAsync1(GridRequestModel objGrid);
         Task<List<BillingServiceListDto>> GetServiceListwithGroupWise(int TariffId, int ClassId, string IsPathRad, string ServiceName);
         List<BillingServiceDtoList> GetServicewithGroupWiseList(int TariffId, int ClassId, string SrvcName);
