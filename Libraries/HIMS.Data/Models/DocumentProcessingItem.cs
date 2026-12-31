@@ -33,7 +33,11 @@ namespace HIMS.Data.Models
         public int? SourcePageStart { get; set; }
         public int? SourcePageEnd { get; set; }
         public string ProcessingLevel { get; set; } = null!;
+        public int? DetectionRotationAngle { get; set; }
+        public string? DetectionPreprocessingMethod { get; set; }
+        public int? DetectionAttempts { get; set; }
 
         public virtual DocumentProcessingBatch Batch { get; set; } = null!;
+        public virtual DocumentAiJob? DocumentAiJob { get; set; }
     }
 }

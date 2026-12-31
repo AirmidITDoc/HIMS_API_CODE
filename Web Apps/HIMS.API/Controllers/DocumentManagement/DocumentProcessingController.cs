@@ -53,12 +53,17 @@ namespace HIMS.API.Controllers.DocumentManagement
         }
 
         [HttpPost("batches")]
+        [HttpPost("/api/v{version:apiVersion}/documentmanagement/bulk-upload")]
         [RequestSizeLimit(1073741824)]
         [RequestFormLimits(MultipartBodyLengthLimit = 1073741824)]
         [Permission(PageCode = "DocumentCategory", Permission = PagePermission.Add)]
         public async Task<ActionResult<ApiResponse>> UploadBatch(
             [FromForm] List<IFormFile> files, [FromForm] string source, [FromForm] string duplicateAction,
-            [FromForm] string processingLevel = "Moderate")
+            [FromForm] string processingLevel = "Moderate",
+            [FromForm] string identificationMode = "StickerOnly",
+            [FromForm] string? aiProfile = null,
+            [FromForm] List<string>? languages = null,
+            CancellationToken cancellationToken = default)
         {
             if (!await _service.HasSchemaAsync())
                 return StatusCode(503, ApiResponseHelper.GenerateResponse(
@@ -67,7 +72,8 @@ namespace HIMS.API.Controllers.DocumentManagement
             {
                 var batch = await _service.UploadBatchAsync(
                     files ?? new List<IFormFile>(), source, duplicateAction,
-                    CurrentUserId, CurrentUserName, processingLevel);
+                    CurrentUserId, CurrentUserName, processingLevel, identificationMode, aiProfile,
+                    languages ?? new List<string>(), cancellationToken);
                 return StatusCode(202, ApiResponseHelper.GenerateResponse(
                     ApiStatusCode.Status202Accepted, "Document batch queued.", batch));
             }
