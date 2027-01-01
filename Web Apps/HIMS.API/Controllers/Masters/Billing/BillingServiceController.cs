@@ -231,23 +231,6 @@ namespace HIMS.API.Controllers.Masters.Billing
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records added successfully.");
         }
 
-        [HttpPut("CouponTemplateUpdate/{CouponTemplateId}")]
-        [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Edit)]
-        [AllowAnonymous]
-        public async Task<ApiResponse> UpdateCouponTemplate(List<CouponTemplateModel> couponTemplates)
-        {
-            List<MCouponTemplateDetail> models = couponTemplates.MapTo<List<MCouponTemplateDetail>>();
-
-            if (couponTemplates == null || couponTemplates.Count == 0)
-                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Invalid params");
-         
-            var updated = await _BillingService.UpdateCouponTemplateAsync(models, CurrentUserId);
-            if (!updated)
-                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status400BadRequest, "Invalid coupon template IDs");
-
-            return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records updated successfully.");
-        }
-
         [HttpPost("CouponTemplateDetailsList")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.View)]
         [AllowAnonymous]
@@ -261,6 +244,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         //Add API
         [HttpPost("PackageDetailsInsert")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
+        //[AllowAnonymous]
         public ApiResponse Insert(PackageDetModel obj)
         {
             List<MPackageDetail> model = obj.packageDetail.MapTo<List<MPackageDetail>>();
