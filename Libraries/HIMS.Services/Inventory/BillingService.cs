@@ -66,18 +66,18 @@ namespace HIMS.Services.Inventory
 
             await _context.SaveChangesAsync();
 
-            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue);
+            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue && x.ServiceId > 0);
             if (serviceData != null)
             {
                 var service = await _context.ServiceMasters
                     .FirstOrDefaultAsync(x => x.ServiceId == serviceData.ServiceId);
 
-                if (service == null)
-                    throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
-
-                service.PackageType = serviceData.PackageType;
-                service.PackageExpDays = serviceData.CouponDays;
-                await _context.SaveChangesAsync();
+                if (service != null)
+                {
+                    service.PackageType = serviceData.PackageType;
+                    service.PackageExpDays = serviceData.CouponDays;
+                    await _context.SaveChangesAsync();
+                }
             }
             scope.Complete();
         }
@@ -120,18 +120,18 @@ namespace HIMS.Services.Inventory
 
             await _context.SaveChangesAsync();
 
-            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue);
+            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue && x.ServiceId > 0);
             if (serviceData != null)
             {
                 var service = await _context.ServiceMasters
                     .FirstOrDefaultAsync(x => x.ServiceId == serviceData.ServiceId);
 
-                if (service == null)
-                    throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
-
-                service.PackageType = serviceData.PackageType;
-                service.PackageExpDays = serviceData.CouponDays;
-                await _context.SaveChangesAsync();
+                if (service != null)
+                {
+                    service.PackageType = serviceData.PackageType;
+                    service.PackageExpDays = serviceData.CouponDays;
+                    await _context.SaveChangesAsync();
+                }
             }
 
             scope.Complete();

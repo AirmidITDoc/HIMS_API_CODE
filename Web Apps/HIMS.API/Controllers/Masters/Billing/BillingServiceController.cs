@@ -231,7 +231,7 @@ namespace HIMS.API.Controllers.Masters.Billing
             return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Records added successfully.");
         }
 
-        [HttpPut("CouponTemplateUpdate")]
+        [HttpPut("CouponTemplateUpdate/{CouponTemplateId}")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Edit)]
         [AllowAnonymous]
         public async Task<ApiResponse> UpdateCouponTemplate(List<CouponTemplateModel> couponTemplates)
