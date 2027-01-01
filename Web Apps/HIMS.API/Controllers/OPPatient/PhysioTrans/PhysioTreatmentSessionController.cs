@@ -120,7 +120,7 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
         }
 
         [HttpPost("GenerateSessions")]
-        // [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
         [AllowAnonymous]
         public async Task<ApiResponse> GenerateSessions(PhysioSessionGenerateModel obj)
         {
@@ -133,7 +133,8 @@ namespace HIMS.API.Controllers.OPPatient.PhysioTrans
 
 
         [HttpPost("SessionUpdate/{id:int}")]
-        [AllowAnonymous]
+        //[AllowAnonymous]
+        [Permission(PageCode = "PhysioTreatmentSession", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Save(PhysioTreatmentSessionSaveModel obj)
         {
             if (obj == null || obj.SessionId <= 0)
