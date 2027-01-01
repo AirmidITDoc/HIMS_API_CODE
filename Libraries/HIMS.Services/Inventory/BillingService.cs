@@ -393,8 +393,6 @@ namespace HIMS.Services.Inventory
         public virtual void Insert(List<MPackageDetail> ObjMPackageDetail, int UserId, string Username, long? PackageTotalDays, long? PackageIcudays, decimal? PackageMedicineAmount, decimal? PackageConsumableAmount)
         {
             DatabaseHelper odal = new();
-
-
             var tokensObj = new
             {
                 ServiceId = Convert.ToInt32(ObjMPackageDetail[0].ServiceId)
@@ -404,7 +402,7 @@ namespace HIMS.Services.Inventory
             foreach (var item in ObjMPackageDetail)
             {
 
-                string[] AEntity = { "CreatedBy", "CreatedDate", "ModifiedBy", "ModifiedDate" };
+                string[] AEntity = { "PackageId","CreatedBy", "CreatedDate", "ModifiedBy", "ModifiedDate" };
                 var Pentity = item.ToDictionary();
                 foreach (var rProperty in AEntity)
                 {
@@ -414,9 +412,10 @@ namespace HIMS.Services.Inventory
                 Pentity["PackageIcudays"] = PackageIcudays;
                 Pentity["PackageMedicineAmount"] = PackageMedicineAmount;
                 Pentity["PackageConsumableAmount"] = PackageConsumableAmount;
+                Pentity["CreatedBy"] = UserId;
 
-                string VPackageId = odal.ExecuteNonQuery("PS_insert_PackageDetails", CommandType.StoredProcedure, "PackageId", Pentity);
-                item.PackageId = Convert.ToInt32(VPackageId);
+                odal.ExecuteNonQuery("PS_insert_PackageDetails", CommandType.StoredProcedure, Pentity);
+                //item.PackageId = Convert.ToInt32(VPackageId);
 
             }
         }
