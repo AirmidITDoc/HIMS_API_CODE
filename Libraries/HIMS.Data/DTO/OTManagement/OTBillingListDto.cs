@@ -66,5 +66,7 @@ namespace HIMS.Data.DTO.OTManagement
         public string? SurgeryName { get; set; }
         public string? ServiceName { get; set; }
         public string? DoctorName { get; set; }
+        public double? DoctorPercentage { get; set; }
+        public decimal? DoctorShareAmt { get; set; }
     }
 }

@@ -71,7 +71,7 @@ namespace HIMS.Services.OTManagment
                 // 3) Doctor info (stored procedure, in loop)  <-- NEW BLOCK
                 if (doctorInfos != null && doctorInfos.Count > 0)
                 {
-                    string[] ADocEntity = { "Opipid", "Opiptype", "OtbillingDetId", "OtbillingId","SurgeryId", "ServiceId", "DoctorId", "NetAmount", "IsPrimary", "CreatedBy" };
+                    string[] ADocEntity = { "Opipid", "Opiptype", "OtbillingDetId", "OtbillingId","SurgeryId", "ServiceId", "DoctorId", "NetAmount", "IsPrimary", "CreatedBy", "DoctorPercentage", "DoctorShareAmt" };
 
                     foreach (var doc in doctorInfos)
                     {
@@ -197,7 +197,7 @@ namespace HIMS.Services.OTManagment
 
                 if (doctorInfos != null && doctorInfos.Count > 0)
                 {
-                    string[] ADocEntity = { "OtbillDetDetId", "Opipid", "Opiptype", "OtbillingDetId", "OtbillingId","SurgeryId", "ServiceId", "DoctorId", "NetAmount", "IsPrimary", "CreatedBy" };
+                    string[] ADocEntity = { "OtbillDetDetId", "Opipid", "Opiptype", "OtbillingDetId", "OtbillingId","SurgeryId", "ServiceId", "DoctorId", "NetAmount", "IsPrimary", "CreatedBy", "DoctorPercentage", "DoctorShareAmt" };
 
                     foreach (var doc in doctorInfos)
                     {

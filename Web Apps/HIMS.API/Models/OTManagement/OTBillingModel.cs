@@ -61,6 +61,8 @@ namespace HIMS.API.Models.OTManagement
         public long DoctorId { get; set; }
         public decimal? NetAmount { get; set; }
         public bool? IsPrimary { get; set; }
+        public double? DoctorPercentage { get; set; }
+        public decimal? DoctorShareAmt { get; set; }
     }
     public class OTBillingDoctorInfoModelValidator : CommonDynamicValidator<OTBillingDoctorInfoModel>
     {
