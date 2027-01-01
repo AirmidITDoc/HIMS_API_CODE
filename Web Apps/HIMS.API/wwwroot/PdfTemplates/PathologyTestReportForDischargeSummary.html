@@ -1,0 +1,95 @@
+<div style="width:100%;font-family:Arial,sans-serif;font-size:10pt;color:#000;margin:0;padding:0;">
+
+  
+
+    <div style="text-align:center;font-size:16pt;font-weight:bold;margin:15px 0 20px 0;">
+        PATHOLOGY REPORTS
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:10pt;">
+        <tr>
+            <td style="width:15%;padding:5px 3px;font-weight:bold;">Patient Name</td>
+            <td style="width:2%;">:</td>
+            <td style="width:33%;">{{PatientName}}</td>
+            <td style="width:15%;font-weight:bold;">Pathology Date</td>
+            <td style="width:2%;">:</td>
+            <td style="width:33%;">{{PathDate}}</td>
+        </tr>
+        <tr>
+            <td style="padding:5px 3px;font-weight:bold;">Gender</td>
+            <td>:</td>
+            <td>{{AgeGender}}</td>
+            <td style="font-weight:bold;">Pathology Time</td>
+            <td>:</td>
+            <td>{{PathTime}}</td>
+        </tr>
+        <tr>
+            <td style="padding:5px 3px;font-weight:bold;">UHID No.</td>
+            <td>:</td>
+            <td>{{RegNo}}</td>
+            <td colspan="3"></td>
+        </tr>
+    </table>
+
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt;">
+        <thead>
+            <tr>
+                <th style="width:45%;text-align:left;padding:8px 5px;border-top:1px solid #000;border-bottom:1px solid #000;">Investigations</th>
+                <th style="width:27%;text-align:left;padding:8px 5px;border-top:1px solid #000;border-bottom:1px solid #000;">Patient's Values</th>
+                <th style="width:28%;text-align:left;padding:8px 5px;border-top:1px solid #000;border-bottom:1px solid #000;">Normal Range</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <!--ITEMS_SP1-->
+            <tr class="test-row">
+                <td colspan="3" style="text-align:center;font-weight:bold;padding:12px 5px 3px 5px;">{{TestName}}</td>
+            </tr>
+            <tr class="date-row">
+                <td colspan="3" style="text-align:left;padding:3px 5px 6px 5px;">
+                    <span class="rdate">{{ReportDate}}</span>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding:4px 5px;">{{ParameterName}}</td>
+                <td style="padding:4px 5px;">{{ResultValue}} {{UnitName}}</td>
+                <td style="padding:4px 5px;">{{NormalRange}}</td>
+            </tr>
+            <!--/ITEMS_SP1-->
+        </tbody>
+    </table>
+
+    <div style="text-align:center;font-weight:bold;margin-top:25px;padding:10px 0;">
+        End of Investigation Report
+    </div>
+
+    <!--<div style="width:100%;margin-top:40px;text-align:right;page-break-inside:avoid;">
+        <div style="font-weight:bold;margin-bottom:5px;">{{PreparedBy}}</div>
+        <div style="font-weight:bold;">Prepared By</div>
+    </div>-->
+
+</div>
+
+<script>
+(function () {
+    var rows = document.querySelectorAll('.test-row');
+    var last = '';
+    for (var i = 0; i < rows.length; i++) {
+        var testRow = rows[i];
+        var dateRow = testRow.nextElementSibling;
+        var key = testRow.textContent.trim() + '|' + dateRow.textContent.trim();
+        if (key === last) {
+            testRow.style.display = 'none';
+            dateRow.style.display = 'none';
+        }
+        last = key;
+    }
+    })();
+    (function () {
+        var d = document.querySelectorAll('.rdate');
+        for (var i = 0; i < d.length; i++) {
+            var m = d[i].textContent.match(/(\d{2})[-\/](\d{2})[-\/](\d{4})/);
+            if (m) d[i].textContent = m[1] + '/' + m[2] + '/' + m[3];
+        }
+    })();
+</script>

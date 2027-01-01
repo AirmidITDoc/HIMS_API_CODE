@@ -493,7 +493,11 @@ namespace HIMS.Services.Utilities
             htmlHeader = htmlHeader.Replace("{{RelativeName}}", dt.GetColValue("RelativeName"));
             htmlHeader = htmlHeader.Replace("{{PhoneNo}}", dt.GetColValue("PhoneNo"));
             htmlHeader = htmlHeader.Replace("{{RelationshipName}}", dt.GetColValue("RelationshipName"));
+            htmlHeader = htmlHeader.Replace("{{Address}}", dt.GetColValue("Address"));
+            htmlHeader = htmlHeader.Replace("{{DischargeTypeName}}", dt.GetColValue("DischargeTypeName"));
            
+
+
 
             htmlHeader = htmlHeader.Replace("{{DischargeTime}}", dt.GetColValue("DischargeTime").ConvertToDateString("dd/MM/yyyy | hh:mm tt"));
             htmlHeader = htmlHeader.Replace("{{AdmissionTime}}", dt.GetColValue("AdmissionTime").ConvertToDateString("dd/MM/yyyy | hh:mm tt"));
