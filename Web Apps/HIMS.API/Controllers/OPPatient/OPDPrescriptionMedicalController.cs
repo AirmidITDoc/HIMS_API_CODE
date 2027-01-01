@@ -196,6 +196,13 @@ namespace HIMS.API.Controllers.OPPatient
             return Ok(List.ToGridResponse(objGrid, "OP Request List"));
         }
 
+        [HttpPost("OPPresTemplateList")]
+        [Permission(PageCode = "Prescription", Permission = PagePermission.View)]
+        public async Task<IActionResult> OPPrescriptionTemplateList(GridRequestModel objGrid)
+        {
+            IPagedList<OPPrescriptionTemplateListDto> List = await _OPDPrescriptionService.OPPrescriptionTemplateList(objGrid);
+            return Ok(List.ToGridResponse(objGrid, "OP Prescription Template  List"));
+        }
         [HttpPost("PrescriptionInsertSP")]
         [Permission(PageCode = "Prescription", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(ModelTPrescription obj)
