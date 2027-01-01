@@ -162,5 +162,11 @@
         public string ServiceName { get; set; }
         public long? IsPackage { get; set; }
         public string PackageType { get; set; }
+        public string CouponName { get; set; } = null!;
+        public string CouponDescription { get; set; } = null!;
+        public int CouponDays { get; set; }
+        public int? CouponEncounterCount { get; set; }
+        public long CouponTemplateId { get; set; }
+        public long PackageId { get; set; }
     }
 }
