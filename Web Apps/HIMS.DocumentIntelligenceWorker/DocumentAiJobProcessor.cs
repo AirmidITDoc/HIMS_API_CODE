@@ -30,6 +30,8 @@ public sealed class DocumentAiJobProcessor
 
     public async Task<DocumentAiJob?> LeaseAsync(CancellationToken cancellationToken)
     {
+        if (_options.Choice.Mode == "disabled" ||
+            _options.Choice.Mode == "online" && !HIMS.Data.AiModelChoice.OnlineReady) return null;
         var connection = _context.Database.GetDbConnection();
         var close = connection.State != ConnectionState.Open;
         if (close) await connection.OpenAsync(cancellationToken);
@@ -77,6 +79,8 @@ INNER JOIN NextJob n ON n.Id = j.Id;";
     {
         try
         {
+            if (_options.Choice.Mode == "online" && !job.ConfigurationVersion.StartsWith("online:", StringComparison.Ordinal))
+                throw new InvalidOperationException("AI_REANALYSIS_REQUIRED");
             var item = job.ProcessingItem
                 ?? throw new InvalidOperationException("AI_PROCESSING_ITEM_REQUIRED");
             var path = item.PhysicalStoragePath;
@@ -516,6 +520,7 @@ INNER JOIN NextJob n ON n.Id = j.Id;";
     }
     private static string SafeErrorCode(string value)
     {
+        if (value == "AI_REANALYSIS_REQUIRED") return value;
         if (value.Contains("PAGE_LIMIT", StringComparison.OrdinalIgnoreCase))
             return "AI_PAGE_LIMIT_EXCEEDED";
         if (value.Contains("STAGED_FILE", StringComparison.OrdinalIgnoreCase))

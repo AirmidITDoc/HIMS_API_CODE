@@ -57,8 +57,7 @@ public sealed class OllamaClient : IOllamaClient
                 }
             }
         };
-        using var response = await _httpClient.PostAsJsonAsync(
-            "api/chat", payload, cancellationToken);
+        using var response = await _options.Choice.SendAsync(_httpClient, payload, cancellationToken);
         response.EnsureSuccessStatusCode();
         JsonNode root;
         try

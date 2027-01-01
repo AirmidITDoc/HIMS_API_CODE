@@ -70,7 +70,16 @@ builder.Services.AddHttpClient<IDocumentIntelligenceOllamaClient, DocumentIntell
         client.BaseAddress = uri;
     client.Timeout = TimeSpan.FromSeconds(
         Math.Max(1, state.Options.Worker.HealthTimeoutSeconds));
-});
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient<HIMS.Services.AIAssistant.IAiChatModel, HIMS.API.Utility.AiChatModel>(client =>
+{
+    var uri = new Uri(builder.Configuration["AiChat:OllamaUrl"] ?? "http://127.0.0.1:11434/");
+    if (uri.Scheme is not ("http" or "https") ||
+        !DocumentIntelligenceOptionsValidator.IsPrivateOrAllowed(uri.Host, new[] { "localhost" }))
+        throw new InvalidOperationException("AI Chat requires a private Ollama endpoint.");
+    client.BaseAddress = uri;
+    client.Timeout = TimeSpan.FromSeconds(40);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 ////Changes by Ashu 28 May 2025
 //builder.Services.AddControllers().AddJsonOptions(options =>
 //{

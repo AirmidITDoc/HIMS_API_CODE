@@ -227,9 +227,11 @@ namespace HIMS.API.Utility
             if (!ValidSources.Contains(source)) throw new ArgumentException("Source must be Upload or Scan.");
             if (!ValidDuplicateActions.Contains(duplicateAction)) throw new ArgumentException("DuplicateAction is invalid.");
             var level = NormalizeLevel(processingLevel);
+            var startedAt = AppTime.Now;
             var normalizedMode = NormalizeIdentificationMode(identificationMode);
             if (normalizedMode == "AiSuggest" &&
                 (!_intelligenceConfiguration.Available ||
+                 HIMS.Data.AiModelSettings.Read(_context, _intelligenceConfiguration.Options.DefaultEnabled).Documents.Mode == "disabled" ||
                  _intelligenceConfiguration.Options.ProcessingMode.Equals(
                      "Off", StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException(
@@ -238,7 +240,6 @@ namespace HIMS.API.Utility
             var normalizedProfile = NormalizeAiProfile(aiProfile, normalizedMode);
             foreach (var file in files) ValidateBulkFile(file);
 
-            var startedAt = AppTime.Now;
             var batch = new DocumentProcessingBatch
             {
                 BatchNumber = $"BATCH-{startedAt:yyyyMMddHHmmss}-{RandomNumberGenerator.GetInt32(1000, 9999)}",
@@ -1388,6 +1389,9 @@ namespace HIMS.API.Utility
             if (!batch.IdentificationMode.Equals("AiSuggest", StringComparison.OrdinalIgnoreCase))
                 return;
 
+            var choice = HIMS.Data.AiModelSettings.Read(
+                _context, _intelligenceConfiguration.Options.DefaultEnabled, batch.UploadDate).Documents;
+            if (choice.Mode == "disabled") return;
             var candidates = batch.Items.Where(item =>
                 DocumentAiWorkflowRules.ShouldQueueIdentitySuggestion(batch, item))
                 .ToList();
@@ -1409,7 +1413,7 @@ namespace HIMS.API.Utility
                     Stage = "Pending",
                     Priority = _intelligenceConfiguration.Options.Limits.QueuePriority,
                     Attempts = 0,
-                    ConfigurationVersion = _intelligenceConfiguration.Options.ConfigurationVersion,
+                    ConfigurationVersion = (choice.Mode == "online" ? "online:" : "") + _intelligenceConfiguration.Options.ConfigurationVersion,
                     IdempotencyKey = $"identity-suggestion:{batch.Id}:{item.Id}",
                     AiProfile = batch.AiProfile ?? "AutoDetect",
                     LanguagesJson = batch.LanguagesJson,
