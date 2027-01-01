@@ -115,6 +115,7 @@ namespace HIMS.Services.Inventory
                 existing.PackageType = couponTemplate.PackageType;
                 existing.ModifiedBy = UserId;
                 existing.ModifiedDate = AppTime.Now;
+                existing.CouponServiceId = couponTemplate.CouponServiceId;
             }
 
             await _context.SaveChangesAsync();

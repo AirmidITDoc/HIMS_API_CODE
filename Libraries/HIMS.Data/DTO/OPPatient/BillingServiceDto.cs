@@ -42,7 +42,7 @@
         public string? PackageType { get; set; }
         public DateTime? EffectiveDate { get; set; }
         public string? ServiceCode { get; set; }
-        public long? PackageExpDays { get; set; }
+        public long PackageExpDays { get; set; }
 
     }
 
