@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using HIMS.Data.Models;
 
 namespace HIMS.API.Models.OutPatient
 {
@@ -49,6 +50,7 @@ namespace HIMS.API.Models.OutPatient
         public long? RouteId { get; set; }
         public long? MethodId { get; set; }
         public string? ExternalReferDoctor { get; set; }
+        public string? PresentHistoryOfIllness { get; set; }
 
 
 
@@ -119,6 +121,7 @@ namespace HIMS.API.Models.OutPatient
         public VisitFollowupDateUpdate VisitDetails { get; set; }
         public List<TOPRequestListModel> TOPRequestList { get; set; }
         public List<MOPCasepaperDignosisMasterModel> MOPCasepaperDignosisMaster { get; set; }
+        public OpprescriptionTemplate OpprescriptionTemplate { get; set; }
     }
     public class UpdatePrescriptionModel
     {
@@ -131,6 +134,27 @@ namespace HIMS.API.Models.OutPatient
         public long PrecriptionId { get; set; }
         public long GenericId { get; set; }
 
+    }
+    public class OpprescriptionTemplate
+    {
+        public long Opipid { get; set; }
+        public int Opiptype { get; set; }
+        public string PresTemplateDescription { get; set; } = null!;
+        public string PresShortName { get; set; } = null!;
+        public long VisitingDocId { get; set; }
+        public long CreatedBy { get; set; }
+    }
+    public class OpprescriptionTemplateModelValidator : AbstractValidator<TOpprescriptionTemplate>
+    {
+        public OpprescriptionTemplateModelValidator()
+        {
+            RuleFor(x => x.Opipid).NotNull().NotEmpty().WithMessage("Opipid is required");
+            RuleFor(x => x.Opiptype).NotNull().NotEmpty().WithMessage("Opiptype is required");
+            RuleFor(x => x.PresTemplateDescription).NotNull().NotEmpty().WithMessage("PresTemplateDescription is required");
+            RuleFor(x => x.PresShortName).NotNull().NotEmpty().WithMessage("PresShortName is required");
+            RuleFor(x => x.VisitingDocId).NotNull().NotEmpty().WithMessage("VisitingDocId is required");
+
+        }
     }
 
 }

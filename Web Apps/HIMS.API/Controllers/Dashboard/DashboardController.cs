@@ -69,8 +69,8 @@ namespace HIMS.API.Controllers.Dashboard
         }
 
         [HttpGet("Financial-dashboard")]
-
-        [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.View)]
+        //[Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
         public async Task<ApiResponse> FinancialDashBoard(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             //int UnitId = Context.UnitId;
@@ -97,8 +97,8 @@ namespace HIMS.API.Controllers.Dashboard
         }
 
         [HttpGet("pharmacy-dashboard")]
-
-        [Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
+        [AnyPermission(Permission = PagePermission.View)]
+        //[Permission(PageCode = "Dashboard", Permission = PagePermission.View)]
         public async Task<ApiResponse> Pharmacy(int UnitId, DateTime FromDate, DateTime ToDate)
         {
             // int UnitId = Context.UnitId;
