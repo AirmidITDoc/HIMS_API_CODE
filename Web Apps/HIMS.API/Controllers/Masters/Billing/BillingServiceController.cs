@@ -218,7 +218,7 @@ namespace HIMS.API.Controllers.Masters.Billing
         
         [HttpPost("CouponTemplateInsert")]
         [Permission(PageCode = "BillingServiceMaster", Permission = PagePermission.Add)]
-        //[AllowAnonymous]
+        [AllowAnonymous]
         public async Task<ApiResponse> InsertCouponTemplate(List<CouponTemplateModel> couponTemplates)
         {
             List<MCouponTemplateDetail> models = couponTemplates.MapTo<List<MCouponTemplateDetail>>();
