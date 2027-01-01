@@ -84,6 +84,8 @@ namespace HIMS.API.Controllers.OTManagement
                 DoctorId = x.DoctorId,
                 NetAmount = x.NetAmount,
                 IsPrimary = x.IsPrimary,
+                DoctorPercentage = x.DoctorPercentage,
+                DoctorShareAmt = x.DoctorShareAmt,
                 CreatedBy = userId,
                 CreatedDate = AppTime.Now
             }).ToList() ?? new List<TOtBillingDoctorInfo>();
@@ -150,6 +152,8 @@ namespace HIMS.API.Controllers.OTManagement
                     DoctorId = x.DoctorId,
                     NetAmount = x.NetAmount,
                     IsPrimary = x.IsPrimary,
+                    DoctorPercentage = x.DoctorPercentage,
+                    DoctorShareAmt = x.DoctorShareAmt,
                     CreatedBy = userId
                 }).ToList() ?? new List<TOtBillingDoctorInfo>();
 
