@@ -43,6 +43,7 @@ namespace HIMS.Data.Models
         public long? PatientReferDocId { get; set; }
         public long? DepartmentId { get; set; }
         public string? HistoryOfIllness { get; set; }
+        public string? PresentHistoryOfIllness { get; set; }
         public string? Advice { get; set; }
         public long? CreatedBy { get; set; }
         public DateTime? CreatedOn { get; set; }
