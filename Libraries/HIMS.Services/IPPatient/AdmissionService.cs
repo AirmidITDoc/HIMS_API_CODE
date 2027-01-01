@@ -1,5 +1,6 @@
 ﻿using HIMS.Core.Domain.Grid;
 using HIMS.Data.DataProviders;
+using HIMS.Data.DTO.AbhaIntegration;
 using HIMS.Data.DTO.IPPatient;
 using HIMS.Data.DTO.OPPatient;
 using HIMS.Data.Extensions;
@@ -95,10 +96,14 @@ namespace HIMS.Services.IPPatient
             };
             odal.ExecuteNonQuery("ps_Update_AdmissionBedstatus", CommandType.StoredProcedure, tokenObj.ToDictionary());
             await _context.LogProcedureExecution( tokenObj.ToDictionary(), "ps_Update_AdmissionBedstatus",   objAdmission.AdmissionId.ToInt(),Core.Domain.Logging.LogAction.Edit,CurrentUserId,  CurrentUserName );
-            // Save audit log changes
+
+            foreach (var messageType in new[] { "IPD_ADMISSION_UPDATED" })
+            await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(objAdmission.AdmissionId), messageType, nameof(VisitDetail), objAdmission.AdmissionId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+                // Save audit log changes
             await _context.SaveChangesAsync();
 
-            // Commit transaction
+                // Commit transaction
             await transaction.CommitAsync();
             }
             catch
@@ -174,10 +179,16 @@ namespace HIMS.Services.IPPatient
             string PatientPolicyId = odal.ExecuteNonQuery("ps_insert_T_PatientPolicyInformation", CommandType.StoredProcedure, "PatientPolicyId", Patiententity);
             ObjTPatientPolicyInformation.PatientPolicyId = Convert.ToInt32(PatientPolicyId);
             await _context.LogProcedureExecution(Patiententity, nameof(TPatientPolicyInformation), ObjTPatientPolicyInformation.PatientPolicyId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
-            // Save audit log changes
+
+
+            foreach (var messageType in new[] { "IPD_PATIENT_ADMITTED" })
+            await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(objAdmission.AdmissionId), messageType, nameof(VisitDetail), objAdmission.AdmissionId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+
+                // Save audit log changes
             await _context.SaveChangesAsync();
 
-            // Commit transaction
+                // Commit transaction
             await transaction.CommitAsync();
             }
             catch
@@ -449,8 +460,15 @@ namespace HIMS.Services.IPPatient
             }
             odal.ExecuteNonQuery("ps_Admission_Cancel", CommandType.StoredProcedure, entity);
             await _context.LogProcedureExecution( entity, nameof(Admission), OBJAdmission.AdmissionId.ToInt(), Core.Domain.Logging.LogAction.Delete, CurrentUserId, CurrentUserName );
+
+
+            foreach (var messageType in new[] { "IPD_ADMISSION_CANCELLED" })
+            await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(OBJAdmission.AdmissionId), messageType, nameof(VisitDetail), OBJAdmission.AdmissionId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
                 // Save audit log changes
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
+
+
 
                 // Commit transaction
             await transaction.CommitAsync();

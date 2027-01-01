@@ -5,6 +5,7 @@ using HIMS.Data.Extensions;
 using HIMS.Data.Models;
 using HIMS.Services.Utilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Data;
 using System.Transactions;
 
@@ -63,6 +64,7 @@ namespace HIMS.Services.OPPatient
         {
             using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
             {
+                DatabaseHelper odal = new();
                 // Add Purchase Header
                 objTPhoneAppointment.SeqNo = "0";
                 _context.TPhoneAppointments.Add(objTPhoneAppointment);
@@ -73,7 +75,34 @@ namespace HIMS.Services.OPPatient
 
             }
         }
+        //public virtual async Task InsertAsync(TPhoneAppointment objTPhoneAppointment, int UserId, string Username)
+        //{
+        //    using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
+        //    {
+        //        DatabaseHelper odal = new();
 
+        //        // Get the database connection and transaction from the context
+        //        var connection = _context.Database.GetDbConnection();
+        //        var transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
+
+        //        // Initialize the DatabaseHelper with the connection and transaction
+        //        odal.SetConnection(connection);
+        //        if (transaction != null)
+        //        {
+        //            odal.SetTransaction(transaction);
+        //        }
+
+        //        objTPhoneAppointment.SeqNo = "0";
+        //        _context.TPhoneAppointments.Add(objTPhoneAppointment);
+
+        //        foreach (var messageType in new[] { "PHONE_APPOINTMENT_CREATED" })
+        //            await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(objTPhoneAppointment.PhoneAppId), messageType, nameof(TPhoneAppointment), objTPhoneAppointment.PhoneAppId.ToInt(), Core.Domain.Logging.LogAction.Add, UserId, Username);
+
+        //        await _context.SaveChangesAsync();
+
+        //        scope.Complete();
+        //    }
+        //}
 
 
         public virtual async Task<TPhoneAppointment> InsertAsyncSP(TPhoneAppointment objTPhoneAppointment, int CurrentUserId, string CurrentUserName)
@@ -87,6 +116,10 @@ namespace HIMS.Services.OPPatient
             }
             string vPhoneAppId = odal.ExecuteNonQuery("ps_insert_T_PhoneAppointment_1", CommandType.StoredProcedure, "PhoneAppId", entity);
             objTPhoneAppointment.PhoneAppId = Convert.ToInt32(vPhoneAppId);
+
+
+            foreach (var messageType in new[] { "PHONE_APPOINTMENT_CREATED" })
+                await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(objTPhoneAppointment.PhoneAppId), messageType, nameof(TPhoneAppointment), objTPhoneAppointment.PhoneAppId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
 
             await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
 

@@ -119,10 +119,16 @@ namespace HIMS.Services.IPPatient
                     }
                     string VPaymentId = odal.ExecuteNonQuery("ps_insert_T_Payment", CommandType.StoredProcedure, "PaymentId", pentity);
                     item.PaymentId = Convert.ToInt32(VPaymentId);
-                    await _context.LogProcedureExecution(pentity, nameof(TPaymentPharmacy), Convert.ToInt32(item.PaymentId), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
+                    await _context.LogProcedureExecution(pentity, nameof(Payment), Convert.ToInt32(item.PaymentId), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
 
 
                 }
+
+                foreach (var messageType in new[] { "ADVANCE_RECEIVED" })
+                await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(AdvanceDetailId), messageType, nameof(AdvanceDetail), objAdvanceDetail.AdvanceDetailId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+
+
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
                 await transaction.CommitAsync();
             }
@@ -192,6 +198,12 @@ namespace HIMS.Services.IPPatient
                 item.PaymentId = Convert.ToInt32(VPaymentId);
                 await _context.LogProcedureExecution(PAdvanceEntity, nameof(TPayment), item.PaymentId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
             }
+
+                foreach (var messageType in new[] { "ADVANCE_RECEIVED" })
+                await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(AdvanceDetailId), messageType, nameof(AdvanceDetail), objAdvanceDetail.AdvanceDetailId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+
+
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
 
                 await transaction.CommitAsync();
@@ -329,6 +341,11 @@ namespace HIMS.Services.IPPatient
                 item.PaymentId = Convert.ToInt32(VPaymentId);
                 await _context.LogProcedureExecution(pentity, nameof(TPayment), item.PaymentId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
             }
+
+                foreach (var messageType in new[] { "ADVANCE_REFUNDED" })
+                    await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(RefundId), messageType, nameof(Refund), Objrefund.RefundId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+
                 // Save audit log changes
                 await _context.SaveChangesAsync();
 

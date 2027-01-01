@@ -1,5 +1,6 @@
 ﻿using HIMS.Core.Domain.Grid;
 using HIMS.Data.DataProviders;
+using HIMS.Data.DTO.AbhaIntegration;
 using HIMS.Data.DTO.OPPatient;
 using HIMS.Data.Extensions;
 using HIMS.Data.Models;
@@ -20,6 +21,7 @@ namespace HIMS.Services.OutPatient
         {
             _context = HIMSDbContext;
         }
+
         //public virtual async Task<IPagedList<VisitDetailListDto>> GetListAsync(GridRequestModel model)
         //{
         //    return await DatabaseHelper.GetGridDataBySp<VisitDetailListDto>(model, "ps_Rtrv_VisitDetailsList_1_Pagi");
@@ -47,6 +49,7 @@ namespace HIMS.Services.OutPatient
 
         public virtual async Task CancelAsync(VisitDetail objVisitDetail, int CurrentUserId, string CurrentUserName)
         {
+            DatabaseHelper odal = new();
             using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
             {
                 // Update header table records
@@ -59,6 +62,9 @@ namespace HIMS.Services.OutPatient
                 _context.VisitDetails.Update(objVisit);
                 _context.Entry(objVisit).State = EntityState.Modified;
                 await _context.SaveChangesAsync();
+
+                foreach (var messageType in new[] { "OPD_VISIT_CANCELLED" })
+                    await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(objVisitDetail.VisitId), messageType, nameof(VisitDetail), objVisitDetail.VisitId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
 
                 scope.Complete();
             }
@@ -176,6 +182,10 @@ namespace HIMS.Services.OutPatient
                 };
                 odal.ExecuteNonQueryNew("ps_Insert_TokenNumber_DoctorWise", CommandType.StoredProcedure, "", tokenObj.ToDictionary());
                 await _context.LogProcedureExecution(tokenObj.ToDictionary(), nameof(VisitDetail), objVisitDetail.VisitId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
+
+                foreach (var messageType in new[] { "OPD_VISIT_CREATED" })
+                    await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(VisitId), messageType, nameof(VisitDetail), objVisitDetail.VisitId.ToInt(), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
+
                 //  Save & Commit 
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
 
@@ -199,7 +209,10 @@ namespace HIMS.Services.OutPatient
                 odal.SetConnection(_context.Database.GetDbConnection()); // <-- Share same DbConnection
                 odal.SetTransaction(transaction.GetDbTransaction());     // <-- Share same DbTransaction
 
-                string[] rEntity = { "RegDate", "RegTime", "PrefixId", "FirstName", "MiddleName", "LastName", "Address", "City", "PinNo", "DateofBirth", "Age", "GenderId", "PhoneNo", "MobileNo", "AddedBy", "AgeYear", "AgeMonth", "AgeDay", "CountryId", "StateId", "CityId", "MaritalStatusId", "IsCharity", "ReligionId", "AreaId", "IsSeniorCitizen", "AadharCardNo", "PanCardNo", "Photo", "EmgContactPersonName", "EmgRelationshipId", "EmgMobileNo", "EmgLandlineNo", "EngAddress", "EmgAadharCardNo", "EmgDrivingLicenceNo", "MedTourismPassportNo", "MedTourismVisaIssueDate", "MedTourismVisaValidityDate", "MedTourismNationalityId", "MedTourismCitizenship", "MedTourismPortOfEntry", "MedTourismDateOfEntry", "MedTourismResidentialAddress", "MedTourismOfficeWorkAddress", "RegId", "EmailId", "MembershipId" };
+                string[] rEntity = { "RegDate", "RegTime", "PrefixId", "FirstName", "MiddleName", "LastName", "Address", "City", "PinNo", "DateofBirth", "Age", "GenderId", "PhoneNo", "MobileNo", "AddedBy", "AgeYear", "AgeMonth", 
+                    "AgeDay", "CountryId", "StateId", "CityId", "MaritalStatusId", "IsCharity", "ReligionId", "AreaId", "IsSeniorCitizen", "AadharCardNo", "PanCardNo", "Photo", "EmgContactPersonName", "EmgRelationshipId", "EmgMobileNo", 
+                    "EmgLandlineNo", "EngAddress", "EmgAadharCardNo", "EmgDrivingLicenceNo", "MedTourismPassportNo", "MedTourismVisaIssueDate", "MedTourismVisaValidityDate", "MedTourismNationalityId", "MedTourismCitizenship", "MedTourismPortOfEntry", 
+                    "MedTourismDateOfEntry", "MedTourismResidentialAddress", "MedTourismOfficeWorkAddress", "RegId", "EmailId", "MembershipId" };
                 var entity = ObjRegistration.ToDictionary();
                 foreach (var rProperty in entity.Keys.ToList())
                 {
@@ -240,6 +253,10 @@ namespace HIMS.Services.OutPatient
                 };
                 odal.ExecuteNonQueryNew("ps_Insert_TokenNumber_DoctorWise", CommandType.StoredProcedure, "", tokenObj.ToDictionary());
                 await _context.LogProcedureExecution(tokenObj.ToDictionary(), nameof(VisitDetail), objVisitDetail.VisitId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+                foreach (var messageType in new[] { "OPD_VISIT_UPDATED" })
+                    await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(VisitId), messageType, nameof(VisitDetail), objVisitDetail.VisitId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
                 //  Save & Commit 
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
 

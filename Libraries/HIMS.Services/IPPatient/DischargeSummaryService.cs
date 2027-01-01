@@ -96,6 +96,10 @@ namespace HIMS.Services.IPPatient
 
 
             }
+
+                foreach (var messageType in new[] { "IPD_DISCHARGE_SUMMARY" })
+                    await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(ObjDischargeSummary.DischargeSummaryId), messageType, nameof(DischargeSummary), ObjDischargeSummary.DischargeSummaryId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
                 //Commit if all good
                 await transaction.CommitAsync();
@@ -154,6 +158,11 @@ namespace HIMS.Services.IPPatient
                 await _context.LogProcedureExecution(pentity1, nameof(TIpPrescriptionDischarge), Convert.ToInt32(item.PrecriptionId), Core.Domain.Logging.LogAction.Add, CurrentUserId, CurrentUserName);
 
             }
+
+                foreach (var messageType in new[] { "IPD_DISCHARGE_SUMMARY" })
+                    await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(ObjDischargeSummary.DischargeSummaryId), messageType, nameof(DischargeSummary), ObjDischargeSummary.DischargeSummaryId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+
                 await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
                 //Commit if all good
                 await transaction.CommitAsync();
@@ -360,6 +369,10 @@ namespace HIMS.Services.IPPatient
             odal.ExecuteNonQuery("ps_Update_DischargeBedRelease", CommandType.StoredProcedure, Bentity);
             await _context.LogProcedureExecution(Bentity, nameof(Bedmaster), Convert.ToInt32(ObjBedmaster.BedId), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
 
+
+            foreach (var messageType in new[] { "IPD_PATIENT_DISCHARGED" })
+            await MessageProcessingUtility.ProcessMessageAsync(odal, _context, Convert.ToInt32(ObjAdmission.AdmissionId), messageType, nameof(VisitDetail), ObjAdmission.AdmissionId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
             await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
             //Commit if all good
             await transaction.CommitAsync();
@@ -404,6 +417,8 @@ namespace HIMS.Services.IPPatient
             }
             odal.ExecuteNonQuery("ps_update_Admission_DischareInfo_3", CommandType.StoredProcedure, Aentity);
             await _context.LogProcedureExecution(Aentity, nameof(Admission), ObjAdmission.AdmissionId.ToInt(), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+
             await _context.SaveChangesAsync(CurrentUserId, CurrentUserName);
                 //Commit if all good
             await transaction.CommitAsync();

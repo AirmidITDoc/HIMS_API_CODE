@@ -195,7 +195,8 @@ namespace HIMS.API.Controllers.OPPatient
 
 
         [HttpPost("Update")]
-        [Permission(PageCode = "Appointment", Permission = PagePermission.Add)]
+        //[Permission(PageCode = "Appointment", Permission = PagePermission.Add)]
+        [AllowAnonymous]
 
         public async Task<ApiResponse> Update(AppointmentUpdate obj)
         {
