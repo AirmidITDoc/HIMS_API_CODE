@@ -54,6 +54,17 @@ namespace HIMS.Services.Inventory
         {
             using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
 
+            if (couponTemplates.Count > 0)
+            {
+                var couponServiceIds = couponTemplates.Select(x => x.CouponServiceId).Distinct().ToList();
+                var existingCouponTemplates = await _context.MCouponTemplateDetails
+                    .Where(x => couponServiceIds.Contains(x.CouponServiceId))
+                    .ToListAsync();
+
+                if (existingCouponTemplates.Count > 0)
+                    _context.MCouponTemplateDetails.RemoveRange(existingCouponTemplates);
+            }
+
             foreach (var couponTemplate in couponTemplates)
             {
                 couponTemplate.CouponTemplateId = 0;
