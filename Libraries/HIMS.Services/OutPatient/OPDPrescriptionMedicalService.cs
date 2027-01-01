@@ -25,6 +25,11 @@ namespace HIMS.Services.OutPatient
             return await DatabaseHelper.GetGridDataBySp<OPRequestListDto>(model, "ps_Rtrv_OPRequestList");
 
         }
+        public virtual async Task<IPagedList<OPPrescriptionTemplateListDto>> OPPrescriptionTemplateList(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<OPPrescriptionTemplateListDto>(model, "ps_Rtrv_PrescriptionTemplate");
+
+        }
         public virtual async Task<IPagedList<OPRequestListFromEMRDto>> GetListAsyncE(GridRequestModel model)
         {
             return await DatabaseHelper.GetGridDataBySp<OPRequestListFromEMRDto>(model, "ps_Rtrv_OPRequestListFromEMR");

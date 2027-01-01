@@ -27,7 +27,7 @@ namespace HIMS.Services.OutPatient
         Task<List<OPrtrvDignosisListDto>> GetDignosisListAsync(string DescriptionType);
         Task<List<PrescriptionDignosisListDto>> GetPrescriptionDignosisListAsync(string DescriptionType);
 
-
+        Task<IPagedList<OPPrescriptionTemplateListDto>> OPPrescriptionTemplateList(GridRequestModel model);
 
 
 
