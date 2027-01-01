@@ -16,5 +16,8 @@ namespace HIMS.API.Models.Masters
         public decimal? Price { get; set; }
         public int? CouponEncounterCount { get; set; }
         public decimal? CouponPrice { get; set; }
+        public long? CouponServiceId { get; set; }
+        public long? TariffId { get; set; }
+        public long? ClassId { get; set; }
     }
 }

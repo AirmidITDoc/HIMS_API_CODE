@@ -25,6 +25,11 @@ namespace HIMS.Services.OutPatient
             return await DatabaseHelper.GetGridDataBySp<OPRequestListDto>(model, "ps_Rtrv_OPRequestList");
 
         }
+        public virtual async Task<IPagedList<OPPrescriptionTemplateListDto>> OPPrescriptionTemplateList(GridRequestModel model)
+        {
+            return await DatabaseHelper.GetGridDataBySp<OPPrescriptionTemplateListDto>(model, "ps_Rtrv_PrescriptionTemplate");
+
+        }
         public virtual async Task<IPagedList<OPRequestListFromEMRDto>> GetListAsyncE(GridRequestModel model)
         {
             return await DatabaseHelper.GetGridDataBySp<OPRequestListFromEMRDto>(model, "ps_Rtrv_OPRequestListFromEMR");
@@ -130,7 +135,7 @@ namespace HIMS.Services.OutPatient
         //        odal.ExecuteNonQuery("sp_Insert_OPCasepaperDignosisMaster", CommandType.StoredProcedure, CasepaperEntity);
         //    }
         //}
-        public virtual async Task InsertPrescriptionSP(List<TPrescription> objTPrescription, VisitDetail ObjVisitDetail, List<TOprequestList> objTOprequestList, List<MOpcasepaperDignosisMaster> objmOpcasepaperDignosisMaster, int CurrentUserId, string CurrentUserName)
+        public virtual async Task InsertPrescriptionSP(List<TPrescription> objTPrescription, VisitDetail ObjVisitDetail, List<TOprequestList> objTOprequestList, List<MOpcasepaperDignosisMaster> objmOpcasepaperDignosisMaster, TOpprescriptionTemplate objPrescriptionTemplate, int CurrentUserId, string CurrentUserName)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -160,7 +165,7 @@ namespace HIMS.Services.OutPatient
                     objTOprequestList.ForEach(x => { x.OpIpId = modelItem.OpdIpdIp; x.CreatedBy = CurrentUserId; x.ModifiedBy = CurrentUserId; });
                     objmOpcasepaperDignosisMaster.ForEach(x => { x.VisitId = modelItem.OpdIpdIp; });
 
-                    string[] rEntity = { "OpdIpdIp", "OpdIpdType", "Date", "Ptime", "ClassId", "GenericId", "DrugId", "DoseId", "Days", "Instruction", "Remark", "DoseOption2", "DaysOption2", "DoseOption3", "DaysOption3", "InstructionId", "QtyPerDay", "TotalQty", "IsClosed", "IsEnglishOrIsMarathi", "ChiefComplaint", "Diagnosis", "Examination", "Height", "Pweight", "Bmi", "Bsl", "SpO2", "Temp", "Pulse", "Bp", "StoreId", "PatientReferDocId", "Advice", "IsAddBy", "Allergy", "BloodGroup", "DepartmentId", "HistoryOfIllness", "PrescDoctorId", "DrugAllergy", "AllergyRemark", "RouteId", "MethodId", "ExternalReferDoctor" };
+                    string[] rEntity = { "OpdIpdIp", "OpdIpdType", "Date", "Ptime", "ClassId", "GenericId", "DrugId", "DoseId", "Days", "Instruction", "Remark", "DoseOption2", "DaysOption2", "DoseOption3", "DaysOption3", "InstructionId", "QtyPerDay", "TotalQty", "IsClosed", "IsEnglishOrIsMarathi", "ChiefComplaint", "Diagnosis", "Examination", "Height", "Pweight", "Bmi", "Bsl", "SpO2", "Temp", "Pulse", "Bp", "StoreId", "PatientReferDocId", "Advice", "IsAddBy", "Allergy", "BloodGroup", "DepartmentId", "HistoryOfIllness", "PrescDoctorId", "DrugAllergy", "AllergyRemark", "RouteId", "MethodId", "ExternalReferDoctor", "PresentHistoryOfIllness" };
                     var entity = modelItem.ToDictionary();
                     foreach (var rProperty in entity.Keys.ToList())
                     {
@@ -180,6 +185,16 @@ namespace HIMS.Services.OutPatient
                     }
                     odal.ExecuteNonQueryNew("m_Update_VisitFollowupDate", CommandType.StoredProcedure,"", VEntity);
                     await _context.LogProcedureExecution(VEntity, nameof(VisitDetail), Convert.ToInt32(ObjVisitDetail.VisitId), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
+
+                    string[] PresTempEntity = { "Opipid", "Opiptype", "PresTemplateDescription", "PresShortName", "VisitingDocId", "CreatedBy" };
+                    var PEntity = objPrescriptionTemplate.ToDictionary();
+                    foreach (var rProperty in PEntity.Keys.ToList())
+                    {
+                        if (!PresTempEntity.Contains(rProperty))
+                            PEntity.Remove(rProperty);
+                    }
+                    odal.ExecuteNonQueryNew("ps_Insert_Prescription_Template", CommandType.StoredProcedure, "", PEntity);
+                    await _context.LogProcedureExecution(PEntity, nameof(TOpprescriptionTemplate), Convert.ToInt32(objPrescriptionTemplate.Opipid), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
 
                 }
                 foreach (var item in objTOprequestList)

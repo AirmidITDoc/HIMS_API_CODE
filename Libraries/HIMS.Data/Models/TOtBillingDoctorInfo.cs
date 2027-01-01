@@ -14,6 +14,8 @@ namespace HIMS.Data.Models
         public long? ServiceId { get; set; }
         public long DoctorId { get; set; }
         public decimal? NetAmount { get; set; }
+        public double? DoctorPercentage { get; set; }
+        public decimal? DoctorShareAmt { get; set; }
         public bool? IsPrimary { get; set; }
         public int CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }

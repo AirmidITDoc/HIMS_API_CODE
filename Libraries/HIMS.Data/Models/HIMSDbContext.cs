@@ -608,6 +608,7 @@ namespace HIMS.Data.Models
         public virtual DbSet<TOpeningTransactionHeader> TOpeningTransactionHeaders { get; set; } = null!;
         public virtual DbSet<TOpinvAdviceList> TOpinvAdviceLists { get; set; } = null!;
         public virtual DbSet<TOpipWellnessRecord> TOpipWellnessRecords { get; set; } = null!;
+        public virtual DbSet<TOpprescriptionTemplate> TOpprescriptionTemplates { get; set; } = null!;
         public virtual DbSet<TOprequestList> TOprequestLists { get; set; } = null!;
         public virtual DbSet<TOtAnaesthesiaClearance> TOtAnaesthesiaClearances { get; set; } = null!;
         public virtual DbSet<TOtAnesthesiaPreOpdiagnosis> TOtAnesthesiaPreOpdiagnoses { get; set; } = null!;
@@ -17823,6 +17824,25 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.SleepDuration).HasColumnType("decimal(10, 2)");
             });
 
+            modelBuilder.Entity<TOpprescriptionTemplate>(entity =>
+            {
+                entity.HasKey(e => e.OpprescriptionTemplateId);
+
+                entity.ToTable("T_OPPrescriptionTemplate");
+
+                entity.Property(e => e.OpprescriptionTemplateId).HasColumnName("OPPrescriptionTemplateId");
+
+                entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.Opipid).HasColumnName("OPIPID");
+
+                entity.Property(e => e.Opiptype).HasColumnName("OPIPType");
+
+                entity.Property(e => e.PresShortName).HasMaxLength(200);
+            });
+
             modelBuilder.Entity<TOprequestList>(entity =>
             {
                 entity.HasKey(e => e.RequestTranId);
@@ -18003,6 +18023,8 @@ namespace HIMS.Data.Models
                 entity.Property(e => e.OtbillDetDetId).HasColumnName("OTBillDetDetId");
 
                 entity.Property(e => e.CreatedDate).HasColumnType("datetime");
+
+                entity.Property(e => e.DoctorShareAmt).HasColumnType("money");
 
                 entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
 

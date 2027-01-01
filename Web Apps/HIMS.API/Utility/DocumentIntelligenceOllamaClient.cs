@@ -14,12 +14,14 @@ namespace HIMS.API.Utility
 
     public sealed class DocumentIntelligenceOllamaClient : IDocumentIntelligenceOllamaClient
     {
+        private readonly HIMS.Data.Models.HIMSDbContext _db;
         private readonly HttpClient _httpClient;
         private readonly DocumentIntelligenceConfigurationState _configuration;
 
         public DocumentIntelligenceOllamaClient(
-            HttpClient httpClient, DocumentIntelligenceConfigurationState configuration)
+            HttpClient httpClient, DocumentIntelligenceConfigurationState configuration, HIMS.Data.Models.HIMSDbContext db)
         {
+            _db = db;
             _httpClient = httpClient;
             _configuration = configuration;
         }
@@ -42,9 +44,10 @@ namespace HIMS.API.Utility
         public async Task<string> AnswerAsync(
             string question, string evidence, CancellationToken cancellationToken)
         {
-            using var response = await _httpClient.PostAsJsonAsync("api/chat", new
+            var choice = HIMS.Data.AiModelSettings.Read(_db, _configuration.Options.DefaultEnabled).Documents;
+            using var response = await choice.SendAsync(_httpClient, new
             {
-                model = _configuration.Options.Models.Extraction,
+                model = choice.Selected(_configuration.Options.Models.Extraction),
                 stream = false,
                 messages = new object[]
                 {

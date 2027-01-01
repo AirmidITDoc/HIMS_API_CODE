@@ -14,6 +14,7 @@ namespace HIMS.Data.Models
         public decimal Price { get; set; }
         public long TariffId { get; set; }
         public long ClassId { get; set; }
+        public int? PackageExpDays { get; set; }
         public int CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
         public int? ModifiedBy { get; set; }

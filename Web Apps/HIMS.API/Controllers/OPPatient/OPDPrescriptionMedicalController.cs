@@ -14,6 +14,7 @@ using HIMS.Data.DTO.Inventory;
 using HIMS.Data.DTO.OPPatient;
 using HIMS.Data.Models;
 using HIMS.Services.OutPatient;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HIMS.API.Controllers.OPPatient
@@ -195,6 +196,13 @@ namespace HIMS.API.Controllers.OPPatient
             return Ok(List.ToGridResponse(objGrid, "OP Request List"));
         }
 
+        [HttpPost("OPPresTemplateList")]
+        [Permission(PageCode = "Prescription", Permission = PagePermission.View)]
+        public async Task<IActionResult> OPPrescriptionTemplateList(GridRequestModel objGrid)
+        {
+            IPagedList<OPPrescriptionTemplateListDto> List = await _OPDPrescriptionService.OPPrescriptionTemplateList(objGrid);
+            return Ok(List.ToGridResponse(objGrid, "OP Prescription Template  List"));
+        }
         [HttpPost("PrescriptionInsertSP")]
         [Permission(PageCode = "Prescription", Permission = PagePermission.Add)]
         public async Task<ApiResponse> Insert(ModelTPrescription obj)
@@ -203,12 +211,13 @@ namespace HIMS.API.Controllers.OPPatient
             VisitDetail model1 = obj.VisitDetails.MapTo<VisitDetail>();
             List<TOprequestList> objTOPRequest = obj.TOPRequestList.MapTo<List<TOprequestList>>();
             List<MOpcasepaperDignosisMaster> objmOpcasepaperDignosis = obj.MOPCasepaperDignosisMaster.MapTo<List<MOpcasepaperDignosisMaster>>();
+            TOpprescriptionTemplate objPrescriptionTemplate = obj.OpprescriptionTemplate.MapTo<TOpprescriptionTemplate>();
 
             var VisitId = model1.VisitId;
 
             if (model.Count > 0)
             {
-                await _OPDPrescriptionService.InsertPrescriptionSP(model, model1, objTOPRequest, objmOpcasepaperDignosis, CurrentUserId, CurrentUserName);
+                await _OPDPrescriptionService.InsertPrescriptionSP(model, model1, objTOPRequest, objmOpcasepaperDignosis, objPrescriptionTemplate, CurrentUserId, CurrentUserName);
 
 
                 //get patient details

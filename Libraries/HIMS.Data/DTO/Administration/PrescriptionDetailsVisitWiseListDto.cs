@@ -58,5 +58,6 @@
         public string? RouteName { get; set; }
         public string? MethodName { get; set; }
         public string? ExternalReferDoctor { get; set; }
+        public string? PresentHistoryOfIllness { get; set; }
     }
 }

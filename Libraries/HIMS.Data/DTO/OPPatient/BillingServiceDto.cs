@@ -42,7 +42,7 @@
         public string? PackageType { get; set; }
         public DateTime? EffectiveDate { get; set; }
         public string? ServiceCode { get; set; }
-        public long? PackageExpDays { get; set; }
+        public long PackageExpDays { get; set; }
 
     }
 
@@ -149,6 +149,9 @@
         public decimal? Price { get; set; }
         public int CouponEncounterCount { get; set; }
         public decimal? CouponPrice { get; set; }
+        public long? TariffId { get; set; }
+        public long? ClassId { get; set; }
+        public long? CouponServiceId { get; set; }
     }
 
     public class ServicePackageDto
@@ -162,5 +165,11 @@
         public string ServiceName { get; set; }
         public long? IsPackage { get; set; }
         public string PackageType { get; set; }
+        public string CouponName { get; set; } = null!;
+        public string CouponDescription { get; set; } = null!;
+        public int CouponDays { get; set; }
+        public int? CouponEncounterCount { get; set; }
+        public long CouponTemplateId { get; set; }
+        public long PackageId { get; set; }
     }
 }

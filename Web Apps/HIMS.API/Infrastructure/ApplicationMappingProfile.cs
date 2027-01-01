@@ -109,6 +109,7 @@ namespace HIMS.API.Infrastructure
 
             CreateMap<MSmsModuleWiseConfiguration, MSmsModuleWiseConfigurationModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
             CreateMap<TChargesServiceDetDet, ChargesServiceDetUpdateModel>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
+            CreateMap<TOpprescriptionTemplate, OpprescriptionTemplate>().ReverseMap().IgnoreAllPropertiesWithAnInaccessibleSetter();
 
 
 

@@ -54,6 +54,17 @@ namespace HIMS.Services.Inventory
         {
             using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
 
+            if (couponTemplates.Count > 0)
+            {
+                var couponServiceIds = couponTemplates.Select(x => x.CouponServiceId).Distinct().ToList();
+                var existingCouponTemplates = await _context.MCouponTemplateDetails
+                    .Where(x => couponServiceIds.Contains(x.CouponServiceId))
+                    .ToListAsync();
+
+                if (existingCouponTemplates.Count > 0)
+                    _context.MCouponTemplateDetails.RemoveRange(existingCouponTemplates);
+            }
+
             foreach (var couponTemplate in couponTemplates)
             {
                 couponTemplate.CouponTemplateId = 0;
@@ -66,19 +77,28 @@ namespace HIMS.Services.Inventory
 
             await _context.SaveChangesAsync();
 
-            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue);
-            if (serviceData != null)
+            var serviceIdsToUpdate = couponTemplates
+                .Where(x => x.CouponServiceId.HasValue && x.CouponServiceId > 0)
+                .Select(x => x.CouponServiceId!.Value)
+                .Distinct()
+                .ToList();
+            var services = await _context.ServiceMasters
+                .Where(x => serviceIdsToUpdate.Contains(x.ServiceId))
+                .ToListAsync();
+
+            foreach (var couponTemplate in couponTemplates.Where(x => x.CouponServiceId.HasValue && x.CouponServiceId > 0))
             {
-                var service = await _context.ServiceMasters
-                    .FirstOrDefaultAsync(x => x.ServiceId == serviceData.ServiceId);
-
-                if (service == null)
-                    throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
-
-                service.PackageType = serviceData.PackageType;
-                service.PackageExpDays = serviceData.CouponDays;
-                await _context.SaveChangesAsync();
+                var service = services.FirstOrDefault(x => x.ServiceId == couponTemplate.CouponServiceId);
+                if (service != null)
+                {
+                    service.PackageType = couponTemplate.PackageType;
+                    service.PackageExpDays = couponTemplate.CouponDays;
+                }
             }
+
+            if (services.Count > 0)
+                await _context.SaveChangesAsync();
+
             scope.Complete();
         }
 
@@ -115,22 +135,23 @@ namespace HIMS.Services.Inventory
                 existing.PackageType = couponTemplate.PackageType;
                 existing.ModifiedBy = UserId;
                 existing.ModifiedDate = AppTime.Now;
+                existing.CouponServiceId = couponTemplate.CouponServiceId;
             }
 
             await _context.SaveChangesAsync();
 
-            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue);
+            var serviceData = couponTemplates.FirstOrDefault(x => x.ServiceId.HasValue && x.ServiceId > 0);
             if (serviceData != null)
             {
                 var service = await _context.ServiceMasters
                     .FirstOrDefaultAsync(x => x.ServiceId == serviceData.ServiceId);
 
-                if (service == null)
-                    throw new InvalidOperationException($"ServiceId {serviceData.ServiceId} was not found.");
-
-                service.PackageType = serviceData.PackageType;
-                service.PackageExpDays = serviceData.CouponDays;
-                await _context.SaveChangesAsync();
+                if (service != null)
+                {
+                    service.PackageType = serviceData.PackageType;
+                    service.PackageExpDays = serviceData.CouponDays;
+                    await _context.SaveChangesAsync();
+                }
             }
 
             scope.Complete();
@@ -139,7 +160,19 @@ namespace HIMS.Services.Inventory
 
         public virtual async Task InsertAsync(ServiceMaster objService, int UserId, string Username, int OldTariffId)
         {
-            using var scope = new TransactionScope( TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
+            using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.Serializable }, TransactionScopeAsyncFlowOption.Enabled);
+
+            const string serviceCodePrefix = "SER";
+            var existingServiceCodes = await _context.ServiceMasters
+                .Where(x => !string.IsNullOrEmpty(x.ServiceCode) && x.ServiceCode.StartsWith(serviceCodePrefix))
+                .Select(x => x.ServiceCode!)
+                .ToListAsync();
+
+            var lastSequenceNumber = existingServiceCodes
+                .Select(code => int.TryParse(code.Substring(serviceCodePrefix.Length), out var number) ? number : 0)
+                .DefaultIfEmpty(0)
+                .Max();
+            objService.ServiceCode = $"{serviceCodePrefix}{lastSequenceNumber + 1:D3}";
 
             _context.ServiceMasters.Add(objService);
             await _context.SaveChangesAsync();
@@ -381,8 +414,6 @@ namespace HIMS.Services.Inventory
         public virtual void Insert(List<MPackageDetail> ObjMPackageDetail, int UserId, string Username, long? PackageTotalDays, long? PackageIcudays, decimal? PackageMedicineAmount, decimal? PackageConsumableAmount)
         {
             DatabaseHelper odal = new();
-
-
             var tokensObj = new
             {
                 ServiceId = Convert.ToInt32(ObjMPackageDetail[0].ServiceId)
@@ -392,7 +423,7 @@ namespace HIMS.Services.Inventory
             foreach (var item in ObjMPackageDetail)
             {
 
-                string[] AEntity = { "CreatedBy", "CreatedDate", "ModifiedBy", "ModifiedDate" };
+                string[] AEntity = { "PackageId","CreatedBy", "CreatedDate", "ModifiedBy", "ModifiedDate" };
                 var Pentity = item.ToDictionary();
                 foreach (var rProperty in AEntity)
                 {
@@ -402,9 +433,10 @@ namespace HIMS.Services.Inventory
                 Pentity["PackageIcudays"] = PackageIcudays;
                 Pentity["PackageMedicineAmount"] = PackageMedicineAmount;
                 Pentity["PackageConsumableAmount"] = PackageConsumableAmount;
+                Pentity["CreatedBy"] = UserId;
 
-                string VPackageId = odal.ExecuteNonQuery("PS_insert_PackageDetails", CommandType.StoredProcedure, "PackageId", Pentity);
-                item.PackageId = Convert.ToInt32(VPackageId);
+                odal.ExecuteNonQuery("PS_insert_PackageDetails", CommandType.StoredProcedure, Pentity);
+                //item.PackageId = Convert.ToInt32(VPackageId);
 
             }
         }
