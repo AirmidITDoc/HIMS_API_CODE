@@ -171,5 +171,10 @@
         public int? CouponEncounterCount { get; set; }
         public long CouponTemplateId { get; set; }
         public long PackageId { get; set; }
+        public long? PackageTotalDays { get; set; }
+        public long? PackageIcudays { get; set; }
+        public decimal? PackageMedicineAmount { get; set; }
+        public decimal? PackageConsumableAmount { get; set; }
+        public int? PackageExpDays { get; set; }
     }
 }

@@ -153,7 +153,7 @@ namespace HIMS.API.Models.OutPatient
         public string? EmailId { get; set; }
         public long? AbhaTranId { get; set; }
         public long? DistrictId { get; set; }
-
+        public string? GenderName { get; set; } 
         public List<TPatientAbhaInformationModel>? TPatientAbhaInformations { get; set; }
 
     }

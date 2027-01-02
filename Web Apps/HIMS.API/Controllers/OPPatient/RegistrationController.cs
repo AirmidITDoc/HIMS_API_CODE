@@ -25,12 +25,14 @@ namespace HIMS.API.Controllers.OPPatient
         private readonly IRegistrationService _IRegistrationService;
         private readonly IGenericService<Registration> _repository;
         private readonly IFileUtility _FileUtility;
+        private readonly IGenericService<DbGenderMaster> _genderRepository;
 
-        public OutPatientController(IRegistrationService repository, IGenericService<Registration> repository1, IFileUtility fileUtility)
+        public OutPatientController(IRegistrationService repository, IGenericService<Registration> repository1, IFileUtility fileUtility, IGenericService<DbGenderMaster> genderRepository)
         {
             _IRegistrationService = repository;
             _repository = repository1;
             _FileUtility = fileUtility;
+            _genderRepository = genderRepository;
         }
 
         [HttpPost("RegistrationList")]
@@ -55,12 +57,34 @@ namespace HIMS.API.Controllers.OPPatient
 
 
 
+        //[HttpGet("{id?}")]
+        //[AllowAnonymous]
+        ////[Permission(PageCode = "Registration|OPDPatient|IPDPatient|Bill|LabPatientRegistration|ExternalInvestigation", Permission = PagePermission.View)]
+        //public async Task<ApiResponse> Get(int id)
+        //{
+        //    var data = await _repository.GetById(x => x.RegId == id);
+        //    return data.ToSingleResponse<Registration, RegistrationModel1>("Registration");
+        //}
+
         [HttpGet("{id?}")]
         [Permission(PageCode = "Registration|OPDPatient|IPDPatient|Bill|LabPatientRegistration|ExternalInvestigation", Permission = PagePermission.View)]
         public async Task<ApiResponse> Get(int id)
         {
             var data = await _repository.GetById(x => x.RegId == id);
-            return data.ToSingleResponse<Registration, RegistrationModel1>("Registration");
+            if (data is null)
+                return data.ToSingleResponse<Registration, RegistrationModel1>("Registration");
+
+            var gender = await _genderRepository.GetById(x => x.GenderId == data.GenderId);
+            try
+            {
+                var model = data.MapTo<RegistrationModel1>();   
+                model.GenderName = gender?.GenderName ?? "";
+                return ApiResponseHelper.GenerateResponse(ApiStatusCode.Status200OK, "Data loaded", model);
+            }
+            catch (Exception)
+            {
+                return new ApiResponse();   
+            }
         }
 
         [HttpPost("RegistrationInsert")]
