@@ -17,7 +17,9 @@
         public long? MethodId { get; set; }
         public string? RouteName { get; set; }
         public string? MethodName { get; set; }
-
+        public long? InstructionId { get; set; }
+        public string? InstructionDescription { get; set; }
+        public long? ItemGenericNameId { get; set; }
 
     }
 }
