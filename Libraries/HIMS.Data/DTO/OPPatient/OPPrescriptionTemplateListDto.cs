@@ -19,7 +19,8 @@ namespace HIMS.Data.DTO.OPPatient
         public long? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
         public string? VisitingDocName { get; set; }
-        public string? CreatedByName { get; set; } 
+        public string? CreatedByName { get; set; }
+        public long PresTemplateId { get; set; }
 
     }
 }

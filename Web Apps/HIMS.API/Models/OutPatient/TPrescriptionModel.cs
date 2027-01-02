@@ -143,6 +143,7 @@ namespace HIMS.API.Models.OutPatient
         public string PresShortName { get; set; } = null!;
         public long VisitingDocId { get; set; }
         public long CreatedBy { get; set; }
+        public long PresTemplateId { get; set; }
     }
     public class OpprescriptionTemplateModelValidator : AbstractValidator<TOpprescriptionTemplate>
     {

@@ -15,5 +15,6 @@ namespace HIMS.Data.Models
         public DateTime CreatedDate { get; set; }
         public long? ModifiedBy { get; set; }
         public DateTime? ModifiedDate { get; set; }
+        public long PresTemplateId { get; set; }
     }
 }

@@ -293,6 +293,8 @@ namespace HIMS.Data.Models
         public virtual DbSet<MMarketingHospitalMaster> MMarketingHospitalMasters { get; set; } = null!;
         public virtual DbSet<MMealTypeMaster> MMealTypeMasters { get; set; } = null!;
         public virtual DbSet<MMemberCategoryMaster> MMemberCategoryMasters { get; set; } = null!;
+        public virtual DbSet<MMessageEvent> MMessageEvents { get; set; } = null!;
+        public virtual DbSet<MMessageEventMapping> MMessageEventMappings { get; set; } = null!;
         public virtual DbSet<MMessageTemplate> MMessageTemplates { get; set; } = null!;
         public virtual DbSet<MModeOfDeliveryMaster> MModeOfDeliveryMasters { get; set; } = null!;
         public virtual DbSet<MModeOfDischarge> MModeOfDischarges { get; set; } = null!;
@@ -9129,6 +9131,53 @@ namespace HIMS.Data.Models
                 entity.ToTable("M_MemberCategoryMaster");
 
                 entity.Property(e => e.MemberCategoryName).HasMaxLength(100);
+            });
+
+            modelBuilder.Entity<MMessageEvent>(entity =>
+            {
+                entity.HasKey(e => e.EventId)
+                    .HasName("PK__M_Messag__7944C8105E8D7E62");
+
+                entity.ToTable("M_MessageEvent");
+
+                entity.HasIndex(e => e.EventCode, "UQ__M_Messag__640F671601B377B6")
+                    .IsUnique();
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(getdate())");
+
+                entity.Property(e => e.EventCode)
+                    .HasMaxLength(100)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.EventName)
+                    .HasMaxLength(200)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.IsActive)
+                    .IsRequired()
+                    .HasDefaultValueSql("((1))");
+            });
+
+            modelBuilder.Entity<MMessageEventMapping>(entity =>
+            {
+                entity.HasKey(e => e.MappingId)
+                    .HasName("PK__M_Messag__8B57819D895E8D52");
+
+                entity.ToTable("M_MessageEventMapping");
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("(getdate())");
+
+                entity.Property(e => e.IsActive)
+                    .IsRequired()
+                    .HasDefaultValueSql("((1))");
+
+                entity.Property(e => e.MessageType)
+                    .HasMaxLength(100)
+                    .IsUnicode(false);
             });
 
             modelBuilder.Entity<MMessageTemplate>(entity =>

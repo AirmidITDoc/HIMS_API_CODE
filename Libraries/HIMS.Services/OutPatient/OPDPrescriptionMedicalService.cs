@@ -186,7 +186,7 @@ namespace HIMS.Services.OutPatient
                     odal.ExecuteNonQueryNew("m_Update_VisitFollowupDate", CommandType.StoredProcedure,"", VEntity);
                     await _context.LogProcedureExecution(VEntity, nameof(VisitDetail), Convert.ToInt32(ObjVisitDetail.VisitId), Core.Domain.Logging.LogAction.Edit, CurrentUserId, CurrentUserName);
 
-                    string[] PresTempEntity = { "Opipid", "Opiptype", "PresTemplateDescription", "PresShortName", "VisitingDocId", "CreatedBy" };
+                    string[] PresTempEntity = { "Opipid", "Opiptype", "PresTemplateDescription", "PresShortName", "VisitingDocId", "CreatedBy" , "PresTemplateId" };
                     var PEntity = objPrescriptionTemplate.ToDictionary();
                     foreach (var rProperty in PEntity.Keys.ToList())
                     {
